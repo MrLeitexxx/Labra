@@ -3,6 +3,7 @@
 
 # Tools and builds
 .dart_tool/
+.kotlin/
 .flutter-plugins-dependencies
 .idea/
 *.iml

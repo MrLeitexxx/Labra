@@ -28,6 +28,14 @@ class ChartColor {
   /// The number of strands for lines, if it's known.
   final int? lineStrands;
 
+  ChartColor withSymbol(String symbol) => ChartColor(
+    color: color,
+    threads: threads,
+    symbol: symbol,
+    lineColor: lineColor,
+    lineStrands: lineStrands,
+  );
+
   /// Such as `DMC 310`, or `DMC 823 + DMC 3799` for a blend.
   String get code => threads.map((thread) => thread.fullCode).join(' + ');
 }

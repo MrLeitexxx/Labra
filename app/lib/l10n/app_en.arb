@@ -1,7 +1,267 @@
 {
   "@@locale": "en",
   "tagline": "Stitch from your chart, and mark what is done",
-  "earlyVersion": "This is an early version. It can’t open charts yet.",
+  "earlyVersion": "This is an early version. It shows charts from Bizzilla and OXS files. You can’t mark stitches yet.",
   "about": "About Labra",
-  "aboutText": "Labra is Maltese for needle. The app is free software, under the GNU General Public License, version 3 or later. It comes without any warranty."
+  "aboutText": "Labra is Maltese for needle. The app is free software, under the GNU General Public License, version 3 or later. It comes without any warranty.",
+  "openChart": "Open a chart",
+  "opening": "Opening the chart…",
+  "ok": "OK",
+  "cancel": "Cancel",
+  "close": "Close",
+  "cantOpen": "This file can’t be opened",
+  "damagedFile": "It isn’t a chart that Labra knows, or it’s damaged.",
+  "newerFile": "It was made by a newer version of the program. Update Labra and try again.",
+  "notYet": "This is a file from {program}. Labra will open these in a later version.",
+  "@notYet": {
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "pdfNotYet": "Labra will open PDF charts in a later version.",
+  "useOxs": "This is a file from {program}, and nobody has published how to read it. Save the chart as OXS in that program, and open that file here.",
+  "@useOxs": {
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "cstitchFile": "This is a Cstitch project. It holds the photo and the steps, but not the finished chart. Open it in Bizzilla and save it there.",
+  "pictureFile": "This is a picture. Labra needs a chart file.",
+  "chooseChart": "Which chart?",
+  "chartNumber": "Chart {number}",
+  "@chartNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "notEverything": "Please check this chart",
+  "problemUnknownStitch": "{count, plural, one{{countText} stitch of a kind that Labra can’t show ({name})} other{{countText} stitches of a kind that Labra can’t show ({name})}}",
+  "@problemUnknownStitch": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "countText": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "problemOutside": "{count, plural, one{{countText} stitch outside the chart} other{{countText} stitches outside the chart}}",
+  "@problemOutside": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "countText": {
+        "type": "String"
+      }
+    }
+  },
+  "problemUnknownColor": "{count, plural, one{{countText} stitch without a known colour} other{{countText} stitches without a known colour}}",
+  "@problemUnknownColor": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "countText": {
+        "type": "String"
+      }
+    }
+  },
+  "problemTwice": "{count, plural, one{{countText} square with two full stitches. Labra shows the last one} other{{countText} squares with two full stitches. Labra shows the last one}}",
+  "@problemTwice": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "countText": {
+        "type": "String"
+      }
+    }
+  },
+  "problemUnclear": "{count, plural, one{{countText} square with two colours. The file doesn’t say if these are two ¾ stitches, or a ¾ and a ¼. Labra shows two ¾} other{{countText} squares with two colours. The file doesn’t say if these are two ¾ stitches, or a ¾ and a ¼. Labra shows two ¾}}",
+  "@problemUnclear": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "countText": {
+        "type": "String"
+      }
+    }
+  },
+  "problemOther": "Texts or pictures in the file that Labra doesn’t show",
+  "ownSymbols": "This file doesn’t contain its symbols, so Labra chose some. They may differ from your printed chart.",
+  "chartLabel": "Chart, {width} by {height} squares",
+  "@chartLabel": {
+    "placeholders": {
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      }
+    }
+  },
+  "overview": "Overview",
+  "threads": "Threads",
+  "threadCount": "{count, plural, one{{count} colour} other{{count} colours}}",
+  "@threadCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "findThread": "Find a number or name",
+  "noThreadFound": "No thread has this number or name.",
+  "unnamedColor": "Colour {number}",
+  "@unnamedColor": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "strands": "{count, plural, one{{count} strand} other{{count} strands}}",
+  "@strands": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fullStitches": "full",
+  "partStitches": "part",
+  "backstitches": "backstitch",
+  "ornaments": "knots and beads",
+  "backstitchLength": "{length} squares of backstitch",
+  "@backstitchLength": {
+    "placeholders": {
+      "length": {
+        "type": "String"
+      }
+    }
+  },
+  "allDone": "All done",
+  "leftOf": "{left} of {all} left",
+  "@leftOf": {
+    "placeholders": {
+      "left": {
+        "type": "String"
+      },
+      "all": {
+        "type": "String"
+      }
+    }
+  },
+  "layerEverything": "Everything",
+  "layerCrosses": "Crosses only",
+  "layerLines": "Backstitch only",
+  "layerLinesOver": "Backstitch over faded crosses",
+  "view": "View",
+  "squares": "Squares",
+  "colorsAndSymbols": "Colours and symbols",
+  "symbolsOnly": "Symbols",
+  "colorsOnly": "Colours",
+  "highlighting": "Highlighting",
+  "highlightColor": "Highlight colour",
+  "highlightColorNumber": "Highlight colour {number}",
+  "@highlightColorNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "otherStitches": "Other stitches",
+  "restFaded": "Faded",
+  "restGray": "Grey",
+  "restHidden": "Hidden",
+  "fading": "How faded",
+  "onlyLeft": "Highlight only what is left to stitch",
+  "backstitchColors": "Backstitch colours",
+  "linesThread": "Thread",
+  "linesFile": "From the file",
+  "linesBright": "Bright",
+  "alsoShow": "Also show",
+  "showParts": "Part stitches",
+  "showOrnaments": "Knots and beads",
+  "showCenter": "Centre lines",
+  "highlight": "Highlight",
+  "stopHighlighting": "Stop highlighting",
+  "highlightedLeft": "{all} left · {here} on screen",
+  "@highlightedLeft": {
+    "placeholders": {
+      "all": {
+        "type": "String"
+      },
+      "here": {
+        "type": "String"
+      }
+    }
+  },
+  "highlightedAll": "{all} in the chart · {here} on screen",
+  "@highlightedAll": {
+    "placeholders": {
+      "all": {
+        "type": "String"
+      },
+      "here": {
+        "type": "String"
+      }
+    }
+  },
+  "notInView": "Nothing to highlight in this view",
+  "next": "Next",
+  "nextHint": "Go to the nearest stitch of this colour that isn’t on screen",
+  "allOnScreen": "All stitches of this colour are on screen.",
+  "wholeThread": "All symbols of this thread",
+  "place": "Column {column}, row {row}",
+  "@place": {
+    "placeholders": {
+      "column": {
+        "type": "int"
+      },
+      "row": {
+        "type": "int"
+      }
+    }
+  },
+  "emptySquare": "Nothing to stitch here",
+  "stitchFull": "Full stitch",
+  "stitchHalf": "Half stitch",
+  "stitchQuarter": "¼ stitch",
+  "stitchThreeQuarter": "¾ stitch",
+  "stitchPetite": "Petite stitch",
+  "stitchBack": "Backstitch",
+  "stitchStraight": "Straight stitch",
+  "stitchKnot": "French knot",
+  "stitchBead": "Bead",
+  "stitchSequin": "Sequin",
+  "stitchButton": "Button",
+  "goTo": "Go to a square",
+  "column": "Column",
+  "row": "Row",
+  "go": "Go",
+  "outOfRange": "1 to {last}",
+  "@outOfRange": {
+    "placeholders": {
+      "last": {
+        "type": "int"
+      }
+    }
+  },
+  "showAll": "Show the whole chart",
+  "zoomIn": "Zoom in",
+  "zoomOut": "Zoom out"
 }

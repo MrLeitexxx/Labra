@@ -4,7 +4,7 @@ Stitch from a cross stitch chart and mark what is done, on Windows and Android. 
 
 *Labra* is Maltese for needle.
 
-**Early version.** The app starts, but can't show charts yet. The code that reads Bizzilla and OXS files is ready. See the [roadmap](docs/ROADMAP.md) and the [feature list](docs/FEATURES.md).
+**Early version.** The app opens charts from Bizzilla and OXS files, highlights colours and shows backstitch on its own. You can't mark stitches yet. See the [roadmap](docs/ROADMAP.md) and the [feature list](docs/FEATURES.md).
 
 ## Building
 
@@ -26,6 +26,8 @@ cd app
 flutter test
 ```
 
+To see screens with your own files without starting the app, or to measure the speed, read the start of `app/tool/look_test.dart` and `app/tool/speed.dart`.
+
 ## Structure
 
 | Folder | Contents |
@@ -40,4 +42,4 @@ flutter test
 
 ## Licence
 
-GNU General Public License, version 3 or later. See [LICENSE](LICENSE).
+GNU General Public License, version 3 or later. See [LICENSE](LICENSE), and [CREDITS.md](CREDITS.md) for work by others.

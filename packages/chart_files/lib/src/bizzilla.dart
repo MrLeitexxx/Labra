@@ -103,21 +103,31 @@ OpenedChart _readChart(JsonObject o, String name) {
   final fabric = JsonObject.from(o.map['fabric']);
   final count = fabric.get<num>('countPerInch');
   final ornaments = o.get<List<Object?>?>('ornaments') ?? const [];
-  return OpenedChart(
-    Chart(
-      title: o.get<String?>('title') ?? '',
-      width: width,
-      height: height,
-      fabric: Fabric(
-        name: fabric.get<String?>('name') ?? '',
-        countPerInch: count > 0 && count < 1000 ? count.toDouble() : 14,
-        color: colorFromJson(fabric.map['color']),
-      ),
-      palette: palette,
-      full: full,
-      parts: parts,
-      lines: lines,
+  Chart make(List<ChartColor> palette) => Chart(
+    title: o.get<String?>('title') ?? '',
+    width: width,
+    height: height,
+    fabric: Fabric(
+      name: fabric.get<String?>('name') ?? '',
+      countPerInch: count > 0 && count < 1000 ? count.toDouble() : 14,
+      color: colorFromJson(fabric.map['color']),
     ),
+    palette: palette,
+    full: full,
+    parts: parts,
+    lines: lines,
+  );
+  var chart = make(palette);
+  if (palette.any((color) => color.symbol == null)) {
+    // Bizzilla only writes the symbols that the user chose, and works out the
+    // others in this same way.
+    final symbols = symbolsOf(chart);
+    chart = make([
+      for (final (i, color) in palette.indexed) color.withSymbol(symbols[i]),
+    ]);
+  }
+  return OpenedChart(
+    chart,
     problems: [
       // Reserved in the format, but not used so far.
       if (ornaments.isNotEmpty)

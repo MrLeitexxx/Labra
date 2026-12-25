@@ -15,7 +15,7 @@ Written 25 December 2026. What the app does is in [FEATURES.md](FEATURES.md).
 |---|---|---|
 | ◐ 0. Foundations | S | An empty app that builds, and real files to test with |
 | ☑ 1. Charts and PDF trial | M | The app understands Bizzilla and OXS files, and we know how well PDFs can be read |
-| ☐ 2. Seeing the chart | L | Zoom, highlight a colour, backstitch on its own |
+| ◐ 2. Seeing the chart | L | Zoom, highlight a colour, backstitch on its own |
 | ☐ 3. Marking | L | Mark, undo, park and save. **First usable version** |
 | ☐ 4. More pattern files | M | Pattern Maker, PCStitch, FlossCross |
 | ☐ 5. PDF | XL | Bought patterns open too |
@@ -98,12 +98,29 @@ Each mark also stores when it last changed. That gives the calendar, and later l
 
 ### Phase 2: seeing the chart
 
-- Symbols and colours, zoom, grid, numbers and overview map.
-- Highlight a colour, in all the ways listed in the features.
-- The four backstitch views.
-- Part stitches drawn separately in their square.
+- ☑ Opening Bizzilla, OXS and Labra files, with a plain explanation for files that can't be opened yet
+- ☑ Symbols and colours, zoom, grid, numbers and overview map
+- ☑ Highlight a colour, in all the ways listed in the features
+- ☑ The four backstitch views
+- ☑ Part stitches drawn separately in their square
+- ☑ Going to a row and column, and to the next stitch of a colour
+- ☑ Moves smoothly on a PC, see below
+- ☐ Moves smoothly on your phone
 
 **Finished when** a chart of 1,000 × 1,000 stitches moves smoothly on your phone, and you can find every stitch of a pale colour without searching.
+
+The speed was measured on a laptop with Intel UHD 620 graphics, with a made-up chart of 1,000 × 1,000 squares, 200 colours, 50,166 part stitches, 15,050 steps of backstitch and 2,000 knots. A screen shows 60 pictures a second, which leaves 16 ms for each. Preparing and drawing happen at the same time, so each has 16 ms.
+
+| | Preparing (ms) | Drawing (ms) |
+|---|---|---|
+| Moving, far away | 0.7 | 4.1 |
+| Moving, half way, with all backstitch drawn in full | 2.1 | 12.4 |
+| Moving, smallest readable symbols | 2.2 | 12.3 |
+| Moving, close up | 0.9 | 5.7 |
+| Zooming in and out | 0.8 | 7.0 |
+| A colour highlighted, whole chart on screen | 0.5 | 4.2 |
+
+These are the middle values. Half way, about one picture in ten takes slightly longer than 16 ms. A few single ones take up to 44 ms, for example right after the look changes.
 
 ### Phase 3: marking
 

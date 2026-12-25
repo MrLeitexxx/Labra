@@ -2,6 +2,9 @@
 library;
 
 export 'src/chart.dart';
+export 'src/finder.dart';
 export 'src/marks.dart';
 export 'src/palette.dart';
+export 'src/shapes.dart';
 export 'src/stitches.dart';
+export 'src/symbols.dart';

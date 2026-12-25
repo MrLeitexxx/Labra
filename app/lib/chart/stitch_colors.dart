@@ -1,0 +1,160 @@
+import 'dart:typed_data';
+
+import 'package:chart/chart.dart';
+
+import 'chart_look.dart';
+
+/// Colours as `0xAARRGGBB`. An alpha of 0 means that it isn't drawn.
+typedef Argb = int;
+
+Argb opaque(int rgb) => 0xff000000 | rgb;
+
+/// From [a] to [b], where [part] is 0 to 1.
+Argb mix(Argb a, Argb b, double part) {
+  int channel(int shift) {
+    final from = a >> shift & 0xff, to = b >> shift & 0xff;
+    return (from + (to - from) * part).round() << shift;
+  }
+
+  return channel(24) | channel(16) | channel(8) | channel(0);
+}
+
+/// How light a colour looks, from 0 to 255.
+int lightness(Argb color) =>
+    ((color >> 16 & 0xff) * 299 +
+        (color >> 8 & 0xff) * 587 +
+        (color & 0xff) * 114) ~/
+    1000;
+
+/// Black or white, whichever shows best on [color].
+Argb inkOn(Argb color) => lightness(color) < 120 ? 0xffffffff : 0xff000000;
+
+/// The colour of every kind of stitch in a [ChartLook], worked out once so
+/// that drawing only has to look it up.
+///
+/// The place in each list is twice the position of the colour in the palette,
+/// plus 1 if the stitch is done.
+class StitchColors {
+  factory StitchColors(Chart chart, ChartLook look) {
+    final size = 2 * (chart.palette.length + 1);
+    final result = StitchColors._(
+      paper: look.squares == SquareStyle.symbols
+          ? 0xffffffff
+          : opaque(chart.fabric.color),
+      fill: Uint32List(size),
+      ink: Uint32List(size),
+      line: Uint32List(size),
+      ornament: Uint32List(size),
+      isHighlighted: Uint8List(size),
+    );
+    for (var i = 0; i < size; i++) {
+      result._workOut(chart, look, i);
+    }
+    return result;
+  }
+
+  StitchColors._({
+    required this.paper,
+    required this.fill,
+    required this.ink,
+    required this.line,
+    required this.ornament,
+    required this.isHighlighted,
+  });
+
+  /// The fabric.
+  final Argb paper;
+
+  /// Squares and part stitches.
+  final Uint32List fill;
+
+  /// Their symbols.
+  final Uint32List ink;
+  final Uint32List line;
+
+  /// Knots, beads and others.
+  final Uint32List ornament;
+  final Uint8List isHighlighted;
+
+  static int placeOf(int color, {required bool done}) =>
+      2 * color + (done ? 1 : 0);
+
+  void _workOut(Chart chart, ChartLook look, int place) {
+    final number = place >> 1;
+    final done = place.isOdd;
+    fill[place] = paper;
+    if (number == 0) return;
+    final color = chart.palette[number - 1];
+    final thread = opaque(color.color);
+    final matches =
+        look.highlighted.contains(number) && !(look.onlyLeft && done);
+
+    // What it looks like when nothing is highlighted.
+    var square = look.squares == SquareStyle.symbols && !done ? paper : thread;
+    var symbol = look.squares == SquareStyle.colors || done ? 0 : inkOn(square);
+    // With all colours visible, only fading can tell what is done.
+    if (done && look.squares != SquareStyle.symbols) {
+      square = mix(square, paper, 0.7);
+    }
+    var stroke = switch (look.lineColors) {
+      LineColors.thread => thread,
+      LineColors.file => opaque(color.lineColor ?? color.color),
+      LineColors.bright => _bright[(number - 1) % _bright.length],
+    };
+    var bead = thread;
+    if (done) {
+      stroke = mix(stroke, paper, 0.7);
+      bead = mix(bead, paper, 0.7);
+    }
+
+    final crossesCount = look.layers.kinds.contains(StitchKind.full);
+    if (matches) {
+      isHighlighted[place] = 1;
+      stroke = opaque(look.highlightColor);
+      if (crossesCount) {
+        square = bead = opaque(look.highlightColor);
+        symbol = look.squares == SquareStyle.colors ? 0 : inkOn(square);
+      }
+    } else if (look.isHighlighting) {
+      stroke = _rest(stroke, look);
+      if (crossesCount) {
+        square = _rest(square, look);
+        symbol = _rest(symbol, look);
+        bead = _rest(bead, look);
+      }
+    }
+    if (look.layers == LayerView.linesOverCrosses) {
+      square = mix(square, paper, look.fading);
+      symbol = _fade(symbol, look.fading);
+      bead = mix(bead, paper, look.fading);
+    }
+    fill[place] = square;
+    ink[place] = symbol;
+    line[place] = stroke;
+    ornament[place] = bead;
+  }
+
+  Argb _rest(Argb color, ChartLook look) {
+    if (color >> 24 == 0) return 0;
+    switch (look.rest) {
+      case RestStyle.faded:
+        return mix(color, paper, look.fading);
+      case RestStyle.gray:
+        final gray = lightness(color);
+        return mix(opaque(gray << 16 | gray << 8 | gray), paper, look.fading);
+      case RestStyle.hidden:
+        return 0;
+    }
+  }
+
+  /// Symbols are drawn on top of colours that fade too, so they get thinner
+  /// instead of closer to the paper.
+  static Argb _fade(Argb color, double part) =>
+      ((color >> 24) * (1 - part)).round() << 24 | color & 0xffffff;
+
+  /// Easy to tell apart, and all of them bright enough to see on black.
+  static const List<Argb> _bright = [
+    0xffff3b30, 0xff00c8ff, 0xffffd400, 0xff34e05a, 0xffff5ce1, 0xffff9500, //
+    0xff7d8bff, 0xff00e5c0, 0xffc6ff3d, 0xffff8fa3, 0xffb47dff, 0xffffc08a,
+  ];
+}

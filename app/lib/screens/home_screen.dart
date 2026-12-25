@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
+import '../files/open_chart.dart';
 import '../l10n/app_localizations.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -39,6 +40,14 @@ class HomeScreen extends StatelessWidget {
                 texts.tagline,
                 style: styles.titleMedium,
                 textAlign: TextAlign.center,
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: FilledButton.icon(
+                  onPressed: () => pickChart(context),
+                  icon: const Icon(Icons.folder_open),
+                  label: Text(texts.openChart),
+                ),
               ),
               Text(texts.earlyVersion, textAlign: TextAlign.center),
             ],

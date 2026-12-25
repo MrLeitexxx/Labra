@@ -125,17 +125,25 @@ class Chart {
     StitchKind.ornament => ornaments[number - firstOrnament].color,
   };
 
-  /// The numbers of the full and part stitches in a square.
-  List<int> stitchesIn(int cell) {
-    // The first part stitch of this square, by halving.
+  /// The place in [parts] of the first one in [cell] or a later square.
+  int firstPartFrom(int cell) {
     var low = 0, high = partCells.length;
     while (low < high) {
       final middle = (low + high) >> 1;
       partCells[middle] < cell ? low = middle + 1 : high = middle;
     }
+    return low;
+  }
+
+  /// The numbers of the full and part stitches in a square.
+  List<int> stitchesIn(int cell) {
     return [
       if (full[cell] != 0) cell,
-      for (var i = low; i < partCells.length && partCells[i] == cell; i++)
+      for (
+        var i = firstPartFrom(cell);
+        i < partCells.length && partCells[i] == cell;
+        i++
+      )
         firstPart + i,
     ];
   }
