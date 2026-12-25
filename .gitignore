@@ -1,0 +1,17 @@
+# Patterns for testing. Many are copyrighted, so they must not be published.
+/test_files/
+
+# Tools and builds
+.dart_tool/
+.flutter-plugins-dependencies
+.idea/
+*.iml
+*.log
+build/
+coverage/
+
+# Keys and client IDs
+key.properties
+*.jks
+*.keystore
+/config/google.json

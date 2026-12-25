@@ -1,0 +1,194 @@
+# Labra: roadmap
+
+Written 25 December 2026. What the app does is in [FEATURES.md](FEATURES.md).
+
+☐ not started · ◐ in progress · ☑ done
+
+## 1. In brief
+
+- **What:** an app to stitch from a chart and mark what is done, on Windows and Android, offline.
+- **What makes it different:** backstitch on its own, every stitch in a square marked separately, and clear colour highlighting.
+- **Opens:** PDF, OXS, Pattern Maker, PCStitch, FlossCross and Bizzilla files in version 1.0.
+- **First usable version:** the end of phase 3, with Bizzilla and OXS files.
+
+| Phase | Size | Result |
+|---|---|---|
+| ◐ 0. Foundations | S | An empty app that builds, and real files to test with |
+| ☐ 1. Charts and PDF trial | M | The app understands Bizzilla and OXS files, and we know how well PDFs can be read |
+| ☐ 2. Seeing the chart | L | Zoom, highlight a colour, backstitch on its own |
+| ☐ 3. Marking | L | Mark, undo, park and save. **First usable version** |
+| ☐ 4. More pattern files | M | Pattern Maker, PCStitch, FlossCross |
+| ☐ 5. PDF | XL | Bought patterns open too |
+| ☐ 6. Threads, progress, projects | M | Thread list, statistics, all projects in one place |
+| ☐ 7. Backup | M | Google Drive and project files |
+| ☐ 8. Completeness | M | Help, Italian, accessibility |
+| ☐ 9. Release | M | Version 1.0 |
+
+Size is relative effort. Phase 5 is the largest and least certain.
+
+## 2. A separate project
+
+| Has its own | Detail |
+|---|---|
+| Folder | `C:\Projects\Labra`. Nothing in it refers to Bizzilla's folder |
+| Git repository, website and releases | Separate from Bizzilla's |
+| App ID, icon and release key | Both apps can be installed side by side |
+| Google sign-in | Its own Google Cloud project and Drive folder |
+| Project file | Holds the chart, the original file, your marks and the history |
+
+**The only link is the published `.bizzilla` file format.** The tracker reads it like any other app's file, and never changes it.
+
+Some of Bizzilla's code solves the same problems: reading `.bizzilla`, safe saving, Drive backup and the release script. We copy what is useful once, and then each project goes its own way. A fix in one doesn't reach the other by itself.
+
+## 3. Technology
+
+**Flutter**, as for Bizzilla. It draws large charts well on Windows and Android, and you already have the tools and experience. An iPhone version could come later from the same code, but needs a Mac and a paid Apple developer account.
+
+| Need | Choice |
+|---|---|
+| Reading PDFs | `pdfrx`, based on Google's PDFium. MIT licence, supports Windows and Android, last updated 25 December 2026. The trial in phase 1 must show that it gives us enough detail |
+| Everything else | The packages that worked in Bizzilla |
+
+```
+Labra/
+├─ app/                 Screens, touch, dialogs
+├─ packages/
+│  ├─ chart/            Chart, stitches, marks, counting. No screen code
+│  └─ chart_files/      One reader for each file type
+├─ docs/
+└─ test_files/          Patterns to test with. Git ignores them
+```
+
+### The most important design choice
+
+**Every stitch is a separate item, and a square can hold several.** Marks belong to stitches, not squares.
+
+Bizzilla can't be the model here. It stores one colour for each corner of a square, and two ¾ stitches together need six corners. Changing this after people have saved progress would be hard, so it comes first.
+
+| Part of a chart | Stored as |
+|---|---|
+| Full stitches | One number for each square, which stays fast for very large charts |
+| Part stitches | A list for each square that has any: kind, corners, colour |
+| Backstitch | Lines, divided where they cross a corner of the grid, so that part of a long line can be done |
+| Knots, beads and others | A list with position, kind and colour |
+
+Each mark also stores when it last changed. That gives the calendar, and later lets two devices combine their marks.
+
+## 4. Phases
+
+### Phase 0: foundations
+
+- ☑ Name, folder, Git, licence, app ID and icon. The two packages are added in phase 1, with their first code
+- ☑ An empty app in English and Italian, with tests
+- ☑ First test files
+- ☑ It builds for Windows and Android
+- ☑ It starts on your PC, and on an Android emulator
+- ☐ It starts on your phone
+
+**Finished when** the app starts on your PC and phone.
+
+### Phase 1: charts and PDF trial
+
+- The chart described above, with counting and tests.
+- Readers for `.bizzilla` and OXS, including completed stitches in OXS.
+- The tracker's own project file, with safe saving. The format is written down.
+- A trial with about ten real PDFs from different designers: which symbols, lines and thread lists can we read?
+
+**Finished when** your Chart A pattern opens with the same count for all 294 threads, a test chart with two ¾ stitches in a square keeps them apart after saving, and a short report says what to expect from PDFs.
+
+### Phase 2: seeing the chart
+
+- Symbols and colours, zoom, grid, numbers and overview map.
+- Highlight a colour, in all the ways listed in the features.
+- The four backstitch views.
+- Part stitches drawn separately in their square.
+
+**Finished when** a chart of 1,000 × 1,000 stitches moves smoothly on your phone, and you can find every stitch of a pale colour without searching.
+
+### Phase 3: marking
+
+- Tap, drag, rectangle, connected stitches and whole colour.
+- Separate marking for stitches that share a square, and for backstitch.
+- Undo, lock, parking and mistakes to unpick.
+- Saves by itself after every change.
+
+**Finished when** you've stitched from it for a few evenings, and closing the app at any moment loses nothing. **First usable version.**
+
+### Phase 4: more pattern files
+
+- Pattern Maker, PCStitch 5 to 7, and FlossCross.
+- The check screen after import, with a list of what couldn't be read.
+- Clear messages for files we can't read, with what to do instead.
+
+**Finished when** real files of each type match the program's own thread counts, and damaged files give a message instead of a crash.
+
+### Phase 5: PDF
+
+In steps, each useful by itself:
+
+1. PDFs from Bizzilla and others with symbols as text.
+2. Several pages joined, with repeated rows removed.
+3. Thread lists in different layouts.
+4. Symbols as drawings or pictures, and coloured squares.
+5. Backstitch and part stitches.
+6. A guided import for anything the app can't work out: show it the chart, the size, the page order and the thread list.
+
+**Finished when** at least eight of the ten trial PDFs open with the right counts, and the other two can be opened with the guided import.
+
+### Phase 6: threads, progress and projects
+
+- Thread list, skein estimate, and replacing a thread.
+- A complete DMC list. Bizzilla's list has none of the newer 01–35 colours.
+- Today, total, calendar and expected finish date.
+- Projects with picture, status and progress.
+
+**Finished when** the thread list tells you what to buy for a new project.
+
+### Phase 7: backup
+
+- Save and open a project as one file.
+- Google Drive backup and restore, adapted from Bizzilla.
+
+**Finished when** a project from your phone opens on your PC with every mark.
+
+### Phase 8: completeness
+
+- Help, sample pattern, English and Italian.
+- Large text, screen reader, small phones, keyboard shortcuts.
+- Every 1.0 line in the feature list checked.
+
+### Phase 9: release
+
+- Website, privacy policy, installer and APK.
+- A few stitchers try it with their own patterns.
+- Register the app for Android's developer verification, which is planned for all apps in 2027.
+
+### After 1.0
+
+| Version | Contents |
+|---|---|
+| **1.1** | Combine marks from two devices · Scans and photos of charts · Pattern Keeper progress · Threads you own and shopping list · Timer, goals and journal · Corrected charts without losing marks · More file types |
+| **Later** | iPhone, Mac or Linux · Marking half crosses · Progress films · More languages |
+
+## 5. Risks
+
+| Risk | What we do |
+|---|---|
+| Every designer's PDF is different | Trial in phase 1, before anything depends on it. Guided import for the rest |
+| Wrong stitches after an import, noticed weeks later | Compare counts with the pattern's own list, and show every doubt before stitching starts |
+| Pattern Maker and PCStitch versions differ | Accept only what tests confirm. Refuse the rest with advice, never guess |
+| Symbols differ from the printed chart. Pattern Maker and PCStitch use their own symbol fonts | Use the file's symbol where possible. Otherwise say so, and let the user choose symbols |
+| Lost progress | Save after every change, keep earlier copies, and test by stopping the app at random |
+| Large charts are slow on phones | Speed test in phase 2, on your real phone |
+| Other programs may not open an OXS file with half-finished squares, because OXS has one "done" mark for two colours | The full progress is always in our own file. Test the export in other programs |
+| Test patterns are copyrighted | They stay in a folder that Git ignores |
+| 1.0 grows too large | New ideas go to 1.1 unless they belong to the three main features |
+
+## 6. Decisions
+
+| Decision | Status |
+|---|---|
+| Name | **Labra**, Maltese for needle. A quick search on 25 December 2026 found no app or software trademark with this name. Google Play has a developer called LABRA. Search the trademark registers before release |
+| App ID | `com.leitex.labra` |
+| Licence | **GPL 3 or later**, the same as Bizzilla. We can reuse Bizzilla's code and learn from the open source readers |
+| iPhone | Not in 1.0 |

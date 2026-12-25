@@ -1,0 +1,27 @@
+name: labra
+description: "Stitch from a cross stitch chart and mark what is done"
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.3
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: ^0.20.2
+  material_ui: ^1.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  generate: true
+  uses-material-design: true
+  assets:
+    - assets/icon.png
