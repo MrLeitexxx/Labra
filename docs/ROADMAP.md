@@ -14,7 +14,7 @@ Written 25 December 2026. What the app does is in [FEATURES.md](FEATURES.md).
 | Phase | Size | Result |
 |---|---|---|
 | ◐ 0. Foundations | S | An empty app that builds, and real files to test with |
-| ☐ 1. Charts and PDF trial | M | The app understands Bizzilla and OXS files, and we know how well PDFs can be read |
+| ☑ 1. Charts and PDF trial | M | The app understands Bizzilla and OXS files, and we know how well PDFs can be read |
 | ☐ 2. Seeing the chart | L | Zoom, highlight a colour, backstitch on its own |
 | ☐ 3. Marking | L | Mark, undo, park and save. **First usable version** |
 | ☐ 4. More pattern files | M | Pattern Maker, PCStitch, FlossCross |
@@ -46,7 +46,7 @@ Some of Bizzilla's code solves the same problems: reading `.bizzilla`, safe savi
 
 | Need | Choice |
 |---|---|
-| Reading PDFs | `pdfrx`, based on Google's PDFium. MIT licence, supports Windows and Android, last updated 25 December 2026. The trial in phase 1 must show that it gives us enough detail |
+| Reading PDFs | `pdfium_dart`, which is Google's PDFium. MIT licence, supports Windows and Android, last updated 25 December 2026. The [trial](PDF_TRIAL.md) showed that it gives us enough detail |
 | Everything else | The packages that worked in Bizzilla |
 
 ```
@@ -89,10 +89,10 @@ Each mark also stores when it last changed. That gives the calendar, and later l
 
 ### Phase 1: charts and PDF trial
 
-- The chart described above, with counting and tests.
-- Readers for `.bizzilla` and OXS, including completed stitches in OXS.
-- The tracker's own project file, with safe saving. The format is written down.
-- A trial with about ten real PDFs from different designers: which symbols, lines and thread lists can we read?
+- ☑ The chart described above, with counting and tests
+- ☑ Readers for `.bizzilla` and OXS, including completed stitches in OXS
+- ☑ The tracker's own project file, with safe saving. The format is written down in [LABRA_FORMAT.md](LABRA_FORMAT.md)
+- ☑ A trial with 13 PDFs: which symbols, lines and thread lists can we read? The answer is in [PDF_TRIAL.md](PDF_TRIAL.md)
 
 **Finished when** your Chart A pattern opens with the same count for all 294 threads, a test chart with two ¾ stitches in a square keeps them apart after saving, and a short report says what to expect from PDFs.
 

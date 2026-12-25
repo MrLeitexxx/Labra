@@ -29,6 +29,7 @@ jobs:
       - run: flutter pub get
       - run: dart format --output=none --set-exit-if-changed .
       - run: flutter analyze
+      - run: dart test packages/chart packages/chart_files
       # From the app's folder, or the tests can't find the app's assets.
       - run: flutter test
         working-directory: app

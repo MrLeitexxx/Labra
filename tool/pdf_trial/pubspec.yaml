@@ -1,0 +1,15 @@
+# A trial, not part of the app: how much of a chart can we read from a PDF?
+# It is outside the workspace, so that the app doesn't depend on it.
+name: pdf_trial
+publish_to: none
+
+environment:
+  sdk: ^3.14.3
+
+dependencies:
+  chart:
+    path: ../../packages/chart
+  chart_files:
+    path: ../../packages/chart_files
+  ffi: ^2.2.0
+  pdfium_dart: ^0.4.5

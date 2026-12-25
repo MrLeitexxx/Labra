@@ -6,3 +6,5 @@ analyzer:
     strict-raw-types: true
   exclude:
     - "**/build/**"
+    # A trial with its own packages, not part of the app.
+    - "tool/**"

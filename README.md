@@ -4,7 +4,7 @@ Stitch from a cross stitch chart and mark what is done, on Windows and Android. 
 
 *Labra* is Maltese for needle.
 
-**Early version.** The app starts, but can't open charts yet. See the [roadmap](docs/ROADMAP.md) and the [feature list](docs/FEATURES.md).
+**Early version.** The app starts, but can't show charts yet. The code that reads Bizzilla and OXS files is ready. See the [roadmap](docs/ROADMAP.md) and the [feature list](docs/FEATURES.md).
 
 ## Building
 
@@ -21,6 +21,7 @@ Before sending a change, run these from the main folder:
 ```
 dart format .
 flutter analyze
+dart test packages/chart packages/chart_files
 cd app
 flutter test
 ```
@@ -30,8 +31,11 @@ flutter test
 | Folder | Contents |
 |---|---|
 | `app` | The app |
+| `packages/chart` | A chart, its stitches and what is done. No screen code |
+| `packages/chart_files` | Reads chart files, and reads and writes Labra's own projects |
 | `branding` | Icon. `python branding/render.py` makes all sizes |
-| `docs` | Roadmap, feature list and notes on the test files |
+| `docs` | Roadmap, feature list, [project file format](docs/LABRA_FORMAT.md), [PDF trial](docs/PDF_TRIAL.md) and notes on the test files |
+| `tool/pdf_trial` | The trial with PDFs. Not part of the app |
 | `test_files` | Patterns to test with. Git ignores them, because many are copyrighted |
 
 ## Licence
