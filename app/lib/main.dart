@@ -1,15 +1,19 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
 
 import 'app.dart';
+import 'app_data.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks(const [
       'DejaVu Sans',
       'Bizzilla Symbols',
     ], await rootBundle.loadString('assets/DEJAVU_LICENSE.txt'));
   });
-  runApp(const LabraApp());
+  final folder = await getApplicationSupportDirectory();
+  runApp(LabraApp(data: await AppData.load(folder.path)));
 }

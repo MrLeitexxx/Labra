@@ -1,8 +1,10 @@
 /// A cross stitch chart, its stitches, and what is done.
 library;
 
+export 'src/brush.dart';
 export 'src/chart.dart';
 export 'src/finder.dart';
+export 'src/history.dart';
 export 'src/marks.dart';
 export 'src/palette.dart';
 export 'src/shapes.dart';

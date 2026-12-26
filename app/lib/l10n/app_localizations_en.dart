@@ -14,7 +14,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get earlyVersion =>
-      'This is an early version. It shows charts from Bizzilla and OXS files. You can’t mark stitches yet.';
+      'This is an early version. It opens charts from Bizzilla and OXS files. PDF and others come later.';
 
   @override
   String get about => 'About Labra';
@@ -393,4 +393,288 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get zoomOut => 'Zoom out';
+
+  @override
+  String get toolMove => 'Move';
+
+  @override
+  String get toolMark => 'Mark stitches';
+
+  @override
+  String get toolMarkLocked => 'Mark stitches. Done ones are protected';
+
+  @override
+  String get toolArea => 'Rectangle or 10 × 10 block';
+
+  @override
+  String get toolConnected => 'Connected stitches';
+
+  @override
+  String get toolPark => 'Park a thread';
+
+  @override
+  String get toolMistake => 'Mistake to unpick';
+
+  @override
+  String get moreTools => 'More tools';
+
+  @override
+  String get protectDone => 'Protect done stitches';
+
+  @override
+  String get undo => 'Undo';
+
+  @override
+  String get redo => 'Redo';
+
+  @override
+  String get nothingChosen => 'Nothing to mark here';
+
+  @override
+  String stitchCount(int count, String countText) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countText stitches',
+      one: '$countText stitch',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String doneOf(String count) {
+    return '$count done';
+  }
+
+  @override
+  String get crosses => 'Crosses';
+
+  @override
+  String get markDone => 'Mark as done';
+
+  @override
+  String get markLeft => 'Not done';
+
+  @override
+  String get whichStitch => 'Which stitch?';
+
+  @override
+  String get whichCorner => 'Where does the thread wait?';
+
+  @override
+  String get places => 'Parked threads and mistakes';
+
+  @override
+  String get parkedThreads => 'Parked threads';
+
+  @override
+  String get noParked =>
+      'Choose “Park a thread”, and tap the square where it waits, near that corner. Marking the stitch as done ends the parking.';
+
+  @override
+  String get mistakes => 'Mistakes to unpick';
+
+  @override
+  String get noMistakes =>
+      'Choose “Mistake to unpick”, and tap what is wrong. This also works in an empty square.';
+
+  @override
+  String get bareSquare => 'Empty square';
+
+  @override
+  String get removeParked => 'No longer parked';
+
+  @override
+  String get removeMistake => 'Unpicked';
+
+  @override
+  String get stateDone => 'Done';
+
+  @override
+  String get stateMistake => 'To unpick';
+
+  @override
+  String stateParked(String corner) {
+    return 'Parked at the $corner';
+  }
+
+  @override
+  String get cornerTopLeft => 'top left';
+
+  @override
+  String get cornerTopRight => 'top right';
+
+  @override
+  String get cornerBottomLeft => 'bottom left';
+
+  @override
+  String get cornerBottomRight => 'bottom right';
+
+  @override
+  String get doneStitches => 'Done stitches';
+
+  @override
+  String get doneFaded => 'Pale';
+
+  @override
+  String get doneFilled => 'Thread colour';
+
+  @override
+  String get doneCrossed => 'Crossed out';
+
+  @override
+  String get doneHidden => 'Hidden';
+
+  @override
+  String backstitchLeft(String left, String all) {
+    return '$left of $all squares of backstitch left';
+  }
+
+  @override
+  String get moreForColor => 'More for this colour';
+
+  @override
+  String get markAllDone => 'Mark all as done';
+
+  @override
+  String get markAllLeft => 'Mark all as not done';
+
+  @override
+  String markAllDoneQuestion(int count, String countText, String thread) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Mark $countText stitches of $thread as done?',
+      one: 'Mark $countText stitch of $thread as done?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String markAllLeftQuestion(int count, String countText, String thread) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Mark $countText stitches of $thread as not done?',
+      one: 'Mark $countText stitch of $thread as not done?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get markAllText =>
+      'This is for the whole chart, not only for what is on screen. You can undo it.';
+
+  @override
+  String get nothingToMark => 'There is nothing to change.';
+
+  @override
+  String get doneLocked => 'Done stitches are protected.';
+
+  @override
+  String get allowChanges => 'Stop protecting';
+
+  @override
+  String get alreadyDone => 'This stitch is already done.';
+
+  @override
+  String get onlyCrosses =>
+      'Threads can only be parked in squares with a stitch.';
+
+  @override
+  String progress(String percent, String left) {
+    return '$percent done · $left left';
+  }
+
+  @override
+  String get notSaved =>
+      'Your last marks couldn’t be saved. The device may be full. Make some room, and try again.';
+
+  @override
+  String get tryAgain => 'Try again';
+
+  @override
+  String get yourProjects => 'Your projects';
+
+  @override
+  String percentDone(String percent) {
+    return '$percent done';
+  }
+
+  @override
+  String lastOpened(String date) {
+    return 'last opened $date';
+  }
+
+  @override
+  String options(String title) {
+    return 'Options for $title';
+  }
+
+  @override
+  String get rename => 'Change the name';
+
+  @override
+  String get projectName => 'Name';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get saveCopy => 'Save a copy';
+
+  @override
+  String get copySaved => 'The copy is saved, with all your marks.';
+
+  @override
+  String get copyFailed => 'The copy couldn’t be saved.';
+
+  @override
+  String get delete => 'Delete';
+
+  @override
+  String deleteQuestion(String title) {
+    return 'Delete “$title”?';
+  }
+
+  @override
+  String deleteText(String percent) {
+    return 'This also deletes your marks: $percent is done. You can’t undo it. To keep them, save a copy first.';
+  }
+
+  @override
+  String get alreadyStarted => 'You already have this chart';
+
+  @override
+  String alreadyStartedText(String title, String percent) {
+    return 'It’s in your project “$title”, with $percent done.';
+  }
+
+  @override
+  String get continueProject => 'Continue';
+
+  @override
+  String get newProject => 'New project';
+
+  @override
+  String get cantSaveProject =>
+      'The project couldn’t be saved. The device may be full.';
+
+  @override
+  String get cantOpenProject => 'This project can’t be opened';
+
+  @override
+  String get inUse => 'It’s open in another window of Labra.';
+
+  @override
+  String get damagedProject =>
+      'Its file is damaged, and there is no good copy. Nothing was deleted.';
+
+  @override
+  String restored(String date) {
+    return 'The project file was damaged, so Labra opened its copy from $date. Marks that you made since then may be missing.';
+  }
+
+  @override
+  String get onlyHighlighted => 'Only the highlighted colour is marked.';
 }

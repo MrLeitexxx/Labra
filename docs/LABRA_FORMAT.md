@@ -12,7 +12,8 @@ The file is a ZIP file. Text is JSON in UTF-8.
 |---|---|
 | `manifest.json` | What this is, and which version |
 | `chart.json` | The chart. It never changes while you stitch |
-| `marks.json` | What is done, and when |
+| `marks.json` | What is done, parked or a mistake, and since when |
+| `history.json` | What can be undone and redone. Optional |
 | `original` | The file that was imported, unchanged. Optional. Its real name is in the manifest |
 
 Keeping the original means that a later version of Labra can read more from it.
@@ -25,7 +26,8 @@ Keeping the original means that a later version of Labra can read more from it.
   "version": {"major": 1, "minor": 0},
   "id": "3f0c5a9e41d27b8860f1c2d3e4a5b697",
   "title": "Chart A",
-  "original": "chart_a.oxs"
+  "original": "chart_a.oxs",
+  "revision": 12
 }
 ```
 
@@ -34,6 +36,7 @@ Keeping the original means that a later version of Labra can read more from it.
 | `id` | 1 to 64 letters, digits, `-` or `_`. It stays the same for the life of the project |
 | `title` | The user's name for the project. The chart has a title of its own |
 | `original` | Left out if there is no original file |
+| `revision` | Goes up by one each time the app writes the marks. It tells which journals belong to the file, see [Saving](#saving). Left out means 0 |
 
 ## chart.json
 
@@ -77,13 +80,22 @@ The largest chart has 16,777,216 squares, and 1,048,576 stitches of the other ki
 {"runs": [[1, 1, 1798200000], [3, 0, 0]]}
 ```
 
-Each item is `[how many stitches, 1 if done, when it last changed]`. The time is in seconds since 1 January 1970 UTC. 0 means unknown or never. Stitches after the last item were never marked.
+Each item is `[how many stitches, mark, when it last changed]`. The time is in seconds since 1 January 1970 UTC. 0 means unknown or never. Stitches after the last item were never marked.
+
+| Mark | Meaning |
+|---|---|
+| 0 | Not done |
+| 1 | Done |
+| 2 | A mistake to unpick. Counts as not done |
+| 3, 4, 5, 6 | A thread waits in the top left, top right, bottom left or bottom right corner. Not done. Only for full and part stitches |
+
+A stitch has one mark at a time.
 
 ### The number of a stitch
 
 Marks follow the number of each stitch, from 0:
 
-1. **Squares**, row by row. A square without a full stitch has a number too, but can't be done.
+1. **Squares**, row by row. A square without a full stitch has a number too. It can't be done or parked, but it can be a mistake.
 2. **Part stitches**, by square. Those in the same square stay in the order of the file.
 3. **Pieces of lines**, in the order of `lines`.
 4. **Ornaments**, in the order of `ornaments`.
@@ -100,12 +112,49 @@ You can mark a part of a long line, so lines are divided into pieces from start 
 
 **These rules can't change in version 1.** If they did, marks would move to other stitches.
 
+## history.json
+
+```json
+{"undo": [[1, 1798200000, [[0, 12, 0, 0], [40, 1, 2, 1798100000]]]], "redo": []}
+```
+
+Each step is `[new mark, when, stitches]`, and the last step is the first to undo. The stitches are `[first number, how many, mark before, when that was set]`.
+
+The app keeps the last 1,000 steps, or fewer if they have more than 200,000 stitches together. A reader that finds anything wrong here leaves out the history, and keeps the marks.
+
 ## Versions
 
 - A reader accepts any file with the same major version. It must refuse a higher one, and say that a newer app is needed.
 - A higher minor version only adds things. A reader keeps fields of the manifest and files in the ZIP that it doesn't know, and writes them back.
-- Anything new inside `chart.json` or `marks.json` needs a new major version, because these are written again from what the app knows.
+- Anything new inside `chart.json`, `marks.json` or `history.json` needs a new major version, because these are written again from what the app knows.
 
 ## Saving
 
-The app writes `<name>.saving` next to the project, reads it back to check it, and then puts it in place of the old file. If that fails, the old file is still there. See [safe_file.dart](../app/lib/saving/safe_file.dart).
+To write a project file, the app writes `<name>.saving` next to it, reads that back to check it, and then puts it in place of the old one. If that fails, the old file is still there. See [safe_file.dart](../app/lib/saving/safe_file.dart).
+
+### Projects in the app
+
+That takes too long after every tap, so the app also keeps a journal. This is only about the app's own folder. Files that you save or send somewhere are always complete.
+
+Each project has a folder with its ID as the name, see [project_store.dart](../app/lib/saving/project_store.dart):
+
+| File | Contents |
+|---|---|
+| `project.labra` | The complete project, but not always with the latest changes |
+| `journal.<revision>` | The changes since that revision of the project file |
+| `copies/<date>.labra` | The project file as it was before the app first wrote it on that day. The last three are kept |
+| `info.json`, `view.json` | The line in the list of projects, and what was on screen. The app can do without them |
+| `lock` | Prevents that two windows change the same project |
+
+**The app adds a line to the journal before it goes on after a change.** If it stops at any moment, it does everything in the journal again the next time. Each line is a checksum (CRC-32 in 8 hexadecimal digits), a space, and one of these:
+
+| Line | Meaning |
+|---|---|
+| `["mark", mark, when, [[first number, how many], ...]]` | These stitches changed |
+| `["undo"]`, `["redo"]` | As it says |
+
+A last line that is damaged or incomplete doesn't count.
+
+When the user leaves a project, the app writes the project file with the next revision, and only then deletes the journals before it. Until that is done, new changes go to the journal of the next revision, so both are read if the app stops in between.
+
+If the project file is damaged, the app takes the newest good copy, and tells the user.

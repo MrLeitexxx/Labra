@@ -31,10 +31,12 @@ class LabraProject {
     required this.id,
     required this.title,
     required this.marks,
+    MarkHistory? history,
+    this.revision = 0,
     this.original,
     this.extra = const {},
     this.otherFiles = const {},
-  });
+  }) : history = history ?? MarkHistory(marks);
 
   /// Reads a project. Throws a [FormatException] if [bytes] are damaged or of
   /// another kind, and a [NewerFileException] if too new.
@@ -49,25 +51,36 @@ class LabraProject {
       throw const NewerFileException();
     }
     final id = manifest.get<String>('id');
-    if (!RegExp(r'^[A-Za-z0-9_-]{1,64}$').hasMatch(id)) {
-      throw FormatException('Bad ID', id);
-    }
+    if (!isId(id)) throw FormatException('Bad ID', id);
     final chart = _readChart(JsonObject.parse(zip.read(_chartFile)));
-    final marks = JsonObject.parse(zip.read(_marksFile));
+    final marks = Marks.fromRuns(
+      chart,
+      JsonObject.parse(zip.read(_marksFile)).list('runs', (run) => run),
+    );
     final originalName = manifest.get<String?>('original');
     return LabraProject(
       id: id,
       title: manifest.get<String?>('title') ?? '',
-      marks: Marks.fromRuns(chart, marks.list('runs', (run) => run)),
+      marks: marks,
+      history: zip.contains(_historyFile)
+          ? _readHistory(marks, zip.read(_historyFile))
+          : null,
+      revision: manifest.map['revision'] == null
+          ? 0
+          : manifest.integer('revision', min: 0),
       original: originalName == null || !zip.contains(_originalFile)
           ? null
           : OriginalFile(originalName, zip.read(_originalFile)),
       extra: manifest.without(const {
-        'format', 'version', 'id', 'title', 'original', //
+        'format', 'version', 'id', 'title', 'original', 'revision', //
       }),
       otherFiles: {for (final name in zip.unread) name: zip.read(name)},
     );
   });
+
+  /// The app names folders by it, so not every text is fine.
+  static bool isId(String text) =>
+      RegExp(r'^[A-Za-z0-9_-]{1,64}$').hasMatch(text);
 
   /// A new random ID.
   static String newId() {
@@ -84,6 +97,12 @@ class LabraProject {
   /// The user can change this. The chart keeps its own title.
   final String title;
   final Marks marks;
+
+  /// What can be undone.
+  final MarkHistory history;
+
+  /// How often the app has written new marks into this file.
+  final int revision;
   final OriginalFile? original;
 
   /// What newer versions added, kept as it is.
@@ -93,7 +112,21 @@ class LabraProject {
   Chart get chart => marks.chart;
   OpenedChart get opened => OpenedChart(chart, marks: marks, name: title);
 
+  /// The same with another [id], for a second project from the same file, or
+  /// with another [title].
+  LabraProject copyWith({String? id, String? title}) => LabraProject(
+    id: id ?? this.id,
+    title: title ?? this.title,
+    marks: marks,
+    history: history,
+    revision: revision,
+    original: original,
+    extra: extra,
+    otherFiles: otherFiles,
+  );
+
   Uint8List encode() {
+    final (undo, redo) = history.steps;
     final archive = Archive();
     void add(String name, Uint8List bytes) =>
         archive.add(ArchiveFile.bytes(name, bytes));
@@ -105,20 +138,90 @@ class LabraProject {
         'version': {'major': formatMajor, 'minor': formatMinor},
         'id': id,
         'title': title,
+        'revision': revision,
         'original': ?original?.name,
       }),
     );
     add(_chartFile, encodeJson(_chartToJson(chart)));
     add(_marksFile, encodeJson({'runs': marks.toRuns()}));
+    add(_historyFile, encodeJson(MarkHistory.toJson(undo, redo)));
     if (original case final original?) add(_originalFile, original.bytes);
     otherFiles.forEach(add);
     return ZipEncoder().encodeBytes(archive);
+  }
+
+  /// Writes new marks, or a new [title], into the project file [bytes].
+  ///
+  /// Everything else is copied as it is, without unpacking the chart or the
+  /// original file. That is many times faster than [encode].
+  static Uint8List update(
+    Uint8List bytes, {
+    String? title,
+    MarksCopy? marks,
+    int? revision,
+  }) => guard(() {
+    final old = ZipDecoder().decodeBytes(bytes, throwOnError: true);
+    final manifest = JsonObject.parse(
+      old.findFile(_manifestFile)?.readBytes() ?? Uint8List(0),
+    );
+    final changed = {
+      _manifestFile: encodeJson({
+        ...manifest.map,
+        'title': ?title,
+        'revision': ?revision,
+      }),
+      if (marks != null) ...{
+        _marksFile: encodeJson({
+          'runs': Marks.runsOf(marks._marks, marks._times),
+        }),
+        _historyFile: encodeJson(MarkHistory.toJson(marks._undo, marks._redo)),
+      },
+    };
+    final archive = Archive();
+    for (final file in old) {
+      if (!changed.containsKey(file.name)) archive.add(file);
+    }
+    changed.forEach(
+      (name, bytes) => archive.add(ArchiveFile.bytes(name, bytes)),
+    );
+    return ZipEncoder().encodeBytes(archive);
+  });
+}
+
+/// All marks at one moment, to save them while the user goes on. Without the
+/// chart, so that it can go to the background quickly.
+class MarksCopy {
+  factory MarksCopy(MarkHistory history) {
+    final (marks, times) = history.marks.copy();
+    final (undo, redo) = history.steps;
+    return MarksCopy._(marks, times, undo, redo);
+  }
+  MarksCopy._(this._marks, this._times, this._undo, this._redo);
+
+  final Uint8List _marks;
+  final Uint32List _times;
+  final List<MarkStep> _undo, _redo;
+}
+
+/// Without a readable history nothing can be undone, but all marks are still
+/// there. That is far better than refusing the file.
+MarkHistory? _readHistory(Marks marks, Uint8List bytes) {
+  try {
+    final o = JsonObject.parse(bytes);
+    return MarkHistory.fromJson(
+      marks,
+      undo: o.list('undo', (step) => step),
+      redo: o.list('redo', (step) => step),
+    );
+  } on FormatException {
+    return null;
   }
 }
 
 const _manifestFile = 'manifest.json';
 const _chartFile = 'chart.json';
 const _marksFile = 'marks.json';
+const _historyFile = 'history.json';
 
 /// Always the same name in the ZIP, because the real one could be anything.
 const _originalFile = 'original';

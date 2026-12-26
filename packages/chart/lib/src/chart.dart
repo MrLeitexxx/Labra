@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'marks.dart';
@@ -152,28 +153,49 @@ class Chart {
   /// item is for the first colour of [palette].
   List<ColorCount> count([Marks? marks]) {
     final counts = List.generate(palette.length, (_) => ColorCount());
-    void add(int color, int number, void Function(Tally tally) add) {
+    for (var number = 0; number < numberCount; number++) {
+      final color = colorOf(number);
+      if (color == 0) continue;
       final count = counts[color - 1];
-      add(count.all);
-      if (marks != null && marks.isDone(number)) add(count.done);
-    }
-
-    for (var i = 0; i < full.length; i++) {
-      if (full[i] != 0) add(full[i], i, (tally) => tally.full++);
-    }
-    for (final (i, stitch) in parts.indexed) {
-      add(stitch.color, firstPart + i, (tally) => tally.parts++);
-    }
-    for (final (i, piece) in pieces.indexed) {
-      add(piece.line.color, firstPiece + i, (tally) {
-        tally.lines++;
-        tally.length += piece.length;
-      });
-    }
-    for (final (i, ornament) in ornaments.indexed) {
-      add(ornament.color, firstOrnament + i, (tally) => tally.ornaments++);
+      count.all.count(this, number);
+      if (marks != null && marks.isDone(number)) {
+        count.done.count(this, number);
+      }
     }
     return counts;
+  }
+
+  /// Where to look for the [pieces] near a point, by blocks of squares.
+  late final Map<(int, int), List<int>> _pieceBlocks = () {
+    final result = <(int, int), List<int>>{};
+    for (final (i, piece) in pieces.indexed) {
+      final (x1, y1) = piece.from;
+      final (x2, y2) = piece.to;
+      // A long one is in every block that it goes through.
+      final steps = (piece.length / _pieceStep).ceil();
+      (int, int)? last;
+      for (var step = 0; step <= steps; step++) {
+        final x = x1 + (x2 - x1) * step / steps;
+        final y = y1 + (y2 - y1) * step / steps;
+        final block = (x ~/ _pieceBlock, y ~/ _pieceBlock);
+        if (block == last) continue;
+        (result[last = block] ??= []).add(i);
+      }
+    }
+    return result;
+  }();
+  static const _pieceBlock = 8, _pieceStep = 4.0;
+
+  /// The places in [pieces] of all those within [reach] squares of a point,
+  /// and some others. The same one can come twice.
+  Iterable<int> piecesNear(double x, double y, double reach) sync* {
+    final wide = reach + _pieceStep / 2;
+    final right = (x + wide) ~/ _pieceBlock, bottom = (y + wide) ~/ _pieceBlock;
+    for (var j = max(0, y - wide) ~/ _pieceBlock; j <= bottom; j++) {
+      for (var i = max(0, x - wide) ~/ _pieceBlock; i <= right; i++) {
+        yield* _pieceBlocks[(i, j)] ?? const [];
+      }
+    }
   }
 }
 
@@ -190,6 +212,31 @@ class Tally {
   double length = 0;
 
   int get total => full + parts + lines + ornaments;
+
+  int of(StitchKind kind) => switch (kind) {
+    StitchKind.full => full,
+    StitchKind.part => parts,
+    StitchKind.line => lines,
+    StitchKind.ornament => ornaments,
+  };
+
+  int ofAll(Iterable<StitchKind> kinds) =>
+      kinds.fold(0, (sum, kind) => sum + of(kind));
+
+  /// Adds a stitch of [chart], or takes it away if [change] is -1.
+  void count(Chart chart, int number, [int change = 1]) {
+    switch (chart.kindOf(number)) {
+      case StitchKind.full:
+        full += change;
+      case StitchKind.part:
+        parts += change;
+      case StitchKind.line:
+        lines += change;
+        length += change * chart.pieces[number - chart.firstPiece].length;
+      case StitchKind.ornament:
+        ornaments += change;
+    }
+  }
 
   void add(Tally other) {
     full += other.full;

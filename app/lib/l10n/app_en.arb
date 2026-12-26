@@ -1,7 +1,7 @@
 {
   "@@locale": "en",
   "tagline": "Stitch from your chart, and mark what is done",
-  "earlyVersion": "This is an early version. It shows charts from Bizzilla and OXS files. You can’t mark stitches yet.",
+  "earlyVersion": "This is an early version. It opens charts from Bizzilla and OXS files. PDF and others come later.",
   "about": "About Labra",
   "aboutText": "Labra is Maltese for needle. The app is free software, under the GNU General Public License, version 3 or later. It comes without any warranty.",
   "openChart": "Open a chart",
@@ -263,5 +263,204 @@
   },
   "showAll": "Show the whole chart",
   "zoomIn": "Zoom in",
-  "zoomOut": "Zoom out"
+  "zoomOut": "Zoom out",
+  "toolMove": "Move",
+  "toolMark": "Mark stitches",
+  "toolMarkLocked": "Mark stitches. Done ones are protected",
+  "toolArea": "Rectangle or 10 × 10 block",
+  "toolConnected": "Connected stitches",
+  "toolPark": "Park a thread",
+  "toolMistake": "Mistake to unpick",
+  "moreTools": "More tools",
+  "protectDone": "Protect done stitches",
+  "undo": "Undo",
+  "redo": "Redo",
+  "nothingChosen": "Nothing to mark here",
+  "stitchCount": "{count, plural, one{{countText} stitch} other{{countText} stitches}}",
+  "@stitchCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "countText": {
+        "type": "String"
+      }
+    }
+  },
+  "doneOf": "{count} done",
+  "@doneOf": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "crosses": "Crosses",
+  "markDone": "Mark as done",
+  "markLeft": "Not done",
+  "whichStitch": "Which stitch?",
+  "whichCorner": "Where does the thread wait?",
+  "places": "Parked threads and mistakes",
+  "parkedThreads": "Parked threads",
+  "noParked": "Choose “Park a thread”, and tap the square where it waits, near that corner. Marking the stitch as done ends the parking.",
+  "mistakes": "Mistakes to unpick",
+  "noMistakes": "Choose “Mistake to unpick”, and tap what is wrong. This also works in an empty square.",
+  "bareSquare": "Empty square",
+  "removeParked": "No longer parked",
+  "removeMistake": "Unpicked",
+  "stateDone": "Done",
+  "stateMistake": "To unpick",
+  "stateParked": "Parked at the {corner}",
+  "@stateParked": {
+    "placeholders": {
+      "corner": {
+        "type": "String"
+      }
+    }
+  },
+  "cornerTopLeft": "top left",
+  "cornerTopRight": "top right",
+  "cornerBottomLeft": "bottom left",
+  "cornerBottomRight": "bottom right",
+  "doneStitches": "Done stitches",
+  "doneFaded": "Pale",
+  "doneFilled": "Thread colour",
+  "doneCrossed": "Crossed out",
+  "doneHidden": "Hidden",
+  "backstitchLeft": "{left} of {all} squares of backstitch left",
+  "@backstitchLeft": {
+    "placeholders": {
+      "left": {
+        "type": "String"
+      },
+      "all": {
+        "type": "String"
+      }
+    }
+  },
+  "moreForColor": "More for this colour",
+  "markAllDone": "Mark all as done",
+  "markAllLeft": "Mark all as not done",
+  "markAllDoneQuestion": "{count, plural, one{Mark {countText} stitch of {thread} as done?} other{Mark {countText} stitches of {thread} as done?}}",
+  "@markAllDoneQuestion": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "countText": {
+        "type": "String"
+      },
+      "thread": {
+        "type": "String"
+      }
+    }
+  },
+  "markAllLeftQuestion": "{count, plural, one{Mark {countText} stitch of {thread} as not done?} other{Mark {countText} stitches of {thread} as not done?}}",
+  "@markAllLeftQuestion": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "countText": {
+        "type": "String"
+      },
+      "thread": {
+        "type": "String"
+      }
+    }
+  },
+  "markAllText": "This is for the whole chart, not only for what is on screen. You can undo it.",
+  "nothingToMark": "There is nothing to change.",
+  "doneLocked": "Done stitches are protected.",
+  "allowChanges": "Stop protecting",
+  "alreadyDone": "This stitch is already done.",
+  "onlyCrosses": "Threads can only be parked in squares with a stitch.",
+  "progress": "{percent} done · {left} left",
+  "@progress": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      },
+      "left": {
+        "type": "String"
+      }
+    }
+  },
+  "notSaved": "Your last marks couldn’t be saved. The device may be full. Make some room, and try again.",
+  "tryAgain": "Try again",
+  "yourProjects": "Your projects",
+  "percentDone": "{percent} done",
+  "@percentDone": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "lastOpened": "last opened {date}",
+  "@lastOpened": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "options": "Options for {title}",
+  "@options": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "rename": "Change the name",
+  "projectName": "Name",
+  "save": "Save",
+  "saveCopy": "Save a copy",
+  "copySaved": "The copy is saved, with all your marks.",
+  "copyFailed": "The copy couldn’t be saved.",
+  "delete": "Delete",
+  "deleteQuestion": "Delete “{title}”?",
+  "@deleteQuestion": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteText": "This also deletes your marks: {percent} is done. You can’t undo it. To keep them, save a copy first.",
+  "@deleteText": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "alreadyStarted": "You already have this chart",
+  "alreadyStartedText": "It’s in your project “{title}”, with {percent} done.",
+  "@alreadyStartedText": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "continueProject": "Continue",
+  "newProject": "New project",
+  "cantSaveProject": "The project couldn’t be saved. The device may be full.",
+  "cantOpenProject": "This project can’t be opened",
+  "inUse": "It’s open in another window of Labra.",
+  "damagedProject": "Its file is damaged, and there is no good copy. Nothing was deleted.",
+  "restored": "The project file was damaged, so Labra opened its copy from {date}. Marks that you made since then may be missing.",
+  "@restored": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "onlyHighlighted": "Only the highlighted colour is marked."
 }

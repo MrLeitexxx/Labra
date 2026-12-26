@@ -143,8 +143,8 @@ LabraProject _project() {
     id: 'p-1',
     title: 'My boat',
     marks: Marks(chart)
-      ..set([0, second], done: true, when: DateTime.utc(2026, 12, 26))
-      ..set([chart.firstPiece + 1], done: true),
+      ..put([0, second], Mark.done, when: DateTime.utc(2026, 12, 26))
+      ..put([chart.firstPiece + 1], Mark.done),
     original: OriginalFile('Вишивка.pdf', utf8.encode('%PDF-')),
     extra: const {'later': 1},
     otherFiles: {

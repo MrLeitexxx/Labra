@@ -16,7 +16,7 @@ Written 25 December 2026. What the app does is in [FEATURES.md](FEATURES.md).
 | ◐ 0. Foundations | S | An empty app that builds, and real files to test with |
 | ☑ 1. Charts and PDF trial | M | The app understands Bizzilla and OXS files, and we know how well PDFs can be read |
 | ◐ 2. Seeing the chart | L | Zoom, highlight a colour, backstitch on its own |
-| ☐ 3. Marking | L | Mark, undo, park and save. **First usable version** |
+| ◐ 3. Marking | L | Mark, undo, park and save. **First usable version** |
 | ☐ 4. More pattern files | M | Pattern Maker, PCStitch, FlossCross |
 | ☐ 5. PDF | XL | Bought patterns open too |
 | ☐ 6. Threads, progress, projects | M | Thread list, statistics, all projects in one place |
@@ -124,12 +124,23 @@ These are the middle values. Half way, about one picture in ten takes slightly l
 
 ### Phase 3: marking
 
-- Tap, drag, rectangle, connected stitches and whole colour.
-- Separate marking for stitches that share a square, and for backstitch.
-- Undo, lock, parking and mistakes to unpick.
-- Saves by itself after every change.
+- ☑ Tap, drag, rectangle, connected stitches and whole colour
+- ☑ Separate marking for stitches that share a square, and for backstitch
+- ☑ Undo, lock, parking and mistakes to unpick
+- ☑ Saves by itself after every change. A test stops the app 20 times at random moments, and checks that nothing is lost
+- ☑ A simple list of projects, to go on where you stopped. Pictures and more come in phase 6
+- ☐ You've stitched from it for a few evenings
 
 **Finished when** you've stitched from it for a few evenings, and closing the app at any moment loses nothing. **First usable version.**
+
+The speed of marking, measured on the same laptop and with the same chart as in phase 2:
+
+| | Time (ms) |
+|---|---|
+| One tap, including saving it | 0.3 |
+| Drawing over stitches with a finger, for each picture | 4 to 11 |
+| Marking all 1,000,000 squares and everything else at once | 471 |
+| Writing the whole project file, in the background | 394 |
 
 ### Phase 4: more pattern files
 

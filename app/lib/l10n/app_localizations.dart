@@ -104,7 +104,7 @@ abstract class AppLocalizations {
   /// No description provided for @earlyVersion.
   ///
   /// In en, this message translates to:
-  /// **'This is an early version. It shows charts from Bizzilla and OXS files. You can’t mark stitches yet.'**
+  /// **'This is an early version. It opens charts from Bizzilla and OXS files. PDF and others come later.'**
   String get earlyVersion;
 
   /// No description provided for @about.
@@ -682,6 +682,468 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Zoom out'**
   String get zoomOut;
+
+  /// No description provided for @toolMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get toolMove;
+
+  /// No description provided for @toolMark.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark stitches'**
+  String get toolMark;
+
+  /// No description provided for @toolMarkLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark stitches. Done ones are protected'**
+  String get toolMarkLocked;
+
+  /// No description provided for @toolArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Rectangle or 10 × 10 block'**
+  String get toolArea;
+
+  /// No description provided for @toolConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected stitches'**
+  String get toolConnected;
+
+  /// No description provided for @toolPark.
+  ///
+  /// In en, this message translates to:
+  /// **'Park a thread'**
+  String get toolPark;
+
+  /// No description provided for @toolMistake.
+  ///
+  /// In en, this message translates to:
+  /// **'Mistake to unpick'**
+  String get toolMistake;
+
+  /// No description provided for @moreTools.
+  ///
+  /// In en, this message translates to:
+  /// **'More tools'**
+  String get moreTools;
+
+  /// No description provided for @protectDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Protect done stitches'**
+  String get protectDone;
+
+  /// No description provided for @undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
+
+  /// No description provided for @redo.
+  ///
+  /// In en, this message translates to:
+  /// **'Redo'**
+  String get redo;
+
+  /// No description provided for @nothingChosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to mark here'**
+  String get nothingChosen;
+
+  /// No description provided for @stitchCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{countText} stitch} other{{countText} stitches}}'**
+  String stitchCount(int count, String countText);
+
+  /// No description provided for @doneOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} done'**
+  String doneOf(String count);
+
+  /// No description provided for @crosses.
+  ///
+  /// In en, this message translates to:
+  /// **'Crosses'**
+  String get crosses;
+
+  /// No description provided for @markDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as done'**
+  String get markDone;
+
+  /// No description provided for @markLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Not done'**
+  String get markLeft;
+
+  /// No description provided for @whichStitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Which stitch?'**
+  String get whichStitch;
+
+  /// No description provided for @whichCorner.
+  ///
+  /// In en, this message translates to:
+  /// **'Where does the thread wait?'**
+  String get whichCorner;
+
+  /// No description provided for @places.
+  ///
+  /// In en, this message translates to:
+  /// **'Parked threads and mistakes'**
+  String get places;
+
+  /// No description provided for @parkedThreads.
+  ///
+  /// In en, this message translates to:
+  /// **'Parked threads'**
+  String get parkedThreads;
+
+  /// No description provided for @noParked.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose “Park a thread”, and tap the square where it waits, near that corner. Marking the stitch as done ends the parking.'**
+  String get noParked;
+
+  /// No description provided for @mistakes.
+  ///
+  /// In en, this message translates to:
+  /// **'Mistakes to unpick'**
+  String get mistakes;
+
+  /// No description provided for @noMistakes.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose “Mistake to unpick”, and tap what is wrong. This also works in an empty square.'**
+  String get noMistakes;
+
+  /// No description provided for @bareSquare.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty square'**
+  String get bareSquare;
+
+  /// No description provided for @removeParked.
+  ///
+  /// In en, this message translates to:
+  /// **'No longer parked'**
+  String get removeParked;
+
+  /// No description provided for @removeMistake.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpicked'**
+  String get removeMistake;
+
+  /// No description provided for @stateDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get stateDone;
+
+  /// No description provided for @stateMistake.
+  ///
+  /// In en, this message translates to:
+  /// **'To unpick'**
+  String get stateMistake;
+
+  /// No description provided for @stateParked.
+  ///
+  /// In en, this message translates to:
+  /// **'Parked at the {corner}'**
+  String stateParked(String corner);
+
+  /// No description provided for @cornerTopLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'top left'**
+  String get cornerTopLeft;
+
+  /// No description provided for @cornerTopRight.
+  ///
+  /// In en, this message translates to:
+  /// **'top right'**
+  String get cornerTopRight;
+
+  /// No description provided for @cornerBottomLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'bottom left'**
+  String get cornerBottomLeft;
+
+  /// No description provided for @cornerBottomRight.
+  ///
+  /// In en, this message translates to:
+  /// **'bottom right'**
+  String get cornerBottomRight;
+
+  /// No description provided for @doneStitches.
+  ///
+  /// In en, this message translates to:
+  /// **'Done stitches'**
+  String get doneStitches;
+
+  /// No description provided for @doneFaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Pale'**
+  String get doneFaded;
+
+  /// No description provided for @doneFilled.
+  ///
+  /// In en, this message translates to:
+  /// **'Thread colour'**
+  String get doneFilled;
+
+  /// No description provided for @doneCrossed.
+  ///
+  /// In en, this message translates to:
+  /// **'Crossed out'**
+  String get doneCrossed;
+
+  /// No description provided for @doneHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden'**
+  String get doneHidden;
+
+  /// No description provided for @backstitchLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{left} of {all} squares of backstitch left'**
+  String backstitchLeft(String left, String all);
+
+  /// No description provided for @moreForColor.
+  ///
+  /// In en, this message translates to:
+  /// **'More for this colour'**
+  String get moreForColor;
+
+  /// No description provided for @markAllDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all as done'**
+  String get markAllDone;
+
+  /// No description provided for @markAllLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all as not done'**
+  String get markAllLeft;
+
+  /// No description provided for @markAllDoneQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Mark {countText} stitch of {thread} as done?} other{Mark {countText} stitches of {thread} as done?}}'**
+  String markAllDoneQuestion(int count, String countText, String thread);
+
+  /// No description provided for @markAllLeftQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Mark {countText} stitch of {thread} as not done?} other{Mark {countText} stitches of {thread} as not done?}}'**
+  String markAllLeftQuestion(int count, String countText, String thread);
+
+  /// No description provided for @markAllText.
+  ///
+  /// In en, this message translates to:
+  /// **'This is for the whole chart, not only for what is on screen. You can undo it.'**
+  String get markAllText;
+
+  /// No description provided for @nothingToMark.
+  ///
+  /// In en, this message translates to:
+  /// **'There is nothing to change.'**
+  String get nothingToMark;
+
+  /// No description provided for @doneLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Done stitches are protected.'**
+  String get doneLocked;
+
+  /// No description provided for @allowChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop protecting'**
+  String get allowChanges;
+
+  /// No description provided for @alreadyDone.
+  ///
+  /// In en, this message translates to:
+  /// **'This stitch is already done.'**
+  String get alreadyDone;
+
+  /// No description provided for @onlyCrosses.
+  ///
+  /// In en, this message translates to:
+  /// **'Threads can only be parked in squares with a stitch.'**
+  String get onlyCrosses;
+
+  /// No description provided for @progress.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} done · {left} left'**
+  String progress(String percent, String left);
+
+  /// No description provided for @notSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Your last marks couldn’t be saved. The device may be full. Make some room, and try again.'**
+  String get notSaved;
+
+  /// No description provided for @tryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get tryAgain;
+
+  /// No description provided for @yourProjects.
+  ///
+  /// In en, this message translates to:
+  /// **'Your projects'**
+  String get yourProjects;
+
+  /// No description provided for @percentDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} done'**
+  String percentDone(String percent);
+
+  /// No description provided for @lastOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'last opened {date}'**
+  String lastOpened(String date);
+
+  /// No description provided for @options.
+  ///
+  /// In en, this message translates to:
+  /// **'Options for {title}'**
+  String options(String title);
+
+  /// No description provided for @rename.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the name'**
+  String get rename;
+
+  /// No description provided for @projectName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get projectName;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @saveCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a copy'**
+  String get saveCopy;
+
+  /// No description provided for @copySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'The copy is saved, with all your marks.'**
+  String get copySaved;
+
+  /// No description provided for @copyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The copy couldn’t be saved.'**
+  String get copyFailed;
+
+  /// No description provided for @delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get delete;
+
+  /// No description provided for @deleteQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete “{title}”?'**
+  String deleteQuestion(String title);
+
+  /// No description provided for @deleteText.
+  ///
+  /// In en, this message translates to:
+  /// **'This also deletes your marks: {percent} is done. You can’t undo it. To keep them, save a copy first.'**
+  String deleteText(String percent);
+
+  /// No description provided for @alreadyStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have this chart'**
+  String get alreadyStarted;
+
+  /// No description provided for @alreadyStartedText.
+  ///
+  /// In en, this message translates to:
+  /// **'It’s in your project “{title}”, with {percent} done.'**
+  String alreadyStartedText(String title, String percent);
+
+  /// No description provided for @continueProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get continueProject;
+
+  /// No description provided for @newProject.
+  ///
+  /// In en, this message translates to:
+  /// **'New project'**
+  String get newProject;
+
+  /// No description provided for @cantSaveProject.
+  ///
+  /// In en, this message translates to:
+  /// **'The project couldn’t be saved. The device may be full.'**
+  String get cantSaveProject;
+
+  /// No description provided for @cantOpenProject.
+  ///
+  /// In en, this message translates to:
+  /// **'This project can’t be opened'**
+  String get cantOpenProject;
+
+  /// No description provided for @inUse.
+  ///
+  /// In en, this message translates to:
+  /// **'It’s open in another window of Labra.'**
+  String get inUse;
+
+  /// No description provided for @damagedProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Its file is damaged, and there is no good copy. Nothing was deleted.'**
+  String get damagedProject;
+
+  /// No description provided for @restored.
+  ///
+  /// In en, this message translates to:
+  /// **'The project file was damaged, so Labra opened its copy from {date}. Marks that you made since then may be missing.'**
+  String restored(String date);
+
+  /// No description provided for @onlyHighlighted.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the highlighted colour is marked.'**
+  String get onlyHighlighted;
 }
 
 class _AppLocalizationsDelegate

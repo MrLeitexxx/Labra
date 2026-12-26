@@ -49,6 +49,20 @@ class ChartDrawing extends ChangeNotifier {
   List<Path> get symbols => _symbols;
   final List<Path> _symbols;
 
+  /// The same, and after them a large cross that covers the whole square.
+  late final _stamps = [
+    ..._symbols,
+    Path()
+      ..addPolygon(const [
+        Offset(0, 0), Offset(0.7, 0), Offset(10, 9.3), //
+        Offset(10, 10), Offset(9.3, 10), Offset(0, 0.7),
+      ], true)
+      ..addPolygon(const [
+        Offset(10, 0), Offset(10, 0.7), Offset(0.7, 10), //
+        Offset(0, 10), Offset(0, 9.3), Offset(9.3, 0),
+      ], true),
+  ];
+
   /// Logical pixels for each square at which symbols can be read.
   static const readableScale = 9.0;
 
@@ -70,6 +84,9 @@ class ChartDrawing extends ChangeNotifier {
   static const _sheetSizes = [12, 16, 24, 32, 48, 64, 96];
   final _sheets = <int, SymbolSheet>{};
 
+  /// The squares on each side of a block, with a sheet and without.
+  static const _blockSide = 32, _largeBlockSide = 8;
+
   /// How long preparing blocks may take in each frame, in microseconds.
   static const _patience = 5000;
 
@@ -84,19 +101,83 @@ class ChartDrawing extends ChangeNotifier {
   /// are at the end.
   final _farDetails = <(int, int), Image>{};
 
-  /// Divided by what is done when the chart opens. This must be made again
-  /// once stitches can be marked.
-  late final List<_LineTile> _lines = _groupLines();
+  late final Map<(int, int), _LineTile> _lines = _groupLines();
   late final Map<int, List<int>> _ornaments = _groupOrnaments();
 
   /// By the size of the groups that share a marker.
-  final _markers = <int, Float32List>{};
+  final _markers = <int, Markers>{};
 
   /// Call this when the app comes back to the screen, since the graphics chip
   /// may have forgotten its pictures.
   void refresh() {
     _clearAll();
     notifyListeners();
+  }
+
+  /// Draws the stitches of [change] anew, and leaves the rest as it is.
+  void marksChanged(MarkChange change) {
+    final flipped = change.flipped;
+    if (flipped.isEmpty) return;
+    if (flipped.length > 5000) {
+      for (final tile in _lines.values) {
+        tile.paths = null;
+      }
+      return _clearPictures();
+    }
+    final markers = _look.isHighlighting && _look.onlyLeft
+        ? _markers.values
+        : const <Markers>[];
+    int columns(int side) => (chart.width / side).ceil();
+    for (final number in flipped) {
+      if (_look.highlighted.contains(chart.colorOf(number)) &&
+          _look.kinds.contains(chart.kindOf(number))) {
+        for (final marker in markers) {
+          marker.change(number, marks.isDone(number) ? -1 : 1);
+        }
+      }
+      if (number >= chart.firstPiece) {
+        _detailChanged(number);
+        continue;
+      }
+      final cell = number < chart.firstPart
+          ? number
+          : chart.partCells[number - chart.firstPart];
+      final x = cell % chart.width, y = cell ~/ chart.width;
+      int at(int side) => y ~/ side * columns(side) + x ~/ side;
+      _tiles[at(_tileSide)]?.version = -1;
+      for (final size in _sheetSizes) {
+        _blocks[(size, at(_blockSide))]?.version = -1;
+      }
+      _blocks[(0, at(_largeBlockSide))]?.version = -1;
+    }
+  }
+
+  /// A line or an ornament.
+  void _detailChanged(int number) {
+    final Rect area;
+    if (number < chart.firstOrnament) {
+      final piece = chart.pieces[number - chart.firstPiece];
+      _lines[_lineTileOf(piece)]?.paths = null;
+      area = _boundsOf(piece);
+    } else {
+      final item = chart.ornaments[number - chart.firstOrnament];
+      area = Rect.fromCircle(center: Offset(item.x, item.y), radius: 1);
+    }
+    _farDetails.removeWhere((key, image) {
+      final (side, place) = key;
+      final columns = (chart.width / side).ceil();
+      // Far away, lines are wider than a square.
+      final isNear =
+          (Offset(
+                    (place % columns * side).toDouble(),
+                    (place ~/ columns * side).toDouble(),
+                  ) &
+                  Size.square(side.toDouble()))
+              .inflate(side / 32)
+              .overlaps(area);
+      if (isNear) image.dispose();
+      return isNear;
+    });
   }
 
   void _clearAll() {
@@ -171,6 +252,7 @@ class ChartDrawing extends ChangeNotifier {
     if (_look.isHighlighting && scale < _markerSize) {
       _paintMarkers(canvas, scale);
     }
+    if (details) _paintNotes(canvas, part, scale);
   }
 
   // Squares ------------------------------------------------------------------
@@ -217,15 +299,16 @@ class ChartDrawing extends ChangeNotifier {
   Image? _imageOf(int x, int y, int number) {
     final tile = _tiles[number] ??= _Tile();
     if (tile.version == _version || tile.isBusy) return tile.image;
-    final version = _version;
-    tile.isBusy = true;
+    // If anything changes from now on, this goes back to -1, and the tile is
+    // made once more.
+    tile
+      ..isBusy = true
+      ..version = _version;
     _makeTile(x, y, (image) {
       tile.isBusy = false;
       if (_isDisposed || _tiles[number] != tile) return image.dispose();
       tile.image?.dispose();
-      tile
-        ..image = image
-        ..version = version;
+      tile.image = image;
       notifyListeners();
     });
     return tile.image;
@@ -285,7 +368,7 @@ class ChartDrawing extends ChangeNotifier {
 
   void _paintBlocks(Canvas canvas, Rect part, double pixels) {
     final size = _sheetSizes.where((size) => size >= pixels).firstOrNull;
-    final side = size == null ? 8 : 32;
+    final side = size == null ? _largeBlockSide : _blockSide;
     var visible = 0;
     var isLate = false;
     final clock = Stopwatch()..start();
@@ -327,17 +410,22 @@ class ChartDrawing extends ChangeNotifier {
     final canvas = Canvas(recorder);
     final sheet = sheetSize == null
         ? null
-        : _sheets[sheetSize] ??= SymbolSheet(_symbols, sheetSize);
+        : _sheets[sheetSize] ??= SymbolSheet(_stamps, sheetSize);
     final batch = sheet == null ? null : SymbolBatch(sheet);
-    void symbol(int color, double x, double y, double size, int ink) {
+    void stamp(int index, double x, double y, double size, int ink) {
       if (ink >> 24 == 0) return;
-      if (batch != null) return batch.addSymbol(color - 1, x, y, size, ink);
+      if (batch != null) return batch.addSymbol(index, x, y, size, ink);
       canvas
         ..save()
         ..translate(x - size / 2, y - size / 2)
         ..scale(size / 10)
-        ..drawPath(_symbols[color - 1], Paint()..color = Color(ink))
+        ..drawPath(_stamps[index], Paint()..color = Color(ink))
         ..restore();
+    }
+
+    void symbol(int place, double x, double y, double size) {
+      stamp((place >> 1) - 1, x, y, size, _colors.ink[place]);
+      stamp(_symbols.length, x, y, size, _colors.cross[place]);
     }
 
     final left = blockX * side, right = min(left + side, chart.width);
@@ -351,8 +439,7 @@ class ChartDrawing extends ChangeNotifier {
         final color = chart.full[row + x];
         if (color == 0) continue;
         final done = marks.isDone(row + x);
-        final ink = _colors.ink[StitchColors.placeOf(color, done: done)];
-        symbol(color, x + 0.5, y + 0.5, 1, ink);
+        symbol(StitchColors.placeOf(color, done: done), x + 0.5, y + 0.5, 1);
       }
     }
     batch?.draw(canvas);
@@ -362,7 +449,7 @@ class ChartDrawing extends ChangeNotifier {
   void _drawParts(
     Canvas canvas,
     SymbolBatch? batch,
-    void Function(int color, double x, double y, double size, int ink) symbol,
+    void Function(int place, double x, double y, double size) symbol,
     int row,
     int left,
     int right,
@@ -417,11 +504,10 @@ class ChartDrawing extends ChangeNotifier {
             );
         }
         symbol(
-          stitch.color,
+          place,
           x + shape.symbolAt.x,
           y + shape.symbolAt.y,
           shape.symbolSize * 1.15,
-          ink,
         );
       }
       from = to;
@@ -543,23 +629,39 @@ class ChartDrawing extends ChangeNotifier {
     }
   }
 
-  List<_LineTile> _groupLines() {
+  static (int, int) _lineTileOf(LinePiece piece) {
     const side = 64;
+    final (x1, y1) = piece.from;
+    final (x2, y2) = piece.to;
+    return ((x1 + x2) ~/ (2 * side), (y1 + y2) ~/ (2 * side));
+  }
+
+  static Rect _boundsOf(LinePiece piece) => Rect.fromPoints(
+    Offset(piece.from.$1, piece.from.$2),
+    Offset(piece.to.$1, piece.to.$2),
+  );
+
+  Map<(int, int), _LineTile> _groupLines() {
     final tiles = <(int, int), _LineTile>{};
     for (final (i, piece) in chart.pieces.indexed) {
-      final (x1, y1) = piece.from;
-      final (x2, y2) = piece.to;
-      final key = ((x1 + x2) ~/ (2 * side), (y1 + y2) ~/ (2 * side));
-      final tile = tiles[key] ??= _LineTile();
-      final place = _placeOf(chart.firstPiece + i);
-      (tile.paths[place] ??= Path())
-        ..moveTo(x1, y1)
-        ..lineTo(x2, y2);
-      final bounds = Rect.fromPoints(Offset(x1, y1), Offset(x2, y2));
+      final tile = tiles[_lineTileOf(piece)] ??= _LineTile();
+      tile.pieces.add(i);
+      final bounds = _boundsOf(piece);
       tile.bounds = tile.bounds?.expandToInclude(bounds) ?? bounds;
     }
-    return [...tiles.values];
+    return tiles;
   }
+
+  Map<int, Path> _pathsOf(_LineTile tile) => tile.paths ??= () {
+    final paths = <int, Path>{};
+    for (final i in tile.pieces) {
+      final LinePiece(:from, :to) = chart.pieces[i];
+      (paths[_placeOf(chart.firstPiece + i)] ??= Path())
+        ..moveTo(from.$1, from.$2)
+        ..lineTo(to.$1, to.$2);
+    }
+    return paths;
+  }();
 
   /// Lines are never thinner than [thinnest], in logical pixels.
   void _paintLines(
@@ -571,7 +673,7 @@ class ChartDrawing extends ChangeNotifier {
     // Far away, lines are wider than a square.
     final near = part.inflate(max(1, 3 / scale));
     final tiles = [
-      for (final tile in _lines)
+      for (final tile in _lines.values)
         if (tile.bounds!.inflate(0.01).overlaps(near)) tile,
     ];
     if (tiles.isEmpty) return;
@@ -589,7 +691,7 @@ class ChartDrawing extends ChangeNotifier {
       for (final edges in [if (hasEdge) true, false]) {
         paint.strokeWidth = edges ? wide + 2 * edge : wide;
         for (final tile in tiles) {
-          tile.paths.forEach((place, path) {
+          _pathsOf(tile).forEach((place, path) {
             if (_colors.isHighlighted[place] != highlighted) return;
             final color = _colors.line[place];
             if (color >> 24 == 0) return;
@@ -655,32 +757,11 @@ class ChartDrawing extends ChangeNotifier {
 
   // Markers ------------------------------------------------------------------
 
-  /// Where to put markers so that every highlighted stitch is at or near one.
-  /// Stitches in the same group of [side] by [side] squares share one, in the
-  /// middle of them.
-  static Float32List markersFor(StitchFinder finder, int side) {
-    final chart = finder.chart;
-    final columns = chart.width ~/ side + 1;
-    final groups = <int, (double, double, int)>{};
-    finder.forEach((_, x, y) {
-      final key = (y ~/ side) * columns + x ~/ side;
-      final (sumX, sumY, count) = groups[key] ?? (0.0, 0.0, 0);
-      groups[key] = (sumX + x, sumY + y, count + 1);
-    });
-    final result = Float32List(2 * groups.length);
-    var at = 0;
-    for (final (x, y, count) in groups.values) {
-      result[at++] = x / count;
-      result[at++] = y / count;
-    }
-    return result;
-  }
-
   void _paintMarkers(Canvas canvas, double scale) {
     final side = (_markerSize / scale).ceil();
     // The view and the overview map each need another size.
     if (_markers.length > 8) _markers.clear();
-    final points = _markers[side] ??= markersFor(
+    final points = (_markers[side] ??= Markers(
       StitchFinder(
         marks,
         colors: _look.highlighted,
@@ -688,7 +769,7 @@ class ChartDrawing extends ChangeNotifier {
         onlyLeft: _look.onlyLeft,
       ),
       side,
-    );
+    )).points;
     final paint = Paint()..strokeCap = StrokeCap.square;
     canvas
       ..drawRawPoints(
@@ -706,13 +787,118 @@ class ChartDrawing extends ChangeNotifier {
           ..color = Color(opaque(_look.highlightColor)),
       );
   }
+
+  // Mistakes and parked threads ----------------------------------------------
+
+  static const mistakeColor = Color(0xffe00000);
+  static const parkedColor = Color(0xff1565c0);
+
+  /// There are few of these, so they are drawn anew for each frame. They stay
+  /// large enough to see, however far away.
+  void _paintNotes(Canvas canvas, Rect part, double scale) {
+    final near = part.inflate(12 / scale);
+    bool isShown(int number) =>
+        _look.layers.kinds.contains(chart.kindOf(number));
+    final edge = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..color = const Color(0xffffffff);
+    for (final number in marks.parked) {
+      if (!isShown(number)) continue;
+      final cell = number < chart.firstPart
+          ? number
+          : chart.partCells[number - chart.firstPart];
+      final corner = marks[number].corner!;
+      final at = Offset(
+        cell % chart.width + (corner.isLeft ? 0.0 : 1.0),
+        cell ~/ chart.width + (corner.isTop ? 0.0 : 1.0),
+      );
+      if (!near.contains(at)) continue;
+      final side = max(0.42, 9 / scale);
+      final path = Path()
+        ..addPolygon([
+          at,
+          at.translate(corner.isLeft ? side : -side, 0),
+          at.translate(0, corner.isTop ? side : -side),
+        ], true);
+      canvas
+        ..drawPath(path, edge..strokeWidth = max(0.08, 2.5 / scale))
+        ..drawPath(path, Paint()..color = parkedColor);
+    }
+    final cross = Path();
+    for (final number in marks.mistakes) {
+      if (!isShown(number)) continue;
+      final (:x, :y) = chart.middleOf(number);
+      if (!near.contains(Offset(x, y))) continue;
+      final isWhole = number < chart.firstPart;
+      final side = max(isWhole ? 0.36 : 0.24, 4.5 / scale);
+      cross
+        ..moveTo(x - side, y - side)
+        ..lineTo(x + side, y + side)
+        ..moveTo(x + side, y - side)
+        ..lineTo(x - side, y + side);
+    }
+    canvas
+      ..drawPath(cross, edge..strokeWidth = max(0.26, 5 / scale))
+      ..drawPath(
+        cross,
+        edge
+          ..strokeWidth = max(0.13, 2.5 / scale)
+          ..color = mistakeColor,
+      );
+  }
+}
+
+/// Where to put markers so that every stitch that a finder wants is at or near
+/// one. Stitches in the same group of [side] by [side] squares share one, in
+/// the middle of them.
+class Markers {
+  Markers(StitchFinder finder, this.side) : _chart = finder.chart {
+    finder.forEach((_, x, y) => _change(x, y, 1));
+  }
+
+  final Chart _chart;
+  final int side;
+
+  /// The sum of the places in each group, and how many there are.
+  final _groups = <int, (double, double, int)>{};
+
+  /// Two numbers for each marker.
+  Float32List get points => _points ??= () {
+    final result = Float32List(2 * _groups.length);
+    var at = 0;
+    for (final (x, y, count) in _groups.values) {
+      result[at++] = x / count;
+      result[at++] = y / count;
+    }
+    return result;
+  }();
+  Float32List? _points;
+
+  /// Adds a stitch, or takes it away if [by] is -1.
+  void change(int number, int by) {
+    final (:x, :y) = _chart.middleOf(number);
+    _change(x, y, by);
+  }
+
+  void _change(double x, double y, int by) {
+    final key = (y ~/ side) * (_chart.width ~/ side + 1) + x ~/ side;
+    final (sumX, sumY, count) = _groups[key] ?? (0.0, 0.0, 0);
+    if (count + by <= 0) {
+      _groups.remove(key);
+    } else {
+      _groups[key] = (sumX + by * x, sumY + by * y, count + by);
+    }
+    _points = null;
+  }
 }
 
 class _Block {
   _Block(this.picture, this.version);
 
   final Picture picture;
-  final int version;
+  int version;
 }
 
 class _Tile {
@@ -721,8 +907,12 @@ class _Tile {
   bool isBusy = false;
 }
 
-/// Lines that are close together, by the place of their colour.
+/// Lines that are close together.
 class _LineTile {
-  final paths = <int, Path>{};
+  /// Their places in [Chart.pieces].
+  final pieces = <int>[];
   Rect? bounds;
+
+  /// By the place of their colour. Null if that has to be made anew.
+  Map<int, Path>? paths;
 }

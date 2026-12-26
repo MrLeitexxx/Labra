@@ -259,21 +259,21 @@ class _OxsReader {
       ornaments: ornaments,
     );
     final marks = Marks(chart)
-      ..set(fullDone, done: true)
-      ..set(ornamentDone.map((i) => chart.firstOrnament + i), done: true);
+      ..put(fullDone, Mark.done)
+      ..put(ornamentDone.map((i) => chart.firstOrnament + i), Mark.done);
     if (partDone.isNotEmpty) {
-      marks.set([
+      marks.put([
         for (final (i, stitch) in chart.parts.indexed)
           if (partDone.contains(stitch)) chart.firstPart + i,
-      ], done: true);
+      ], Mark.done);
     }
     if (lineDone.isNotEmpty) {
       final done = Set<LineStitch>.identity()
         ..addAll(lineDone.map((i) => lines[i]));
-      marks.set([
+      marks.put([
         for (final (i, piece) in chart.pieces.indexed)
           if (done.contains(piece.line)) chart.firstPiece + i,
-      ], done: true);
+      ], Mark.done);
     }
     return OpenedChart(chart, marks: marks, problems: problems.problems);
   }

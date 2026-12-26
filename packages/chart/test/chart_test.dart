@@ -58,7 +58,7 @@ void main() {
     });
 
     test('are marked and counted separately', () {
-      final marks = Marks(chart)..set([second], done: true, when: now);
+      final marks = Marks(chart)..put([second], Mark.done, when: now);
       expect(marks.isDone(first), isFalse);
       expect(marks.isDone(second), isTrue);
       final [black, red] = chart.count(marks);
@@ -128,7 +128,7 @@ void main() {
 
   test('part of a line can be done', () {
     final chart = _chart(lines: const [LineStitch(0, 0, 3, 0, 2)]);
-    final marks = Marks(chart)..set([chart.firstPiece], done: true, when: now);
+    final marks = Marks(chart)..put([chart.firstPiece], Mark.done, when: now);
     final red = chart.count(marks)[1];
     expect((red.all.length, red.done.length), (3, 1));
   });
@@ -161,18 +161,18 @@ void main() {
   group('marks', () {
     test('change only what is different, and never bare squares', () {
       final marks = Marks(_chart());
-      expect(marks.set([0, 1, 2], done: true, when: now), [0, 2]);
+      expect(marks.put([0, 1, 2], Mark.done, when: now), [0, 2]);
       final later = now.add(const Duration(days: 1));
-      expect(marks.set([0, 3], done: true, when: later), [3]);
+      expect(marks.put([0, 3], Mark.done, when: later), [3]);
       expect(marks.changedAt(0), now);
       expect(marks.changedAt(3), later);
-      expect(marks.set([0], done: false, when: later), [0]);
+      expect(marks.put([0], Mark.left, when: later), [0]);
       expect(marks.isDone(0), isFalse);
       expect(marks.changedAt(0), later);
     });
 
     test('from another program have no date', () {
-      final marks = Marks(_chart())..set([0], done: true);
+      final marks = Marks(_chart())..put([0], Mark.done);
       expect(marks.isDone(0), isTrue);
       expect(marks.changedAt(0), isNull);
     });
@@ -180,9 +180,9 @@ void main() {
     test('survive being written and read', () {
       final chart = _chart(lines: const [LineStitch(0, 0, 3, 0, 2)]);
       final marks = Marks(chart)
-        ..set([0, 2, 7], done: true, when: now)
-        ..set([2], done: false, when: now.add(const Duration(hours: 1)))
-        ..set([4], done: true);
+        ..put([0, 2, 7], Mark.done, when: now)
+        ..put([2], Mark.left, when: now.add(const Duration(hours: 1)))
+        ..put([4], Mark.done);
       final copy = Marks.fromRuns(chart, marks.toRuns());
       for (var i = 0; i < chart.numberCount; i++) {
         expect(copy.isDone(i), marks.isDone(i), reason: '$i');
@@ -200,7 +200,7 @@ void main() {
           [2, 1, 5],
         ],
         [
-          [1, 2, 5],
+          [1, 7, 5],
         ],
         [
           [0, 1, 5],

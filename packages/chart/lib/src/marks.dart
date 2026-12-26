@@ -1,6 +1,34 @@
 import 'dart:typed_data';
 
 import 'chart.dart';
+import 'stitches.dart';
+
+/// What a stitch is marked with. It's always exactly one of these.
+///
+/// Files hold the position in this list, so the order can't change.
+enum Mark {
+  /// Not stitched yet.
+  left,
+  done,
+
+  /// Stitched where or how it shouldn't be, so it has to be unpicked. The only
+  /// one that a square without a stitch can have too.
+  mistake,
+
+  /// Not stitched yet, and its thread waits at this corner of the square.
+  parkedTopLeft,
+  parkedTopRight,
+  parkedBottomLeft,
+  parkedBottomRight;
+
+  static Mark parkedAt(Corner corner) =>
+      values[parkedTopLeft.index + corner.index];
+
+  /// Where the thread waits, or null if it isn't parked.
+  Corner? get corner => index < parkedTopLeft.index
+      ? null
+      : Corner.values[index - parkedTopLeft.index];
+}
 
 /// What is done of a [Chart].
 ///
@@ -9,16 +37,34 @@ import 'chart.dart';
 /// tells which mark is newer if two devices have a different one.
 class Marks {
   Marks(this.chart)
-    : _done = Uint8List(chart.numberCount),
+    : _marks = Uint8List(chart.numberCount),
       _changed = Uint32List(chart.numberCount);
 
   final Chart chart;
-  final Uint8List _done;
+
+  /// The position of each in [Mark.values].
+  final Uint8List _marks;
 
   /// In seconds since 1970, or 0.
   final Uint32List _changed;
 
-  bool isDone(int number) => _done[number] != 0;
+  final _parked = <int>{}, _mistakes = <int>{};
+
+  Mark operator [](int number) => Mark.values[_marks[number]];
+  bool isDone(int number) => _marks[number] == _done;
+  static final _done = Mark.done.index;
+
+  /// The stitches where a thread waits, and those to unpick.
+  Iterable<int> get parked => _parked;
+  Iterable<int> get mistakes => _mistakes;
+
+  /// How much there is of each colour, and how much of it is done now. The
+  /// first item is for the first colour of the palette.
+  late final List<ColorCount> counts = () {
+    _isCounted = true;
+    return chart.count(this);
+  }();
+  bool _isCounted = false;
 
   /// Null if it never changed, or was already done when the chart came from
   /// another program.
@@ -29,31 +75,73 @@ class Marks {
           isUtc: true,
         );
 
-  /// Marks stitches as done, or as not done. [when] is null if nobody knows.
-  /// Returns those that changed. Bare squares and stitches that are already
-  /// like this stay as they are.
-  List<int> set(Iterable<int> numbers, {required bool done, DateTime? when}) {
-    final seconds = when == null ? 0 : when.millisecondsSinceEpoch ~/ 1000;
-    final result = <int>[];
-    for (final number in numbers) {
-      if (isDone(number) == done || chart.colorOf(number) == 0) continue;
-      _done[number] = done ? 1 : 0;
-      _changed[number] = seconds;
-      result.add(number);
+  /// The same in seconds since 1970, or 0.
+  int secondsAt(int number) => _changed[number];
+
+  static int secondsOf(DateTime when) => when.millisecondsSinceEpoch ~/ 1000;
+
+  /// What remains of [mark] on this stitch. A square without a stitch can't be
+  /// done, and a thread can only be parked in a square.
+  Mark? _allowed(int number, Mark mark) {
+    if (chart.colorOf(number) == 0) {
+      return mark.corner != null
+          ? null
+          : mark == Mark.mistake
+          ? mark
+          : Mark.left;
     }
-    return result;
+    return mark.corner != null && number >= chart.firstPiece ? null : mark;
   }
 
-  /// All marks as `[how many, 1 if done, when]`, by the number of the stitch.
-  /// What follows the last one never changed.
-  List<List<int>> toRuns() {
+  /// Marks stitches. [when] is null if nobody knows. Returns those that
+  /// changed. Use a [MarkHistory] for what the user does.
+  List<int> put(Iterable<int> numbers, Mark mark, {DateTime? when}) {
+    final seconds = when == null ? 0 : secondsOf(when);
+    return [
+      for (final number in numbers)
+        if (write(number, mark, seconds)) number,
+    ];
+  }
+
+  /// Marks one stitch, and returns whether that changed anything. [seconds] is
+  /// the time since 1970, or 0 if nobody knows.
+  bool write(int number, Mark mark, int seconds) {
+    final next = _allowed(number, mark)?.index;
+    final last = _marks[number];
+    if (next == null || next == last) return false;
+    _marks[number] = next;
+    _changed[number] = seconds;
+    _remember(number, last, next);
+    if (_isCounted && (last == _done || next == _done)) {
+      final color = chart.colorOf(number);
+      counts[color - 1].done.count(chart, number, next == _done ? 1 : -1);
+    }
+    return true;
+  }
+
+  void _remember(int number, int last, int next) {
+    if (last == Mark.mistake.index) _mistakes.remove(number);
+    if (last >= Mark.parkedTopLeft.index) _parked.remove(number);
+    if (next == Mark.mistake.index) _mistakes.add(number);
+    if (next >= Mark.parkedTopLeft.index) _parked.add(number);
+  }
+
+  /// A copy of all marks and times, to save them while the user goes on.
+  (Uint8List marks, Uint32List times) copy() =>
+      (Uint8List.fromList(_marks), Uint32List.fromList(_changed));
+
+  /// All marks as `[how many, mark, when]`, by the number of the stitch. What
+  /// follows the last one never changed.
+  List<List<int>> toRuns() => runsOf(_marks, _changed);
+
+  static List<List<int>> runsOf(Uint8List marks, Uint32List times) {
     final runs = <List<int>>[];
-    for (var i = 0; i < _done.length; i++) {
+    for (var i = 0; i < marks.length; i++) {
       final last = runs.lastOrNull;
-      if (last != null && last[1] == _done[i] && last[2] == _changed[i]) {
+      if (last != null && last[1] == marks[i] && last[2] == times[i]) {
         last[0]++;
       } else {
-        runs.add([1, _done[i], _changed[i]]);
+        runs.add([1, marks[i], times[i]]);
       }
     }
     if (runs.lastOrNull case [_, 0, 0]) runs.removeLast();
@@ -65,19 +153,22 @@ class Marks {
     final marks = Marks(chart);
     var at = 0;
     for (final run in runs) {
-      if (run case [final int count, final int done, final int changed]
+      if (run case [final int count, final int index, final int changed]
           when count > 0 &&
-              count <= marks._done.length - at &&
-              (done == 0 || done == 1) &&
-              changed >= 0 &&
-              changed <= 0xffffffff) {
+              count <= marks._marks.length - at &&
+              isValid(index, changed)) {
+        final mark = Mark.values[index];
         for (final end = at + count; at < end; at++) {
-          if (chart.colorOf(at) == 0) {
-            if (done == 1) throw const FormatException('A bare square is done');
-            continue;
+          if (index == 0 && changed == 0) {
+            at = end;
+            break;
           }
-          marks._done[at] = done;
+          if (marks._allowed(at, mark) != mark) {
+            throw FormatException('Stitch $at can\'t be ${mark.name}');
+          }
+          marks._marks[at] = index;
           marks._changed[at] = changed;
+          marks._remember(at, 0, index);
         }
       } else {
         throw FormatException('Bad marks', run);
@@ -85,4 +176,14 @@ class Marks {
     }
     return marks;
   }
+
+  /// Whether a file can have this mark and this time.
+  static bool isValid(int mark, int seconds) =>
+      mark >= 0 &&
+      mark < Mark.values.length &&
+      seconds >= 0 &&
+      seconds <= 0xffffffff;
+
+  /// Whether this stitch can have [mark].
+  bool accepts(int number, Mark mark) => _allowed(number, mark) == mark;
 }

@@ -10,7 +10,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   ChartSession make([Chart? chart]) {
-    final session = ChartSession(opened(chart), title: 'Test');
+    final session = sessionOf(chart: chart);
     addTearDown(session.dispose);
     return session;
   }
@@ -52,14 +52,14 @@ void main() {
 
   test('highlights the stitch under a finger', () {
     final session = make();
-    expect(session.highlightAt(const Offset(9.2, 0.2), reach: 0.2), isTrue);
+    expect(session.highlightAt(const Offset(9.2, 0.2), scale: 40), isTrue);
     expect(session.look.highlighted, {1});
-    expect(session.highlightAt(const Offset(9.8, 0.8), reach: 0.2), isTrue);
+    expect(session.highlightAt(const Offset(9.8, 0.8), scale: 40), isTrue);
     expect(session.look.highlighted, {2});
-    expect(session.highlightAt(const Offset(5.5, 20.1), reach: 0.2), isTrue);
+    expect(session.highlightAt(const Offset(5.5, 20.1), scale: 40), isTrue);
     expect(session.look.highlighted, {4});
     // Bare fabric changes nothing.
-    expect(session.highlightAt(const Offset(25, 30), reach: 0.2), isFalse);
+    expect(session.highlightAt(const Offset(25, 30), scale: 40), isFalse);
     expect(session.look.highlighted, {4});
   });
 

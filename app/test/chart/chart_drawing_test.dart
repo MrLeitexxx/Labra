@@ -1,7 +1,10 @@
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:chart/chart.dart';
+
+import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:labra/chart/chart_drawing.dart';
 import 'package:labra/chart/chart_look.dart';
@@ -27,7 +30,18 @@ class Shot {
 
 Future<Shot> draw(Chart chart, ChartLook look, double scale) async {
   final drawing = ChartDrawing(Marks(chart), look);
-  final size = ui.Size(chart.width * scale, chart.height * scale);
+  final shot = await shoot(drawing, scale);
+  drawing.dispose();
+  return shot;
+}
+
+/// Only the first [columns] and as many rows, or everything.
+Future<Shot> shoot(ChartDrawing drawing, double scale, {int? columns}) async {
+  final chart = drawing.chart;
+  final size = ui.Size(
+    (columns ?? chart.width) * scale,
+    (columns ?? chart.height) * scale,
+  );
   ui.Picture record() {
     final recorder = ui.PictureRecorder();
     drawing.paint(
@@ -46,7 +60,6 @@ Future<Shot> draw(Chart chart, ChartLook look, double scale) async {
   final image = await picture.toImage(size.width.ceil(), size.height.ceil());
   final pixels = await image.toByteData();
   picture.dispose();
-  drawing.dispose();
   return Shot(pixels!, image.width, scale);
 }
 
@@ -168,5 +181,118 @@ void main() {
     // Closing it while a picture is on its way does no harm.
     drawing.dispose();
     await Future<void>.delayed(const Duration(milliseconds: 100));
+  });
+
+  group('marks', () {
+    final chart = smallChart();
+    final part = chart.firstPart;
+
+    test('drawing only what changed looks the same as drawing all', () async {
+      final looks = [
+        const ChartLook(),
+        const ChartLook(done: DoneStyle.crossed, highlighted: {1}),
+        const ChartLook(highlighted: {2, 4}, rest: RestStyle.hidden),
+        const ChartLook(layers: LayerView.linesOverCrosses),
+      ];
+      for (final look in looks) {
+        for (final scale in [0.7, 3.0, 6.0, 12.0, 30.0, 100.0]) {
+          final history = MarkHistory(Marks(chart))
+            ..put([1, part + 1, chart.firstPiece], Mark.done, DateTime(2026));
+          final drawing = ChartDrawing(history.marks, look);
+          // All changes that look different so close are in these squares.
+          final columns = scale == 100 ? 10 : null;
+          await shoot(drawing, scale, columns: columns);
+          // Everything that it keeps for later has to go or change now.
+          drawing.marksChanged(history.undo()!);
+          history.begin(Mark.done, DateTime(2026));
+          drawing.marksChanged(
+            history.add([
+              0, 41, part, chart.firstPiece + 4, chart.firstOrnament, //
+            ]),
+          );
+          history
+            ..end()
+            ..put([42], Mark.parkedTopLeft, DateTime(2026))
+            ..put([900], Mark.mistake, DateTime(2026));
+          final changed = await shoot(drawing, scale, columns: columns);
+          drawing.dispose();
+          final fresh = ChartDrawing(history.marks, look);
+          final expected = await shoot(fresh, scale, columns: columns);
+          fresh.dispose();
+          expect(
+            listEquals(
+              Uint32List.sublistView(changed.pixels),
+              Uint32List.sublistView(expected.pixels),
+            ),
+            isTrue,
+            reason: 'at $scale, ${looks.indexOf(look)}',
+          );
+        }
+      }
+    });
+
+    test('a very large change also shows everywhere', () async {
+      final big = Chart(
+        width: 300,
+        height: 100,
+        palette: const [ChartColor(color: red)],
+        full: Uint16List(30000)..fillRange(0, 30000, 1),
+      );
+      final history = MarkHistory(Marks(big));
+      final drawing = ChartDrawing(
+        history.marks,
+        plain.copyWith(done: DoneStyle.hidden),
+      );
+      expect((await shoot(drawing, 3)).at(280.5, 50.5), red);
+      history.begin(Mark.done, DateTime(2026));
+      drawing.marksChanged(history.add(Iterable.generate(30000)));
+      expect((await shoot(drawing, 3)).at(280.5, 50.5), white);
+      drawing.dispose();
+    });
+
+    test('done stitches look as the user wants', () async {
+      for (final scale in [6.0, 20.0]) {
+        Future<Shot> view(DoneStyle done, {ChartLook look = plain}) async {
+          final marks = Marks(chart)..put([41, part], Mark.done);
+          final drawing = ChartDrawing(marks, look.copyWith(done: done));
+          final shot = await shoot(drawing, scale);
+          drawing.dispose();
+          return shot;
+        }
+
+        final faded = await view(DoneStyle.faded);
+        expect(faded.at(1.3, 1.5), isNot(anyOf(red, white)));
+        expect(faded.at(2.3, 1.5), red);
+        expect((await view(DoneStyle.filled)).at(1.3, 1.5), red);
+        expect((await view(DoneStyle.hidden)).at(1.3, 1.5), white);
+        if (scale < 10) continue;
+        // Only one of the two part stitches is done.
+        expect(faded.at(9.25, 0.25), isNot(anyOf(red, white)));
+        expect(faded.at(9.75, 0.75), blue);
+        // The cross goes from corner to corner.
+        final crossed = await view(DoneStyle.crossed);
+        expect(crossed.at(1.15, 1.15), isNot(crossed.at(1.3, 1.55)));
+      }
+    });
+
+    test('mistakes and parked threads can be seen from far away', () async {
+      final big = Chart(
+        width: 400,
+        height: 400,
+        palette: const [ChartColor(color: red)],
+        full: Uint16List(160000)..fillRange(0, 160000, 1),
+      );
+      final marks = Marks(big)
+        ..put([200 * 400 + 100], Mark.mistake)
+        ..put([200 * 400 + 300], Mark.parkedTopLeft);
+      final drawing = ChartDrawing(marks, plain);
+      final shot = await shoot(drawing, 1);
+      drawing.dispose();
+      final mistake = ChartDrawing.mistakeColor.toARGB32() & 0xffffff;
+      final parked = ChartDrawing.parkedColor.toARGB32() & 0xffffff;
+      expect(shot.at(100.5, 200.5), mistake);
+      expect(shot.at(302.5, 202.5), parked);
+      expect(shot.all.where((color) => color == parked).length, greaterThan(9));
+    });
   });
 }

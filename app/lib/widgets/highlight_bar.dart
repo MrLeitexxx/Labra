@@ -1,3 +1,4 @@
+import 'package:chart/chart.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -13,11 +14,15 @@ class HighlightBar extends StatelessWidget {
     super.key,
     required this.session,
     required this.onNext,
+    required this.onMarkAll,
     this.isFlat = false,
   });
 
   final ChartSession session;
   final VoidCallback onNext;
+
+  /// Marks every stitch of the colour as done, or as not done.
+  final void Function(Mark mark) onMarkAll;
 
   /// Takes less height, if there is enough width.
   final bool isFlat;
@@ -30,13 +35,13 @@ class HighlightBar extends StatelessWidget {
     final color = session.chart.palette[number - 1];
     final styles = Theme.of(context).textTheme;
     final all = session.highlightedCount;
-    final next = Tooltip(
-      message: texts.nextHint,
-      child: FilledButton.icon(
-        onPressed: all == 0 ? null : onNext,
-        icon: const Icon(Icons.near_me_outlined),
-        label: Text(texts.next),
-      ),
+    final more = PopupMenuButton<Mark>(
+      tooltip: texts.moreForColor,
+      onSelected: onMarkAll,
+      itemBuilder: (context) => [
+        PopupMenuItem(value: Mark.done, child: Text(texts.markAllDone)),
+        PopupMenuItem(value: Mark.left, child: Text(texts.markAllLeft)),
+      ],
     );
     return Card(
       margin: EdgeInsets.zero,
@@ -89,7 +94,13 @@ class HighlightBar extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (isFlat) next,
+                if (isFlat)
+                  IconButton.filled(
+                    tooltip: texts.nextHint,
+                    icon: const Icon(Icons.near_me_outlined),
+                    onPressed: all == 0 ? null : onNext,
+                  ),
+                if (isFlat) more,
                 IconButton(
                   tooltip: texts.stopHighlighting,
                   icon: const Icon(Icons.close),
@@ -97,17 +108,32 @@ class HighlightBar extends StatelessWidget {
                 ),
               ],
             ),
-            Wrap(
-              spacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
+            Row(
               children: [
-                if (!isFlat) next,
-                if (session.hasOtherSymbols)
-                  FilterChip(
-                    label: Text(texts.wholeThread),
-                    selected: session.highlightsWholeThread,
-                    onSelected: session.highlightWholeThread,
+                Expanded(
+                  child: Wrap(
+                    spacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (!isFlat)
+                        Tooltip(
+                          message: texts.nextHint,
+                          child: FilledButton.icon(
+                            onPressed: all == 0 ? null : onNext,
+                            icon: const Icon(Icons.near_me_outlined),
+                            label: Text(texts.next),
+                          ),
+                        ),
+                      if (session.hasOtherSymbols)
+                        FilterChip(
+                          label: Text(texts.wholeThread),
+                          selected: session.highlightsWholeThread,
+                          onSelected: session.highlightWholeThread,
+                        ),
+                    ],
                   ),
+                ),
+                if (!isFlat) more,
               ],
             ),
           ],

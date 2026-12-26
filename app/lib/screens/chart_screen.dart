@@ -1,8 +1,8 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:chart/chart.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../chart/chart_drawing.dart';
@@ -10,27 +10,46 @@ import '../chart/chart_look.dart';
 import '../chart/chart_session.dart';
 import '../chart/chart_view.dart';
 import '../chart/overview_map.dart';
+import '../chart/tool.dart';
 import '../chart/view_position.dart';
+import '../keep_awake.dart';
 import '../l10n/app_localizations.dart';
+import '../percent.dart';
+import '../saving/project_store.dart';
+import '../saving/settings.dart';
 import '../widgets/go_to_dialog.dart';
 import '../widgets/highlight_bar.dart';
 import '../widgets/layer_icon.dart';
 import '../widgets/look_settings.dart';
+import '../widgets/places_list.dart';
+import '../widgets/selection_bar.dart';
 import '../widgets/square_card.dart';
+import '../widgets/square_picker.dart';
 import '../widgets/thread_list.dart';
+import '../widgets/tool_bar.dart';
 
-/// An open chart, with everything to find the way in it.
+/// An open chart, with everything to find the way in it and to mark stitches.
 class ChartScreen extends StatefulWidget {
-  const ChartScreen({super.key, required this.session});
+  const ChartScreen({
+    super.key,
+    required this.session,
+    this.project,
+    this.settings,
+  });
 
   final ChartSession session;
+
+  /// Where to save what the user is looking at. The marks go there by
+  /// themselves, see [ChartSession.record].
+  final SavedProject? project;
+  final Settings? settings;
 
   @override
   State<ChartScreen> createState() => _ChartScreenState();
 }
 
 class _ChartScreenState extends State<ChartScreen>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, WidgetsBindingObserver {
   late final _position = ViewPosition(
     vsync: this,
     chartSize: Size(
@@ -51,6 +70,9 @@ class _ChartScreenState extends State<ChartScreen>
   final _chartKey = GlobalKey(), _mapKey = GlobalKey();
   final _cardsKey = GlobalKey(), _zoomKey = GlobalKey();
 
+  late ChartLook _savedLook;
+  late bool _isFailing = widget.project?.isFailing ?? false;
+
   ChartSession get _session => widget.session;
 
   /// Large enough to see one stitch and its symbol.
@@ -59,9 +81,52 @@ class _ChartScreenState extends State<ChartScreen>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _pulseMotion.addListener(
       () => _pulse.value = (_pulseAt, _pulseMotion.value),
     );
+    keepAwake(true);
+    _savedLook = _session.look;
+    if (widget.project?.view
+        case {'x': final num x, 'y': final num y, 'scale': final num? scale}
+        when x.isFinite && y.isFinite && (scale == null || scale > 0)) {
+      _position.startAt(Offset(x.toDouble(), y.toDouble()), scale?.toDouble());
+    }
+    widget.project?.onTrouble = (isFailing) {
+      if (mounted) setState(() => _isFailing = isFailing);
+    };
+    _position.addListener(_saveView);
+    _session.addListener(_saveView);
+    _session.addListener(_saveTaste);
+  }
+
+  /// So that the user comes back to the same place, also after the app was
+  /// closed.
+  void _saveView() => widget.project?.saveView({
+    'x': _position.center.dx,
+    'y': _position.center.dy,
+    'scale': _position.chosenScale,
+    'tool': _session.tool.name,
+    'layers': _session.look.layers.name,
+    'highlighted': [..._session.look.highlighted],
+    'showParts': _session.look.showParts,
+    'showOrnaments': _session.look.showOrnaments,
+  });
+
+  void _saveTaste() {
+    widget.settings?.set('locked', _session.isLocked);
+    if (identical(_savedLook, _session.look)) return;
+    _savedLook = _session.look;
+    widget.settings?.set('look', _savedLook.taste);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // The app may be stopped from here on.
+    if (state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
+      widget.project?.saveNow();
+    }
   }
 
   @override
@@ -72,6 +137,11 @@ class _ChartScreenState extends State<ChartScreen>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    keepAwake(false);
+    _session.removeListener(_saveView);
+    _session.removeListener(_saveTaste);
+    widget.project?.onTrouble = null;
     _pulseEnd?.cancel();
     _pulseMotion.dispose();
     _pulse.dispose();
@@ -94,17 +164,28 @@ class _ChartScreenState extends State<ChartScreen>
       visible: isClose ? ChartSession.areaOf(_position.visible) : null,
       covered: _covered(),
     );
-    if (number == null) {
-      ScaffoldMessenger.of(context)
-        ..clearSnackBars()
-        ..showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context).allOnScreen)),
-        );
-      return;
-    }
+    if (number == null) return _say(AppLocalizations.of(context).allOnScreen);
+    _goToStitch(number);
+  }
+
+  void _goToStitch(int number) {
     final (:x, :y) = _session.chart.middleOf(number);
     _show(Offset(x, y));
   }
+
+  void _say(String text, {String? action, VoidCallback? onAction}) =>
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(text),
+            // Otherwise it would stay until the user closes it.
+            persist: false,
+            action: action == null
+                ? null
+                : SnackBarAction(label: action, onPressed: onAction!),
+          ),
+        );
 
   /// The parts of the chart that are behind cards and buttons.
   List<Area> _covered() {
@@ -124,10 +205,11 @@ class _ChartScreenState extends State<ChartScreen>
     ];
   }
 
-  void _show(Offset point) {
+  /// Goes to a place in the chart, and draws attention to it.
+  void _show(Offset point, {bool comesCloser = true}) {
     _position.animateTo(
       point,
-      _position.scale >= ChartDrawing.readableScale
+      _position.scale >= ChartDrawing.readableScale || !comesCloser
           ? _position.scale
           : _closeScale,
     );
@@ -164,22 +246,136 @@ class _ChartScreenState extends State<ChartScreen>
     _show(Offset(square.$1 + 0.5, square.$2 + 0.5));
   }
 
-  void _onTap(Offset point) {
+  // Marking ------------------------------------------------------------------
+
+  Future<void> _onTap(Offset point, {required bool isPrecise}) async {
     _chartFocus.requestFocus();
-    final square = (point.dx.floor(), point.dy.floor());
-    _session.selected = _session.selected == square ? null : square;
+    final chart = _session.chart, tool = _session.tool;
+    if (tool == Tool.move) {
+      final square = (point.dx.floor(), point.dy.floor());
+      _session.selected = _session.selected == square ? null : square;
+      return;
+    }
+    if (tool == Tool.area) return _session.selectBlock(point);
+    final texts = AppLocalizations.of(context);
+    final scale = _position.scale;
+    final cell = point.dy.floor() * chart.width + point.dx.floor();
+    final meant = _session.meantBy(point, scale: scale, isPrecise: isPrecise);
+    if (meant.isEmpty) {
+      _session.selection = null;
+      if (tool == Tool.park && !_session.look.layers.hasCrosses ||
+          tool == Tool.park && chart.stitchesIn(cell).isEmpty) {
+        _say(texts.onlyCrosses);
+      } else if (_session.drawing.look.isHighlighting &&
+          _session.look.layers.hasCrosses &&
+          chart.stitchesIn(cell).isNotEmpty) {
+        _say(
+          texts.onlyHighlighted,
+          action: texts.stopHighlighting,
+          onAction: _session.clearHighlight,
+        );
+      }
+      return;
+    }
+    if (tool == Tool.park) {
+      // No thread waits for a stitch that is done.
+      meant.removeWhere(_session.marks.isDone);
+      if (meant.isEmpty) return _say(texts.alreadyDone);
+    }
+    var number = meant.first, at = point;
+    // A corner is much smaller than a square.
+    final isTooSmall = tool == Tool.park && scale < (isPrecise ? 16 : 36);
+    if (meant.length > 1 || isTooSmall) {
+      final chosen = await showDialog<(int, Offset)>(
+        context: context,
+        builder: (_) =>
+            SquarePicker(session: _session, cell: cell, stitches: meant),
+      );
+      if (chosen == null || !mounted) return;
+      (number, at) = chosen;
+    }
+    switch (_session.tap(number, at)) {
+      case TapResult.changed:
+        unawaited(HapticFeedback.selectionClick());
+      case TapResult.nothing:
+        break;
+      case TapResult.locked:
+        _say(
+          texts.doneLocked,
+          action: texts.allowChanges,
+          onAction: () => _session.isLocked = false,
+        );
+      case TapResult.alreadyDone:
+        _say(texts.alreadyDone);
+      case TapResult.onlyCrosses:
+        _say(texts.onlyCrosses);
+    }
   }
 
   void _onHold(Offset point) {
     _chartFocus.requestFocus();
-    // About as far as a finger may be beside a line.
-    final reach = max(0.2, 12 / _position.scale);
-    final layers = _session.look.layers;
-    final hasOnlyLines =
-        layers == LayerView.lines || layers == LayerView.linesOverCrosses;
-    if (_session.highlightAt(point, reach: hasOnlyLines ? reach : 0.2)) {
+    if (_session.highlightAt(point, scale: _position.scale)) {
       HapticFeedback.selectionClick();
     }
+  }
+
+  void _undo() => _showChange(_session.undo());
+  void _redo() => _showChange(_session.redo());
+
+  /// Goes to what changed, if the user can't see any of it.
+  void _showChange(MarkChange? change) {
+    if (change == null || change.numbers.isEmpty) return;
+    final visible = _position.visible, center = _position.center;
+    Offset? nearest;
+    var least = double.infinity;
+    for (final number in change.numbers) {
+      final (:x, :y) = _session.chart.middleOf(number);
+      final place = Offset(x, y);
+      if (visible.contains(place)) return;
+      final distance = (place - center).distanceSquared;
+      if (distance < least) (nearest, least) = (place, distance);
+    }
+    _show(nearest!, comesCloser: false);
+  }
+
+  Future<void> _markAll(Mark mark) async {
+    final texts = AppLocalizations.of(context);
+    final numbers = [
+      for (final number in _session.highlightedStitches)
+        if (_session.marks[number] != mark &&
+            (mark == Mark.done || _session.marks.isDone(number)))
+          number,
+    ];
+    if (numbers.isEmpty) return _say(texts.nothingToMark);
+    if (mark != Mark.done && _session.isLocked) return _say(texts.doneLocked);
+    final count = numbers.length;
+    final countText = NumberFormat.decimalPattern(texts.localeName)
+        .format(count);
+    final color = _session.highlightedColor!;
+    final thread = _session.chart.palette[color - 1].title(texts, color);
+    final isSure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        title: Text(
+          mark == Mark.done
+              ? texts.markAllDoneQuestion(count, countText, thread)
+              : texts.markAllLeftQuestion(count, countText, thread),
+        ),
+        content: Text(texts.markAllText),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(texts.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(mark == Mark.done ? texts.markDone : texts.markLeft),
+          ),
+        ],
+      ),
+    );
+    if (isSure == true && mounted) _session.markAll(numbers, mark);
   }
 
   void _setLayers(LayerView layers) =>
@@ -190,11 +386,6 @@ class _ChartScreenState extends State<ChartScreen>
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     if (event is KeyUpEvent) return KeyEventResult.ignored;
     final keyboard = HardwareKeyboard.instance;
-    if (keyboard.isControlPressed ||
-        keyboard.isAltPressed ||
-        keyboard.isMetaPressed) {
-      return KeyEventResult.ignored;
-    }
     // Someone who types a name in the search field doesn't mean these.
     final focused = FocusManager.instance.primaryFocus?.context;
     if (focused?.widget is EditableText ||
@@ -202,6 +393,18 @@ class _ChartScreenState extends State<ChartScreen>
       return KeyEventResult.ignored;
     }
     final key = event.logicalKey;
+    if (keyboard.isControlPressed || keyboard.isMetaPressed) {
+      if (keyboard.isAltPressed) return KeyEventResult.ignored;
+      if (key == LogicalKeyboardKey.keyZ) {
+        keyboard.isShiftPressed ? _redo() : _undo();
+      } else if (key == LogicalKeyboardKey.keyY) {
+        _redo();
+      } else {
+        return KeyEventResult.ignored;
+      }
+      return KeyEventResult.handled;
+    }
+    if (keyboard.isAltPressed) return KeyEventResult.ignored;
     // Arrows also go from button to button.
     if (_chartFocus.hasPrimaryFocus) {
       const step = 80.0;
@@ -229,11 +432,15 @@ class _ChartScreenState extends State<ChartScreen>
         _next();
       case 'g':
         _goTo();
+      case 'm':
+        _session.tool = _session.tool == Tool.move ? Tool.mark : Tool.move;
       case final String digit when '1234'.contains(digit):
         _setLayers(LayerView.values[int.parse(digit) - 1]);
       default:
         if (key != LogicalKeyboardKey.escape) return KeyEventResult.ignored;
-        if (_session.selected != null) {
+        if (_session.selection != null) {
+          _session.selection = null;
+        } else if (_session.selected != null) {
           _session.selected = null;
         } else if (_session.look.isHighlighting) {
           _session.clearHighlight();
@@ -261,6 +468,8 @@ class _ChartScreenState extends State<ChartScreen>
                   child: Text(
                     title,
                     style: Theme.of(context).textTheme.titleLarge,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ),
@@ -330,6 +539,17 @@ class _ChartScreenState extends State<ChartScreen>
     ThreadList(session: _session, onChosen: () => Navigator.pop(context)),
   );
 
+  void _openPlaces() => _openPanel(
+    AppLocalizations.of(context).places,
+    PlacesList(
+      session: _session,
+      onGo: (number) {
+        Navigator.pop(context);
+        _goToStitch(number);
+      },
+    ),
+  );
+
   void _openLook() => _openPanel(
     AppLocalizations.of(context).view,
     LookSettings(session: _session),
@@ -343,7 +563,6 @@ class _ChartScreenState extends State<ChartScreen>
     final size = MediaQuery.sizeOf(context);
     final hasList = size.width >= 840 && size.height >= 480;
     final isWide = size.width >= 600;
-    final chart = _session.chart;
     final threads = IconButton(
       tooltip: texts.threads,
       icon: const Icon(Icons.format_list_bulleted),
@@ -359,14 +578,38 @@ class _ChartScreenState extends State<ChartScreen>
       icon: const Icon(Icons.tune),
       onPressed: _openLook,
     );
+    final places = ListenableBuilder(
+      listenable: _session,
+      builder: (context, _) {
+        final marks = _session.marks;
+        final count = marks.parked.length + marks.mistakes.length;
+        return IconButton(
+          tooltip: texts.places,
+          icon: Badge.count(
+            count: count,
+            isLabelVisible: count > 0,
+            child: const Icon(Icons.bookmarks_outlined),
+          ),
+          onPressed: _openPlaces,
+        );
+      },
+    );
+    Widget tools(Axis direction, {required bool isCompact}) => ToolBar(
+      session: _session,
+      onUndo: _undo,
+      onRedo: _redo,
+      direction: direction,
+      isCompact: isCompact,
+    );
     return Focus(
       canRequestFocus: false,
       onKeyEvent: _onKey,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(_session.title),
+          title: _Title(_session),
           actions: [
             if (isWide) ...[layers, const SizedBox(width: 16)],
+            places,
             IconButton(
               tooltip: texts.goTo,
               icon: const Icon(Icons.pin_drop_outlined),
@@ -384,9 +627,15 @@ class _ChartScreenState extends State<ChartScreen>
                   top: false,
                   child: Padding(
                     padding: const EdgeInsets.all(4),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [threads, layers, look],
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        tools(Axis.horizontal, isCompact: true),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [threads, layers, look],
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -394,38 +643,45 @@ class _ChartScreenState extends State<ChartScreen>
         body: SafeArea(
           top: false,
           bottom: isWide,
-          child: Row(
+          child: Column(
             children: [
-              if (hasList)
-                SizedBox(
-                  width: 300,
-                  child: ThreadList(
-                    session: _session,
-                    onChosen: _chartFocus.requestFocus,
-                  ),
+              if (_isFailing)
+                MaterialBanner(
+                  leading: const Icon(Icons.warning_amber),
+                  content: Text(texts.notSaved),
+                  actions: [
+                    TextButton(
+                      onPressed: () => widget.project?.retry(),
+                      child: Text(texts.tryAgain),
+                    ),
+                  ],
                 ),
               Expanded(
-                child: Focus(
-                  focusNode: _chartFocus,
-                  autofocus: true,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      ChartView(
-                        session: _session,
-                        position: _position,
-                        pulse: _pulse,
-                        label: texts.chartLabel(chart.width, chart.height),
-                        onTap: _onTap,
-                        onHold: _onHold,
+                child: Row(
+                  children: [
+                    if (hasList)
+                      SizedBox(
+                        width: 300,
+                        child: ThreadList(
+                          session: _session,
+                          onChosen: _chartFocus.requestFocus,
+                        ),
                       ),
-                      Positioned.fill(
-                        left: ChartView.rulerSize.width,
-                        top: ChartView.rulerSize.height,
-                        child: KeyedSubtree(key: _chartKey, child: _overlays()),
+                    if (isWide)
+                      LayoutBuilder(
+                        builder: (context, constraints) =>
+                            SingleChildScrollView(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                              ),
+                              child: tools(
+                                Axis.vertical,
+                                isCompact: constraints.maxHeight < 450,
+                              ),
+                            ),
                       ),
-                    ],
-                  ),
+                    Expanded(child: _chart(texts)),
+                  ],
                 ),
               ),
             ],
@@ -434,6 +690,29 @@ class _ChartScreenState extends State<ChartScreen>
       ),
     );
   }
+
+  Widget _chart(AppLocalizations texts) => Focus(
+    focusNode: _chartFocus,
+    autofocus: true,
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        ChartView(
+          session: _session,
+          position: _position,
+          pulse: _pulse,
+          label: texts.chartLabel(_session.chart.width, _session.chart.height),
+          onTap: _onTap,
+          onHold: _onHold,
+        ),
+        Positioned.fill(
+          left: ChartView.rulerSize.width,
+          top: ChartView.rulerSize.height,
+          child: KeyedSubtree(key: _chartKey, child: _overlays()),
+        ),
+      ],
+    ),
+  );
 
   /// What floats over the chart.
   Widget _overlays() => LayoutBuilder(
@@ -450,17 +729,38 @@ class _ChartScreenState extends State<ChartScreen>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 8,
             children: [
-              if (_session.selected != null) SquareCard(session: _session),
-              if (_session.look.isHighlighting)
-                HighlightBar(
-                  session: _session,
-                  onNext: _next,
-                  isFlat: isWide && isFlat,
-                ),
+              if (_session.draft case final draft?)
+                Card(
+                  margin: EdgeInsets.zero,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Text(
+                      '${draft.width.toInt()} × ${draft.height.toInt()}',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ),
+                )
+              else if (_session.selection != null)
+                SelectionBar(session: _session)
+              else ...[
+                if (_session.selected != null) SquareCard(session: _session),
+                if (_session.look.isHighlighting)
+                  HighlightBar(
+                    session: _session,
+                    onNext: _next,
+                    onMarkAll: _markAll,
+                    isFlat: isWide && isFlat,
+                  ),
+              ],
             ],
           ),
         );
         final zoom = _ZoomButtons(_position, key: _zoomKey, isFlat: isFlat);
+        final hasCards =
+            _session.draft != null ||
+            _session.selection != null ||
+            _session.selected != null ||
+            _session.look.isHighlighting;
         return Padding(
           padding: const EdgeInsets.all(8),
           child: Stack(
@@ -500,10 +800,13 @@ class _ChartScreenState extends State<ChartScreen>
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           spacing: 8,
                           children: [
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: zoom,
-                            ),
+                            // Two fingers zoom too, and the cards need the
+                            // room.
+                            if (!isFlat || !hasCards)
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: zoom,
+                              ),
                             Flexible(child: cards),
                           ],
                         ),
@@ -515,6 +818,44 @@ class _ChartScreenState extends State<ChartScreen>
       },
     ),
   );
+}
+
+/// The name of the project, and how far it is.
+class _Title extends StatelessWidget {
+  const _Title(this.session);
+
+  final ChartSession session;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
+    final styles = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          session.title,
+          style: styles.titleMedium,
+          overflow: TextOverflow.ellipsis,
+        ),
+        ListenableBuilder(
+          listenable: session,
+          builder: (context, _) {
+            final (done, all) = session.progress;
+            return Text(
+              texts.progress(
+                percentOf(texts.localeName, done, all),
+                NumberFormat.decimalPattern(texts.localeName)
+                    .format(all - done),
+              ),
+              style: styles.bodySmall,
+              overflow: TextOverflow.ellipsis,
+            );
+          },
+        ),
+      ],
+    );
+  }
 }
 
 /// The overview, as long as there is more than what is on screen.

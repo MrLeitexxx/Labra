@@ -5,10 +5,13 @@ import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'chart_session.dart';
+import 'tool.dart';
 import 'view_position.dart';
 
 /// Shows a chart, with row and column numbers along the edge. The user can
-/// move and zoom it with fingers, a mouse or a touchpad.
+/// move and zoom it with fingers, a mouse or a touchpad. What one finger does
+/// depends on the [Tool]. Two fingers, the other buttons of a mouse and a
+/// touchpad always move it.
 class ChartView extends StatefulWidget {
   const ChartView({
     super.key,
@@ -29,8 +32,9 @@ class ChartView extends StatefulWidget {
   /// Describes the chart to people who can't see it.
   final String label;
 
-  /// Get a point in the chart, in squares.
-  final void Function(Offset point) onTap, onHold;
+  /// Get a point in the chart, in squares. A mouse [isPrecise].
+  final void Function(Offset point, {required bool isPrecise}) onTap;
+  final void Function(Offset point) onHold;
 
   /// The room for the numbers.
   static const rulerSize = Size(34, 22);
@@ -44,7 +48,28 @@ class _ChartViewState extends State<ChartView> with WidgetsBindingObserver {
   Offset _startPoint = Offset.zero;
   final _numbers = _Numbers();
 
+  /// The fingers and buttons that are down, and the most there were since the
+  /// first came down. After two fingers moved the chart, one of them always
+  /// leaves first, and the other one must not start to mark.
+  final _pointers = <int>{};
+  int _mostPointers = 0;
+  Offset _downAt = Offset.zero;
+
+  /// Whether this is a mouse with another button than the main one, which
+  /// always moves the chart.
+  bool _isOtherButton = false;
+
+  /// Since when one finger does what the tool is for. Null if it doesn't.
+  Stopwatch? _drag;
+  Offset _dragAt = Offset.zero;
+  Timer? _sliding;
+
+  /// If a second finger comes within this time, the first one was only a part
+  /// of moving the chart.
+  static const _hesitation = Duration(milliseconds: 400);
+
   ViewPosition get _position => widget.position;
+  ChartSession get _session => widget.session;
 
   @override
   void initState() {
@@ -57,6 +82,7 @@ class _ChartViewState extends State<ChartView> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _position.removeListener(_onMove);
+    _sliding?.cancel();
     _numbers.dispose();
     super.dispose();
   }
@@ -81,6 +107,97 @@ class _ChartViewState extends State<ChartView> with WidgetsBindingObserver {
         exp(-event.scrollDelta.dy.clamp(-400, 400) / 400),
       );
     });
+  }
+
+  // Fingers ------------------------------------------------------------------
+
+  void _onDown(PointerDownEvent event) {
+    _position.stop();
+    if (_pointers.isEmpty) {
+      _mostPointers = 0;
+      _downAt = event.localPosition;
+      _isOtherButton =
+          event.kind == PointerDeviceKind.mouse &&
+          event.buttons != kPrimaryButton;
+    }
+    _pointers.add(event.pointer);
+    _mostPointers = max(_mostPointers, _pointers.length);
+  }
+
+  void _onStart(ScaleStartDetails details) {
+    // From where the finger came down, because the start is only recognised
+    // after a few pixels.
+    if (_pointers.length == 1 &&
+        _mostPointers == 1 &&
+        !_isOtherButton &&
+        _session.startDrag(
+          _position.toChart(_downAt),
+          scale: _position.scale,
+        )) {
+      _drag = Stopwatch()..start();
+      return _dragTo(details.localFocalPoint);
+    }
+    _startScale = _position.scale;
+    _startPoint = _position.toChart(details.localFocalPoint);
+  }
+
+  void _onUpdate(ScaleUpdateDetails details) {
+    if (_drag != null) return _dragTo(details.localFocalPoint);
+    _position.hold(
+      _startPoint,
+      details.localFocalPoint,
+      _startScale * details.scale,
+    );
+  }
+
+  void _onEnd(ScaleEndDetails details) {
+    if (_drag case final drag?) {
+      _drag = null;
+      _sliding?.cancel();
+      _sliding = null;
+      final hasMore = details.pointerCount > 0;
+      final metAny = _session.endDrag(
+        cancel: hasMore && drag.elapsed < _hesitation,
+      );
+      // Too short to follow a line, so it was meant as a tap.
+      if (!metAny &&
+          !hasMore &&
+          (_dragAt - _downAt).distance < 0.6 * _position.scale) {
+        _ifInside(_downAt, (point) => widget.onTap(point, isPrecise: false));
+      }
+    } else if (details.pointerCount == 0) {
+      _position.fling(details.velocity.pixelsPerSecond);
+    }
+  }
+
+  void _dragTo(Offset local) {
+    _dragAt = local;
+    _session.dragTo(_position.toChart(local));
+    // A rectangle can be larger than the screen. Marks stay under the finger,
+    // or it would mark more than the user sees.
+    if (_session.tool == Tool.area && _slide != Offset.zero) {
+      _sliding ??= Timer.periodic(const Duration(milliseconds: 16), (_) {
+        final slide = _slide;
+        if (slide == Offset.zero) return;
+        _position.panBy(slide);
+        _session.dragTo(_position.toChart(_dragAt));
+      });
+    }
+  }
+
+  /// How far to move the chart for each frame, because the finger is at the
+  /// edge.
+  Offset get _slide {
+    double along(double at, double length) => at < 24
+        ? min(24 - at, 24) / 2
+        : at > length - 24
+        ? -min(at - length + 24, 24) / 2
+        : 0;
+    final size = _position.viewSize;
+    return Offset(
+      along(_dragAt.dx, size.width),
+      along(_dragAt.dy, size.height),
+    );
   }
 
   void _ifInside(Offset local, void Function(Offset point) action) {
@@ -158,24 +275,21 @@ class _ChartViewState extends State<ChartView> with WidgetsBindingObserver {
     label: widget.label,
     child: Listener(
       onPointerSignal: _onSignal,
-      onPointerDown: (_) => _position.stop(),
+      onPointerDown: _onDown,
+      onPointerUp: (event) => _pointers.remove(event.pointer),
+      onPointerCancel: (event) => _pointers.remove(event.pointer),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onScaleStart: (details) {
-          _startScale = _position.scale;
-          _startPoint = _position.toChart(details.localFocalPoint);
-        },
-        onScaleUpdate: (details) => _position.hold(
-          _startPoint,
-          details.localFocalPoint,
-          _startScale * details.scale,
+        onScaleStart: _onStart,
+        onScaleUpdate: _onUpdate,
+        onScaleEnd: _onEnd,
+        onTapUp: (details) => _ifInside(
+          details.localPosition,
+          (point) => widget.onTap(
+            point,
+            isPrecise: details.kind == PointerDeviceKind.mouse,
+          ),
         ),
-        onScaleEnd: (details) {
-          if (details.pointerCount == 0) {
-            _position.fling(details.velocity.pixelsPerSecond);
-          }
-        },
-        onTapUp: (details) => _ifInside(details.localPosition, widget.onTap),
         onLongPressStart: (details) =>
             _ifInside(details.localPosition, widget.onHold),
         onSecondaryTapUp: (details) =>
@@ -218,7 +332,31 @@ class _ChartPainter extends CustomPainter {
       scale,
       pixelRatio: pixelRatio,
     );
+    _paintSelection(canvas, scale);
     canvas.restore();
+
+    if ((session.draft ?? session.selection?.area) case final area?) {
+      final frame = Rect.fromPoints(
+        position.toView(area.topLeft),
+        position.toView(area.bottomRight),
+      );
+      final paint = Paint()..color = accent.withValues(alpha: 0.14);
+      canvas.drawRect(frame, paint);
+      paint.style = PaintingStyle.stroke;
+      canvas
+        ..drawRect(
+          frame,
+          paint
+            ..color = Colors.white
+            ..strokeWidth = 5,
+        )
+        ..drawRect(
+          frame,
+          paint
+            ..color = accent
+            ..strokeWidth = 2.5,
+        );
+    }
 
     if (session.selected case (final x, final y)) {
       final square = Rect.fromPoints(
@@ -273,6 +411,24 @@ class _ChartPainter extends CustomPainter {
             ..color = const Color(0xFFD5006D).withValues(alpha: opacity)
             ..strokeWidth = 4,
         );
+    }
+  }
+
+  /// Connected stitches, in squares.
+  void _paintSelection(Canvas canvas, double scale) {
+    final selection = session.selection;
+    if (selection?.path case final path?) {
+      canvas.drawPath(path, Paint()..color = accent.withValues(alpha: 0.55));
+    }
+    if (selection?.linePath case final linePath?) {
+      canvas.drawPath(
+        linePath,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeWidth = max(0.4, 8 / scale)
+          ..color = accent.withValues(alpha: 0.55),
+      );
     }
   }
 

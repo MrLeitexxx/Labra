@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'app_data.dart';
 import 'l10n/app_localizations.dart';
 import 'screens/home_screen.dart';
 
@@ -7,7 +8,9 @@ import 'screens/home_screen.dart';
 const appName = 'Labra';
 
 class LabraApp extends StatelessWidget {
-  const LabraApp({super.key});
+  const LabraApp({super.key, required this.data});
+
+  final AppData data;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -20,7 +23,7 @@ class LabraApp extends StatelessWidget {
       AppLocalizations.delegate,
       ...GlobalMaterialLocalizations.delegates,
     ],
-    home: const HomeScreen(),
+    home: HomeScreen(data: data),
   );
 }
 

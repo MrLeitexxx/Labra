@@ -45,7 +45,7 @@ void main() {
       lines: const [LineStitch(5, 0, 7, 0, 1)],
       ornaments: const [Ornament(OrnamentKind.knot, 8.5, 0.5, 2)],
     );
-    final marks = Marks(chart)..set([1], done: true);
+    final marks = Marks(chart)..put([1], Mark.done);
 
     test('counts by colour, kind, place, and what is left', () {
       expect(StitchFinder(marks, colors: {1}).count(), 6);

@@ -5,6 +5,7 @@ import 'package:archive/archive.dart';
 import 'package:chart/chart.dart';
 import 'package:chart_files/chart_files.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:labra/app_data.dart';
 import 'package:labra/files/open_chart.dart';
 import 'package:labra/screens/chart_screen.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,34 +13,45 @@ import 'package:material_ui/material_ui.dart';
 import '../helpers.dart';
 
 void main() {
+  late AppData data;
+
+  /// Opens the file [name] as the app does, until it shows something.
   Future<void> open(WidgetTester tester, String name, List<int> bytes) async {
     useScreen(tester, const Size(360, 740));
+    data = await newData(tester);
     await tester.pumpWidget(
       inApp(
         Builder(
           builder: (context) => TextButton(
-            onPressed: () =>
-                showChart(context, name, () async => Uint8List.fromList(bytes)),
+            onPressed: () => showChart(
+              context,
+              data,
+              name,
+              () async => Uint8List.fromList(bytes),
+            ),
             child: const Text('Start'),
           ),
         ),
       ),
     );
     await tester.tap(find.text('Start'));
-    // Reading happens in the background.
-    for (var i = 0; i < 100; i++) {
-      await tester.pump(const Duration(milliseconds: 50));
-      if (find.byType(CircularProgressIndicator).evaluate().isEmpty) break;
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 20)),
-      );
-    }
+    await waitUntil(
+      tester,
+      () =>
+          find.byType(CircularProgressIndicator).evaluate().isEmpty &&
+          (find.byType(ChartScreen).evaluate().isNotEmpty ||
+              find.bySubtype<Dialog>().evaluate().isNotEmpty),
+    );
     await tester.pumpAndSettle();
   }
 
   Future<void> close(WidgetTester tester) async {
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(seconds: 4));
+    await closeNotes(tester);
+    if (find.byType(ChartScreen).evaluate().isNotEmpty) {
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+    }
+    await closeApp(tester, data);
   }
 
   List<int> project(Chart chart) => LabraProject(
@@ -62,7 +74,6 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.byType(ChartScreen), findsNothing);
-    await tester.pump(const Duration(seconds: 2));
     await close(tester);
   });
 
@@ -118,7 +129,7 @@ void main() {
     await open(tester, 'boat.bizzilla', bytes);
     expect(find.text('Which chart?'), findsOneWidget);
     await tester.tap(find.text('Boat · 2'));
-    await tester.pumpAndSettle();
+    await waitFor(tester, find.byType(ChartScreen));
     // Bizzilla's own symbols, so there is nothing to tell about those.
     expect(find.text('Please check this chart'), findsNothing);
     expect(

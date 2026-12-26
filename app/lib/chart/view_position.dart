@@ -62,6 +62,8 @@ class ViewPosition extends ChangeNotifier {
   void layOut(Size size) {
     if (size == _viewSize) return;
     _viewSize = size;
+    // Another window may have another size since the user was here.
+    _scale = _scale?.clamp(_minScale, max(_minScale, maxScale)).toDouble();
     _center = _limited(_center);
   }
 
@@ -81,6 +83,15 @@ class ViewPosition extends ChangeNotifier {
       limit(center.dx, chartSize.width, _viewSize.width),
       limit(center.dy, chartSize.height, _viewSize.height),
     );
+  }
+
+  /// Null as long as the whole chart is on screen.
+  double? get chosenScale => _scale;
+
+  /// Starts where the user was before. [scale] is null for the whole chart.
+  void startAt(Offset center, double? scale) {
+    _center = center;
+    _scale = scale;
   }
 
   void _set(Offset center, double? scale) {

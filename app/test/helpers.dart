@@ -1,9 +1,13 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:chart/chart.dart';
-import 'package:chart_files/chart_files.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:labra/app.dart';
+import 'package:labra/app_data.dart';
+import 'package:labra/chart/chart_look.dart';
+import 'package:labra/chart/chart_session.dart';
+import 'package:labra/chart/tool.dart';
 import 'package:labra/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -52,7 +56,19 @@ Chart smallChart({List<LineStitch>? lines}) {
   );
 }
 
-OpenedChart opened([Chart? chart]) => OpenedChart(chart ?? smallChart());
+/// An open chart whose changes go to [lines], if it's there.
+ChartSession sessionOf({
+  Chart? chart,
+  Tool tool = Tool.move,
+  ChartLook? look,
+  List<Uint8List>? lines,
+}) => ChartSession(
+  MarkHistory(Marks(chart ?? smallChart())),
+  title: 'Small',
+  tool: tool,
+  look: look,
+  record: lines?.add,
+);
 
 /// Puts [home] in an app like the real one.
 Widget inApp(Widget home, {Locale? locale}) => MaterialApp(
@@ -72,4 +88,58 @@ void useScreen(WidgetTester tester, Size size, {double textScale = 1}) {
   tester.platformDispatcher.textScaleFactorTestValue = textScale;
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearAllTestValues);
+}
+
+/// What a new app has, in a folder that goes away after the test.
+Future<AppData> newData(WidgetTester tester) async {
+  final folder = Directory.systemTemp.createTempSync('labra_app');
+  addTearDown(() => folder.deleteSync(recursive: true));
+  return (await tester.runAsync(() => AppData.load(folder.path)))!;
+}
+
+/// Waits for files that the app reads and writes. A test has its own time, so
+/// both have to go on in turns. Each turn, the test's own time goes on by
+/// [step].
+Future<void> waitUntil(
+  WidgetTester tester,
+  bool Function() isDone, {
+  Duration step = const Duration(milliseconds: 20),
+}) async {
+  // By a real clock, because the computer may be busy with other tests.
+  final clock = Stopwatch()..start();
+  while (clock.elapsed < const Duration(seconds: 40)) {
+    await tester.pump(step);
+    if (isDone()) return;
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 5)),
+    );
+  }
+  fail('Waited too long');
+}
+
+Future<void> waitFor(WidgetTester tester, Finder finder) async {
+  await waitUntil(tester, () => finder.evaluate().isNotEmpty);
+  await tester.pumpAndSettle();
+}
+
+/// Ends the app, and everything that it still saves.
+Future<void> closeApp(WidgetTester tester, AppData data) async {
+  await tester.pumpWidget(const SizedBox());
+  await tester.pump(const Duration(seconds: 4));
+  var isDone = false;
+  Future.wait([data.store.finish(), data.settings.finish()])
+      .then((_) => isDone = true)
+      .ignore();
+  await waitUntil(tester, () => isDone);
+  // The last screen goes a moment after its project.
+  await tester.pump(const Duration(seconds: 2));
+}
+
+/// Closes the messages about a chart that was just opened, if there are any.
+Future<void> closeNotes(WidgetTester tester) async {
+  await tester.pumpAndSettle();
+  while (find.text('OK').evaluate().isNotEmpty) {
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+  }
 }

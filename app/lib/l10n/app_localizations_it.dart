@@ -14,7 +14,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get earlyVersion =>
-      'Questa è una versione iniziale. Mostra gli schemi dei file Bizzilla e OXS. Non puoi ancora segnare i punti.';
+      'Questa è una versione iniziale. Apre gli schemi dei file Bizzilla e OXS. I PDF e altri arriveranno più avanti.';
 
   @override
   String get about => 'Informazioni su Labra';
@@ -394,4 +394,288 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get zoomOut => 'Riduci';
+
+  @override
+  String get toolMove => 'Sposta';
+
+  @override
+  String get toolMark => 'Segna i punti';
+
+  @override
+  String get toolMarkLocked => 'Segna i punti. Quelli fatti sono protetti';
+
+  @override
+  String get toolArea => 'Rettangolo o blocco 10 × 10';
+
+  @override
+  String get toolConnected => 'Punti collegati';
+
+  @override
+  String get toolPark => 'Parcheggia un filo';
+
+  @override
+  String get toolMistake => 'Errore da disfare';
+
+  @override
+  String get moreTools => 'Altri strumenti';
+
+  @override
+  String get protectDone => 'Proteggi i punti fatti';
+
+  @override
+  String get undo => 'Annulla';
+
+  @override
+  String get redo => 'Ripeti';
+
+  @override
+  String get nothingChosen => 'Niente da segnare qui';
+
+  @override
+  String stitchCount(int count, String countText) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countText punti',
+      one: '$countText punto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String doneOf(String count) {
+    return '$count fatti';
+  }
+
+  @override
+  String get crosses => 'Crocette';
+
+  @override
+  String get markDone => 'Segna come fatti';
+
+  @override
+  String get markLeft => 'Non fatti';
+
+  @override
+  String get whichStitch => 'Quale punto?';
+
+  @override
+  String get whichCorner => 'Dove aspetta il filo?';
+
+  @override
+  String get places => 'Fili parcheggiati ed errori';
+
+  @override
+  String get parkedThreads => 'Fili parcheggiati';
+
+  @override
+  String get noParked =>
+      'Scegli “Parcheggia un filo” e tocca il quadretto dove aspetta, vicino all’angolo giusto. Quando segni il punto come fatto, il filo non è più parcheggiato.';
+
+  @override
+  String get mistakes => 'Errori da disfare';
+
+  @override
+  String get noMistakes =>
+      'Scegli “Errore da disfare” e tocca ciò che è sbagliato. Funziona anche in un quadretto vuoto.';
+
+  @override
+  String get bareSquare => 'Quadretto vuoto';
+
+  @override
+  String get removeParked => 'Non più parcheggiato';
+
+  @override
+  String get removeMistake => 'Disfatto';
+
+  @override
+  String get stateDone => 'Fatto';
+
+  @override
+  String get stateMistake => 'Da disfare';
+
+  @override
+  String stateParked(String corner) {
+    return 'Parcheggiato $corner';
+  }
+
+  @override
+  String get cornerTopLeft => 'in alto a sinistra';
+
+  @override
+  String get cornerTopRight => 'in alto a destra';
+
+  @override
+  String get cornerBottomLeft => 'in basso a sinistra';
+
+  @override
+  String get cornerBottomRight => 'in basso a destra';
+
+  @override
+  String get doneStitches => 'Punti fatti';
+
+  @override
+  String get doneFaded => 'Chiari';
+
+  @override
+  String get doneFilled => 'Colore del filato';
+
+  @override
+  String get doneCrossed => 'Barrati';
+
+  @override
+  String get doneHidden => 'Nascosti';
+
+  @override
+  String backstitchLeft(String left, String all) {
+    return 'ne restano $left su $all quadretti di punto scritto';
+  }
+
+  @override
+  String get moreForColor => 'Altro per questo colore';
+
+  @override
+  String get markAllDone => 'Segna tutti come fatti';
+
+  @override
+  String get markAllLeft => 'Segna tutti come non fatti';
+
+  @override
+  String markAllDoneQuestion(int count, String countText, String thread) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Segnare $countText punti di $thread come fatti?',
+      one: 'Segnare $countText punto di $thread come fatto?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String markAllLeftQuestion(int count, String countText, String thread) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Segnare $countText punti di $thread come non fatti?',
+      one: 'Segnare $countText punto di $thread come non fatto?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get markAllText =>
+      'Vale per tutto lo schema, non solo per ciò che è sullo schermo. Puoi annullarlo.';
+
+  @override
+  String get nothingToMark => 'Non c’è niente da cambiare.';
+
+  @override
+  String get doneLocked => 'I punti fatti sono protetti.';
+
+  @override
+  String get allowChanges => 'Non proteggere';
+
+  @override
+  String get alreadyDone => 'Questo punto è già fatto.';
+
+  @override
+  String get onlyCrosses =>
+      'I fili si possono parcheggiare solo nei quadretti con un punto.';
+
+  @override
+  String progress(String percent, String left) {
+    return '$percent fatto · ne restano $left';
+  }
+
+  @override
+  String get notSaved =>
+      'Non è stato possibile salvare gli ultimi segni. Il dispositivo potrebbe essere pieno. Libera un po’ di spazio e riprova.';
+
+  @override
+  String get tryAgain => 'Riprova';
+
+  @override
+  String get yourProjects => 'I tuoi progetti';
+
+  @override
+  String percentDone(String percent) {
+    return '$percent fatto';
+  }
+
+  @override
+  String lastOpened(String date) {
+    return 'aperto l’ultima volta il $date';
+  }
+
+  @override
+  String options(String title) {
+    return 'Opzioni per $title';
+  }
+
+  @override
+  String get rename => 'Cambia il nome';
+
+  @override
+  String get projectName => 'Nome';
+
+  @override
+  String get save => 'Salva';
+
+  @override
+  String get saveCopy => 'Salva una copia';
+
+  @override
+  String get copySaved => 'La copia è salvata, con tutti i tuoi segni.';
+
+  @override
+  String get copyFailed => 'Non è stato possibile salvare la copia.';
+
+  @override
+  String get delete => 'Elimina';
+
+  @override
+  String deleteQuestion(String title) {
+    return 'Eliminare “$title”?';
+  }
+
+  @override
+  String deleteText(String percent) {
+    return 'Elimina anche i tuoi segni: è fatto il $percent. Non puoi annullarlo. Per conservarli, salva prima una copia.';
+  }
+
+  @override
+  String get alreadyStarted => 'Hai già questo schema';
+
+  @override
+  String alreadyStartedText(String title, String percent) {
+    return 'È nel tuo progetto “$title”, fatto al $percent.';
+  }
+
+  @override
+  String get continueProject => 'Continua';
+
+  @override
+  String get newProject => 'Nuovo progetto';
+
+  @override
+  String get cantSaveProject =>
+      'Non è stato possibile salvare il progetto. Il dispositivo potrebbe essere pieno.';
+
+  @override
+  String get cantOpenProject => 'Impossibile aprire questo progetto';
+
+  @override
+  String get inUse => 'È aperto in un’altra finestra di Labra.';
+
+  @override
+  String get damagedProject =>
+      'Il suo file è danneggiato e non c’è una copia buona. Non è stato eliminato niente.';
+
+  @override
+  String restored(String date) {
+    return 'Il file del progetto era danneggiato, quindi Labra ha aperto la sua copia del $date. Potrebbero mancare i segni fatti da allora.';
+  }
+
+  @override
+  String get onlyHighlighted => 'Si segna solo il colore evidenziato.';
 }

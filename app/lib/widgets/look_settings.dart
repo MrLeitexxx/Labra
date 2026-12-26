@@ -107,6 +107,17 @@ class LookSettings extends StatelessWidget {
               look.onlyLeft,
               (value) => look.copyWith(onlyLeft: value),
             ),
+            _Title(texts.doneStitches),
+            _Choice(
+              selected: look.done,
+              names: {
+                DoneStyle.faded: texts.doneFaded,
+                DoneStyle.filled: texts.doneFilled,
+                DoneStyle.crossed: texts.doneCrossed,
+                DoneStyle.hidden: texts.doneHidden,
+              },
+              onSelected: (done) => session.look = look.copyWith(done: done),
+            ),
             if (chart.lines.isNotEmpty) ...[
               _Title(texts.backstitchColors),
               _Choice(

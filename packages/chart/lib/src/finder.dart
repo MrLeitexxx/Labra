@@ -20,19 +20,23 @@ class Area {
 class StitchFinder {
   StitchFinder(
     this.marks, {
-    required this.colors,
+    this.colors,
     this.kinds = const {...StitchKind.values},
     this.onlyLeft = false,
   }) : _wanted = Uint8List(marks.chart.palette.length + 1) {
-    for (final color in colors) {
-      _wanted[color] = 1;
+    if (colors case final colors?) {
+      for (final color in colors) {
+        _wanted[color] = 1;
+      }
+    } else {
+      _wanted.fillRange(1, _wanted.length, 1);
     }
   }
 
   final Marks marks;
 
-  /// Positions in the palette, counted from 1.
-  final Set<int> colors;
+  /// Positions in the palette, counted from 1. Null for all.
+  final Set<int>? colors;
   final Set<StitchKind> kinds;
 
   /// Leaves out what is done.
@@ -158,18 +162,34 @@ extension StitchPlaces on Chart {
     }
   }
 
-  /// The stitch at a point, as a user means it who taps there. Only looks for
-  /// [kinds]. Lines and ornaments may be up to [reach] squares away.
+  /// The stitch at a point, as a user means it who points there.
   int? stitchAt(
     double x,
     double y, {
     Set<StitchKind> kinds = const {...StitchKind.values},
     double reach = 0.2,
+  }) => stitchesAt(x, y, kinds: kinds, reach: reach).firstOrNull;
+
+  /// The stitches that a tap at a point can mean, with the nearest first. Only
+  /// looks for [kinds] and [colors], where null is for all.
+  ///
+  /// Lines and ornaments may be up to [reach] squares away. If a square has
+  /// several stitches, all those that are less than [doubt] squares further
+  /// away than the nearest one could be meant too.
+  List<int> stitchesAt(
+    double x,
+    double y, {
+    Set<StitchKind> kinds = const {...StitchKind.values},
+    Set<int>? colors,
+    double reach = 0.2,
+    double doubt = 0,
   }) {
+    bool isWanted(int number) =>
+        colors == null || colors.contains(colorOf(number));
     int? nearest;
     var least = double.infinity;
     void consider(int number, double distance, double limit) {
-      if (distance <= limit && distance < least) {
+      if (distance <= limit && distance < least && isWanted(number)) {
         (nearest, least) = (number, distance);
       }
     }
@@ -184,38 +204,36 @@ extension StitchPlaces on Chart {
       }
     }
     if (kinds.contains(StitchKind.line)) {
-      for (final (i, piece) in pieces.indexed) {
-        final (x1, y1) = piece.from;
-        final (x2, y2) = piece.to;
-        // Most are clearly somewhere else.
-        if (x < min(x1, x2) - reach || x > max(x1, x2) + reach) continue;
-        if (y < min(y1, y2) - reach || y > max(y1, y2) + reach) continue;
-        final (dx, dy) = (x2 - x1, y2 - y1);
-        final along = ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy);
-        final at = along.clamp(0, 1);
-        consider(
-          firstPiece + i,
-          _distance(x - x1 - at * dx, y - y1 - at * dy),
-          reach,
-        );
+      for (final i in piecesNear(x, y, reach)) {
+        consider(firstPiece + i, pieces[i].nearestTo(x, y).distance, reach);
       }
     }
-    if (nearest != null) return nearest;
-    if (x < 0 || y < 0 || x >= width || y >= height) return null;
+    if (nearest case final nearest?) return [nearest];
+    if (x < 0 || y < 0 || x >= width || y >= height) return const [];
     final cell = y.floor() * width + x.floor();
-    if (kinds.contains(StitchKind.part)) {
-      final numbers = [
-        for (final number in stitchesIn(cell))
-          if (number >= firstPart) number,
-      ];
-      final stitches = [for (final n in numbers) parts[n - firstPart]];
-      for (final (i, number) in numbers.indexed) {
-        final at = PartShape.of(stitches[i], stitches).symbolAt;
-        consider(number, _distance(x % 1 - at.x, y % 1 - at.y), 2);
-      }
-    }
-    if (nearest != null) return nearest;
-    return kinds.contains(StitchKind.full) && full[cell] != 0 ? cell : null;
+    final found = [
+      for (final number in stitchesIn(cell))
+        if (kinds.contains(kindOf(number)) && isWanted(number))
+          (number, distance: _toSymbol(number, cell, x % 1, y % 1)),
+    ];
+    if (found.isEmpty) return const [];
+    // Those on top come last in the square, and win if it's a draw.
+    final sorted = [...found.reversed]
+      ..sort((a, b) => a.distance.compareTo(b.distance));
+    return [
+      for (final (i, item) in sorted.indexed)
+        if (i == 0 || item.distance - sorted.first.distance < doubt) item.$1,
+    ];
+  }
+
+  double _toSymbol(int number, int cell, double x, double y) {
+    if (number < firstPart) return _distance(x - 0.5, y - 0.5);
+    final others = [
+      for (final other in stitchesIn(cell))
+        if (other >= firstPart) parts[other - firstPart],
+    ];
+    final at = PartShape.of(parts[number - firstPart], others).symbolAt;
+    return _distance(x - at.x, y - at.y);
   }
 
   static double _distance(double x, double y) => sqrt(x * x + y * y);

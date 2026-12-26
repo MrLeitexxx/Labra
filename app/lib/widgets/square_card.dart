@@ -45,7 +45,11 @@ class SquareCard extends StatelessWidget {
           if (stitches.isEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-              child: Text(texts.emptySquare),
+              child: Text(
+                session.marks[y * session.chart.width + x] == Mark.mistake
+                    ? '${texts.emptySquare} · ${texts.stateMistake}'
+                    : texts.emptySquare,
+              ),
             ),
           for (final number in stitches) _stitch(texts, number),
         ],
@@ -71,7 +75,7 @@ class SquareCard extends StatelessWidget {
           if (color.names.isNotEmpty) color.names,
         ].join(' · '),
       ),
-      subtitle: Text(_kindOf(texts, chart, number)),
+      subtitle: Text(describe(texts, session, number)),
       trailing: IconButton(
         tooltip: isHighlighted ? texts.stopHighlighting : texts.highlight,
         isSelected: isHighlighted,
@@ -83,6 +87,29 @@ class SquareCard extends StatelessWidget {
       ),
     );
   }
+
+  /// Such as `¾ stitch · Done`.
+  static String describe(
+    AppLocalizations texts,
+    ChartSession session,
+    int number,
+  ) => [
+    _kindOf(texts, session.chart, number),
+    ?switch (session.marks[number]) {
+      Mark.left => null,
+      Mark.done => texts.stateDone,
+      Mark.mistake => texts.stateMistake,
+      final parked => texts.stateParked(cornerName(texts, parked.corner!)),
+    },
+  ].join(' · ');
+
+  static String cornerName(AppLocalizations texts, Corner corner) =>
+      switch (corner) {
+        Corner.topLeft => texts.cornerTopLeft,
+        Corner.topRight => texts.cornerTopRight,
+        Corner.bottomLeft => texts.cornerBottomLeft,
+        Corner.bottomRight => texts.cornerBottomRight,
+      };
 
   static String _kindOf(AppLocalizations texts, Chart chart, int number) =>
       switch (chart.kindOf(number)) {

@@ -104,7 +104,14 @@ class _ThreadListState extends State<ThreadList> {
       if (all.parts > 0)
         '${count(all.parts, done.parts)} ${texts.partStitches}',
       if (all.lines > 0)
-        texts.backstitchLength(numbers.format(all.length.round())),
+        done.lines == all.lines
+            ? '${texts.allDone} ${texts.backstitches}'
+            : done.lines == 0
+            ? texts.backstitchLength(numbers.format(all.length.round()))
+            : texts.backstitchLeft(
+                numbers.format((all.length - done.length).round()),
+                numbers.format(all.length.round()),
+              ),
       if (all.ornaments > 0)
         '${count(all.ornaments, done.ornaments)} ${texts.ornaments}',
     ];

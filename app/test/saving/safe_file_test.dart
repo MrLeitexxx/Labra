@@ -79,7 +79,7 @@ void main() {
     final project = LabraProject(
       id: LabraProject.newId(),
       title: 'Two in one',
-      marks: Marks(chart)..set([second], done: true),
+      marks: Marks(chart)..put([second], Mark.done),
     );
     final path = '${folder.path}/two.labra';
     await writeSafely(path, project.encode());

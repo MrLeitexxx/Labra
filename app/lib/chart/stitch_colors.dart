@@ -43,6 +43,7 @@ class StitchColors {
           : opaque(chart.fabric.color),
       fill: Uint32List(size),
       ink: Uint32List(size),
+      cross: Uint32List(size),
       line: Uint32List(size),
       ornament: Uint32List(size),
       isHighlighted: Uint8List(size),
@@ -57,6 +58,7 @@ class StitchColors {
     required this.paper,
     required this.fill,
     required this.ink,
+    required this.cross,
     required this.line,
     required this.ornament,
     required this.isHighlighted,
@@ -70,6 +72,9 @@ class StitchColors {
 
   /// Their symbols.
   final Uint32List ink;
+
+  /// What goes over the symbols of done stitches, to cross them out.
+  final Uint32List cross;
   final Uint32List line;
 
   /// Knots, beads and others.
@@ -90,46 +95,67 @@ class StitchColors {
         look.highlighted.contains(number) && !(look.onlyLeft && done);
 
     // What it looks like when nothing is highlighted.
-    var square = look.squares == SquareStyle.symbols && !done ? paper : thread;
-    var symbol = look.squares == SquareStyle.colors || done ? 0 : inkOn(square);
-    // With all colours visible, only fading can tell what is done.
-    if (done && look.squares != SquareStyle.symbols) {
-      square = mix(square, paper, 0.7);
-    }
+    var square = look.squares == SquareStyle.symbols ? paper : thread;
+    var symbol = look.squares == SquareStyle.colors ? 0 : inkOn(square);
     var stroke = switch (look.lineColors) {
       LineColors.thread => thread,
       LineColors.file => opaque(color.lineColor ?? color.color),
       LineColors.bright => _bright[(number - 1) % _bright.length],
     };
     var bead = thread;
+    var crossing = 0;
     if (done) {
-      stroke = mix(stroke, paper, 0.7);
-      bead = mix(bead, paper, 0.7);
+      final pale = mix(
+        thread,
+        paper,
+        look.squares == SquareStyle.symbols ? 0.45 : 0.7,
+      );
+      (square, symbol, crossing) = switch (look.done) {
+        DoneStyle.faded => (pale, 0, 0),
+        DoneStyle.filled => (thread, 0, 0),
+        DoneStyle.crossed => (
+          pale,
+          _fade(symbol == 0 ? 0 : inkOn(pale), 0.6),
+          _fade(inkOn(pale), 0.25),
+        ),
+        DoneStyle.hidden => (0, 0, 0),
+      };
+      // These have no symbol, so only a pale colour can tell what is done.
+      final isHidden = look.done == DoneStyle.hidden;
+      stroke = isHidden ? 0 : mix(stroke, paper, 0.7);
+      bead = isHidden ? 0 : mix(bead, paper, 0.7);
     }
 
     final crossesCount = look.layers.kinds.contains(StitchKind.full);
     if (matches) {
       isHighlighted[place] = 1;
-      stroke = opaque(look.highlightColor);
+      final bright = opaque(look.highlightColor);
+      // Someone who highlights everything still wants to see what is left.
+      final light = done ? mix(bright, paper, 0.6) : bright;
+      stroke = light;
       if (crossesCount) {
-        square = bead = opaque(look.highlightColor);
-        symbol = look.squares == SquareStyle.colors ? 0 : inkOn(square);
+        square = bead = light;
+        symbol = look.squares == SquareStyle.colors || done ? 0 : inkOn(square);
+        crossing = done ? _fade(inkOn(light), 0.25) : 0;
       }
     } else if (look.isHighlighting) {
       stroke = _rest(stroke, look);
       if (crossesCount) {
         square = _rest(square, look);
         symbol = _rest(symbol, look);
+        crossing = _rest(crossing, look);
         bead = _rest(bead, look);
       }
     }
     if (look.layers == LayerView.linesOverCrosses) {
-      square = mix(square, paper, look.fading);
+      if (square >> 24 != 0) square = mix(square, paper, look.fading);
       symbol = _fade(symbol, look.fading);
-      bead = mix(bead, paper, look.fading);
+      crossing = _fade(crossing, look.fading);
+      if (bead >> 24 != 0) bead = mix(bead, paper, look.fading);
     }
     fill[place] = square;
     ink[place] = symbol;
+    cross[place] = crossing;
     line[place] = stroke;
     ornament[place] = bead;
   }
@@ -138,10 +164,15 @@ class StitchColors {
     if (color >> 24 == 0) return 0;
     switch (look.rest) {
       case RestStyle.faded:
-        return mix(color, paper, look.fading);
+        // What can be seen through stays that way.
+        return mix(color, paper & 0xffffff | color & 0xff000000, look.fading);
       case RestStyle.gray:
         final gray = lightness(color);
-        return mix(opaque(gray << 16 | gray << 8 | gray), paper, look.fading);
+        return mix(
+          color & 0xff000000 | gray << 16 | gray << 8 | gray,
+          paper & 0xffffff | color & 0xff000000,
+          look.fading,
+        );
       case RestStyle.hidden:
         return 0;
     }

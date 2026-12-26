@@ -1,18 +1,153 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:chart_files/chart_files.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
+import '../app_data.dart';
 import '../files/open_chart.dart';
 import '../l10n/app_localizations.dart';
+import '../percent.dart';
+import '../saving/project_store.dart';
 
-class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+/// All projects, with the last used first.
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key, required this.data});
+
+  final AppData data;
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  /// Null until they are read.
+  List<ProjectInfo>? _projects;
+
+  ProjectStore get _store => widget.data.store;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    List<ProjectInfo> projects;
+    try {
+      projects = await _store.list();
+    } on FileSystemException {
+      projects = [];
+    }
+    if (mounted) setState(() => _projects = projects);
+  }
+
+  Future<void> _pick() async {
+    await pickChart(context, widget.data);
+    await _load();
+  }
+
+  Future<void> _open(ProjectInfo project) async {
+    await openProject(context, widget.data, project.id);
+    await _load();
+  }
+
+  Future<void> _rename(ProjectInfo project) async {
+    final title = await showDialog<String>(
+      context: context,
+      builder: (_) => _NameDialog(project.title),
+    );
+    if (title == null || title == project.title) return;
+    await _tryTo(() => _store.rename(project.id, title));
+    await _load();
+  }
+
+  Future<void> _copy(ProjectInfo project) async {
+    final texts = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    Uint8List? bytes;
+    if (!await _tryTo(() async => bytes = await _store.export(project.id))) {
+      return;
+    }
+    String result;
+    try {
+      // No program can have these in the name of a file.
+      final name = project.title.replaceAll(RegExp(r'[\\/:*?"<>|]'), '-');
+      final place = await FilePicker.saveFile(
+        fileName: '$name.$projectFileExtension',
+        bytes: bytes!,
+      );
+      if (place == null) return;
+      result = texts.copySaved;
+    } on Exception {
+      result = texts.copyFailed;
+    }
+    messenger.showSnackBar(SnackBar(content: Text(result)));
+  }
+
+  Future<void> _delete(ProjectInfo project) async {
+    final texts = AppLocalizations.of(context);
+    final colors = Theme.of(context).colorScheme;
+    final isSure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        title: Text(texts.deleteQuestion(project.title)),
+        content: Text(
+          texts.deleteText(
+            percentOf(texts.localeName, project.done, project.total),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(texts.cancel),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: colors.error,
+              foregroundColor: colors.onError,
+            ),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(texts.delete),
+          ),
+        ],
+      ),
+    );
+    if (isSure != true) return;
+    await _tryTo(() => _store.delete(project.id));
+    await _load();
+  }
+
+  /// Tells the user if [action] isn't possible.
+  Future<bool> _tryTo(Future<void> Function() action) async {
+    final texts = AppLocalizations.of(context);
+    String problem;
+    try {
+      await action();
+      return true;
+    } on ProjectInUseException {
+      problem = texts.inUse;
+    } on FileSystemException {
+      problem = texts.cantSaveProject;
+    } on Exception {
+      problem = texts.damagedProject;
+    }
+    if (mounted) await tell(context, texts.cantOpenProject, [problem]);
+    return false;
+  }
 
   @override
   Widget build(BuildContext context) {
     final texts = AppLocalizations.of(context);
-    final styles = Theme.of(context).textTheme;
+    final projects = _projects;
+    final hasProjects = projects != null && projects.isNotEmpty;
     return Scaffold(
       appBar: AppBar(
+        title: hasProjects ? Text(texts.yourProjects) : null,
         actions: [
           IconButton(
             tooltip: texts.about,
@@ -26,34 +161,147 @@ class HomeScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            spacing: 12,
-            children: [
-              ExcludeSemantics(
-                child: Image.asset('assets/icon.png', width: 128),
+      floatingActionButton: hasProjects
+          ? FloatingActionButton.extended(
+              onPressed: _pick,
+              icon: const Icon(Icons.folder_open),
+              label: Text(texts.openChart),
+            )
+          : null,
+      body: projects == null
+          ? null
+          : hasProjects
+          ? _list(texts, projects)
+          : _welcome(texts),
+    );
+  }
+
+  Widget _list(AppLocalizations texts, List<ProjectInfo> projects) => Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 700),
+      child: ListView.builder(
+        // The last one has to come out from behind the button.
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 96),
+        itemCount: projects.length,
+        itemBuilder: (context, i) => _item(texts, projects[i]),
+      ),
+    ),
+  );
+
+  Widget _item(AppLocalizations texts, ProjectInfo project) {
+    final percent = percentOf(texts.localeName, project.done, project.total);
+    final day = DateFormat.yMMMd(texts.localeName).format(project.opened);
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        contentPadding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
+        title: Text(
+          project.title,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 6,
+          children: [
+            Text('${texts.percentDone(percent)} · ${texts.lastOpened(day)}'),
+            ExcludeSemantics(
+              child: LinearProgressIndicator(
+                value: project.total == 0 ? 0 : project.done / project.total,
+                minHeight: 6,
+                borderRadius: BorderRadius.circular(3),
               ),
-              Text(appName, style: styles.headlineLarge),
-              Text(
-                texts.tagline,
-                style: styles.titleMedium,
-                textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+        trailing: PopupMenuButton<void Function(ProjectInfo project)>(
+          tooltip: texts.options(project.title),
+          onSelected: (action) => action(project),
+          itemBuilder: (_) => [
+            PopupMenuItem(value: _rename, child: Text(texts.rename)),
+            PopupMenuItem(value: _copy, child: Text(texts.saveCopy)),
+            PopupMenuItem(value: _delete, child: Text(texts.delete)),
+          ],
+        ),
+        onTap: () => _open(project),
+      ),
+    );
+  }
+
+  Widget _welcome(AppLocalizations texts) {
+    final styles = Theme.of(context).textTheme;
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          spacing: 12,
+          children: [
+            ExcludeSemantics(child: Image.asset('assets/icon.png', width: 128)),
+            Text(appName, style: styles.headlineLarge),
+            Text(
+              texts.tagline,
+              style: styles.titleMedium,
+              textAlign: TextAlign.center,
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: FilledButton.icon(
+                onPressed: _pick,
+                icon: const Icon(Icons.folder_open),
+                label: Text(texts.openChart),
               ),
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: FilledButton.icon(
-                  onPressed: () => pickChart(context),
-                  icon: const Icon(Icons.folder_open),
-                  label: Text(texts.openChart),
-                ),
-              ),
-              Text(texts.earlyVersion, textAlign: TextAlign.center),
-            ],
-          ),
+            ),
+            Text(texts.earlyVersion, textAlign: TextAlign.center),
+          ],
         ),
       ),
+    );
+  }
+}
+
+class _NameDialog extends StatefulWidget {
+  const _NameDialog(this.name);
+
+  final String name;
+
+  @override
+  State<_NameDialog> createState() => _NameDialogState();
+}
+
+class _NameDialogState extends State<_NameDialog> {
+  late final _name = TextEditingController(text: widget.name);
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final name = _name.text.trim();
+    if (name.isNotEmpty) Navigator.pop(context, name);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
+    return AlertDialog(
+      scrollable: true,
+      title: Text(texts.rename),
+      content: TextField(
+        controller: _name,
+        autofocus: true,
+        maxLength: 100,
+        onSubmitted: (_) => _save(),
+        decoration: InputDecoration(labelText: texts.projectName),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(texts.cancel),
+        ),
+        FilledButton(onPressed: _save, child: Text(texts.save)),
+      ],
     );
   }
 }

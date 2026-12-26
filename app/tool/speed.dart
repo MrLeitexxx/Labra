@@ -21,8 +21,10 @@ import 'package:labra/app.dart';
 import 'package:labra/chart/chart_look.dart';
 import 'package:labra/chart/chart_session.dart';
 import 'package:labra/chart/chart_view.dart';
+import 'package:labra/chart/tool.dart';
 import 'package:labra/chart/view_position.dart';
 import 'package:labra/l10n/app_localizations.dart';
+import 'package:labra/saving/project_store.dart';
 import 'package:labra/screens/chart_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -49,7 +51,22 @@ Future<void> main() async {
   final opened = openCharts(bytes).first;
   _report.writeln('Opened in ${watch.elapsedMilliseconds} ms');
   watch.reset();
-  final session = ChartSession(opened, title: 'Speed');
+  // Saves as the app does, but in a folder of its own.
+  final folder = Directory.systemTemp.createTempSync('labra_speed');
+  final store = ProjectStore(folder.path);
+  await store.create(
+    LabraProject(id: 'speed', title: 'Speed', marks: opened.marks),
+  );
+  _report.writeln('Created in ${watch.elapsedMilliseconds} ms');
+  watch.reset();
+  final project = await store.open('speed');
+  _report.writeln('Opened as a project in ${watch.elapsedMilliseconds} ms');
+  watch.reset();
+  final session = ChartSession(
+    project.history,
+    title: 'Speed',
+    record: project.record,
+  );
   _report.writeln('Prepared in ${watch.elapsedMilliseconds} ms');
   SchedulerBinding.instance.addTimingsCallback(_timings.addAll);
   final shot = GlobalKey();
@@ -198,6 +215,50 @@ Future<void> main() async {
     ), visible: const Area(400, 400, 440, 440));
   }
   _report.writeln('Next takes ${watch.elapsedMilliseconds / 10} ms');
+
+  // Marking. A finger that draws lines over everything.
+  session.look = const ChartLook();
+  Future<void> marking(String name, double scale) async {
+    position.hold(size.center(Offset.zero), middle, scale);
+    final view = position.visible;
+    Offset at(double t) => Offset(
+      view.left + view.width * (0.5 + 0.45 * sin(40 * t)),
+      view.top + view.height * (0.05 + 0.9 * t),
+    );
+    session
+      ..tool = Tool.mark
+      ..startDrag(at(0), scale: scale);
+    await scene(name, (t) => session.dragTo(at(t)));
+    session.endDrag();
+  }
+
+  await marking('Mark, close (24)', 24);
+  await marking('Mark, smallest symbols (9)', 9);
+  await marking('Mark, far (2)', 2);
+  session.look = const ChartLook(highlighted: {40});
+  await marking('Mark a highlighted colour (9)', 9);
+  session.look = const ChartLook();
+  void time(String name, void Function() action) {
+    watch.reset();
+    action();
+    _report.writeln('$name takes ${watch.elapsedMicroseconds / 1000} ms');
+  }
+
+  final number = session.chart.full.indexWhere((color) => color > 0);
+  session.tool = Tool.mark;
+  time('One tap', () => session.tap(number, Offset.zero));
+  time('Undo', session.undo);
+  final all = [for (var i = 0; i < session.chart.numberCount; i++) i];
+  time('Marking everything', () => session.markAll(all, Mark.done));
+  await scene('After marking everything', (t) => goAround(t, 9));
+  time('Undoing that', session.undo);
+  time('Starting to save', project.save);
+  watch.reset();
+  await project.save();
+  _report.writeln('Saving takes ${watch.elapsedMilliseconds} ms');
+  await project.close();
+  await store.finish();
+  folder.deleteSync(recursive: true);
   save();
   exit(0);
 }

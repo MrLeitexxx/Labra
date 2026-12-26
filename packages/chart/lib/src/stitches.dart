@@ -180,6 +180,17 @@ class LinePiece {
 
   double get length => sqrt(pow(to.$1 - from.$1, 2) + pow(to.$2 - from.$2, 2));
 
+  /// How far a point is from it, and which part of it is nearest: 0 is the
+  /// start, and 1 the end.
+  ({double distance, double at}) nearestTo(double x, double y) {
+    final dx = to.$1 - from.$1, dy = to.$2 - from.$2;
+    final along =
+        ((x - from.$1) * dx + (y - from.$2) * dy) / (dx * dx + dy * dy);
+    final at = along.clamp(0.0, 1.0);
+    final (missX, missY) = (x - from.$1 - at * dx, y - from.$2 - at * dy);
+    return (distance: sqrt(missX * missX + missY * missY), at: at);
+  }
+
   @override
   String toString() => '$from - $to';
 }

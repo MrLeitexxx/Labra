@@ -2,6 +2,7 @@
 library;
 
 export 'src/file_kind.dart';
+export 'src/journal.dart';
 export 'src/labra_project.dart';
 export 'src/open_file.dart';
 export 'src/opened_chart.dart';
