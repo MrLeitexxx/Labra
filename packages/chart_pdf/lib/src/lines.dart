@@ -54,9 +54,11 @@ List<DrawnLine> readLines(List<ChartPart> parts) {
       final isForward = x1 < x2 || x1 == x2 && y1 < y2;
       final key = isForward ? (x1, y1, x2, y2) : (x2, y2, x1, y1);
       final here = (found[key] ??= {})[index] ??= [];
-      if (!here.any((o) => styleOf(o) == styleOf(s) && o.dash == s.dash)) {
-        here.add(s);
-      }
+      // A later one of the same width covers the one before. Some programs
+      // draw everything in grey first.
+      here
+        ..removeWhere((o) => (o.width - s.width).abs() < .05)
+        ..add(s);
     }
   }
   final result = <_Placed>[];
