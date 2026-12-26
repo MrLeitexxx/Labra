@@ -304,20 +304,25 @@ class _Assembly {
     final areas = {
       for (final look in looks)
         if (look.fill == null && look.samples.isNotEmpty)
-          look: look.isLetter || look.squares.isEmpty
-              ? look.samples.first
-              : look.squares.first,
+          // In the list there are no lines through it.
+          look:
+              reader.symbolAreas[look.id] ??
+              (look.isLetter || look.squares.isEmpty
+                  ? look.samples.first
+                  : look.squares.first),
     };
+    bool isAlone(Look look) =>
+        look.isLetter || reader.symbolAreas.containsKey(look.id);
     final drawn =
         drawAreas(file, [
           for (final MapEntry(key: look, value: area) in areas.entries)
-            if (look.isLetter) area,
+            if (isAlone(look)) area,
         ], 72)..addAll(
           drawAreas(
             file,
             [
               for (final MapEntry(key: look, value: area) in areas.entries)
-                if (!look.isLetter) area,
+                if (!isAlone(look)) area,
             ],
             72,
             edge: -.1,

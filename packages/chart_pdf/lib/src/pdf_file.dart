@@ -6,6 +6,7 @@ import 'package:ffi/ffi.dart';
 import 'package:pdfium_dart/pdfium_dart.dart';
 
 import 'pdf_page.dart';
+import 'cells.dart' show Area;
 import 'shape_book.dart';
 
 /// The PDF needs a password, or another one.
@@ -81,20 +82,29 @@ class PdfFile {
   void close() {
     if (_isClosed) return;
     _isClosed = true;
+    _closePage();
     _pdf.FPDF_CloseDocument(_document);
     malloc.free(_data);
   }
 
+  /// The last page stays open, because opening one can take long.
+  (int, FPDF_PAGE)? _open;
+
   T _withPage<T>(int index, T Function(FPDF_PAGE page) use) {
-    final page = _pdf.FPDF_LoadPage(_document, index);
-    if (page == ffi.nullptr) {
-      throw FormatException('Page ${index + 1} is damaged');
+    if (_open?.$1 != index) {
+      _closePage();
+      final page = _pdf.FPDF_LoadPage(_document, index);
+      if (page == ffi.nullptr) {
+        throw FormatException('Page ${index + 1} is damaged');
+      }
+      _open = (index, page);
     }
-    try {
-      return use(page);
-    } finally {
-      _pdf.FPDF_ClosePage(page);
-    }
+    return use(_open!.$2);
+  }
+
+  void _closePage() {
+    if (_open != null) _pdf.FPDF_ClosePage(_open!.$2);
+    _open = null;
   }
 
   /// The size of a page in points.
@@ -129,6 +139,9 @@ class PdfFile {
     int height,
     double scale,
   ) => _withPage(index, (page) => _draw(page, left, top, width, height, scale));
+
+  /// Pieces that were drawn before, because the same are wanted again.
+  final drawn = <(Area, double scale, double edge), Pixels>{};
 
   Pixels _draw(
     FPDF_PAGE page,

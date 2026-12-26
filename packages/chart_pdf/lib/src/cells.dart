@@ -108,7 +108,8 @@ class Look {
   /// It is a letter of a font, so its shape is always the same.
   bool isLetter = false;
 
-  /// Where to find it, the best first.
+  /// Where to find it. Those that are quick to draw are first after
+  /// [gatherSamples].
   final List<Area> samples;
 
   /// Some of the squares with it.
@@ -196,6 +197,7 @@ class _CellReader {
   final ShapeBook shapes;
   final result = CellMap();
   final _looks = <String, int>{};
+  final _samplesOf = <(int look, int part), int>{};
 
   CellMap read() {
     final all = <_Sight>[];
@@ -776,7 +778,13 @@ class _CellReader {
     final look = result.looks[id];
     look.isLetter = sights.length == 1 && sights.first.isChar;
     if (sights.length == 1) look.forms.add(sights.first.shape);
-    if (look.samples.length < 12) {
+    // Some of each page, to have a choice of which to draw.
+    final here = _samplesOf.update(
+      (id, sights.first.part),
+      (n) => n + 1,
+      ifAbsent: () => 1,
+    );
+    if (here <= 3 && look.samples.length < 60) {
       look.samples.add(area);
       look.squares.add(sights.first.square);
     }

@@ -100,6 +100,9 @@ class ThreadListReader {
       wordsOf(page, (m) => _isInChart(i, m.x, m.y)),
   ];
 
+  /// Where a list shows exactly the same symbol, by the number of its look.
+  final symbolAreas = <int, Area>{};
+
   bool _isInChart(int page, double x, double y) =>
       grids[page].any((grid) => grid.has(x, y));
 
@@ -125,6 +128,10 @@ class ThreadListReader {
                 s.area.right < thread.codes.first.left &&
                 s.area.right > thread.codes.first.left - 120,
           );
+    }
+    for (final s in symbols) {
+      final look = cells.looks[s.look];
+      if (look.forms.contains(s.shape)) symbolAreas[s.look] = s.part;
     }
     _kinds(threads);
     _details(threads, counts);
@@ -617,7 +624,7 @@ class ThreadListReader {
         ))
           c,
     ]);
-    final squares = {for (final look in open) ..._some(look.squares)};
+    final squares = {for (final look in open) ...look.squares.take(3)};
     final drawn = {
       ...drawAreas(file, [
         for (final look in open) look.samples.first,
@@ -637,7 +644,7 @@ class ThreadListReader {
     for (final look in open) {
       final background = look.background;
       final own = [
-        for (final area in [look.samples.first, ..._some(look.squares)])
+        for (final area in [look.samples.first, ...look.squares.take(3)])
           ?pictures[area],
       ];
       for (final c in free) {
@@ -645,13 +652,19 @@ class ThreadListReader {
         if (there == null) continue;
         // A sample of the colour of the thread.
         if (there.isSolid && !_isLike(c.color ?? 0, look.ink)) continue;
-        var best = own.fold(.0, (best, p) => max(best, p.likeness(there)));
-        if (best < .5) continue;
         final color = behind[c]!;
-        if (color != 0xffffff && background != 0xffffff) {
-          best += _isLike(color, background) ? .2 : -.2;
+        final more = color == 0xffffff || background == 0xffffff
+            ? 0
+            : _isLike(color, background)
+            ? .2
+            : -.2;
+        final least = max(.5, .62 - more);
+        var best = .0;
+        for (final p in own) {
+          if (p.likenessAtMost(there) < least) continue;
+          best = max(best, p.likeness(there));
         }
-        if (best > .62) pairs.add((best, look, c));
+        if (best >= .5 && best + more > .62) pairs.add((best + more, look, c));
       }
     }
     pairs.sort((a, b) => b.$1.compareTo(a.$1));
@@ -692,11 +705,6 @@ class ThreadListReader {
     });
     return places;
   }
-
-  /// Not all, because each takes time. Lines can run through some of them.
-  static Iterable<Area> _some(List<Area> areas) => {
-    for (var i = 0; i < 5; i++) areas[i * (areas.length - 1) ~/ 4],
-  };
 
   static bool _isLike(int a, int b) =>
       ((a >> 16) - (b >> 16)).abs() < 12 &&

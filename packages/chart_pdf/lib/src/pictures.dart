@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'cells.dart';
 import 'pdf_file.dart';
@@ -12,7 +13,7 @@ class SymbolPicture {
   static const side = 20;
 
   /// How dark each point is, from 0 to 1. The symbol fills the whole square.
-  final List<double> ink;
+  final Float64List ink;
 
   /// Its width, compared with its height.
   final double aspect;
@@ -147,7 +148,7 @@ class SymbolPicture {
   }
 
   /// A little blurred, so that a small shift doesn't matter.
-  static List<double> _soft(List<double> ink) => [
+  static Float64List _soft(List<double> ink) => Float64List.fromList([
     for (var y = 0; y < side; y++)
       for (var x = 0; x < side; x++)
         () {
@@ -165,7 +166,13 @@ class SymbolPicture {
           }
           return sum / weight;
         }(),
-  ];
+  ]);
+
+  /// More than [likeness] can be. This is quick, and most pictures are clearly
+  /// different.
+  double likenessAtMost(SymbolPicture other) => amount == 0 || other.amount == 0
+      ? 0
+      : min(amount, other.amount) / max(amount, other.amount);
 
   /// How much ink there is.
   late final double amount = ink.fold(0, (a, b) => a + b);
@@ -178,16 +185,22 @@ class SymbolPicture {
     // Comparing takes time, and most are clearly different.
     if (min(amount, other.amount) < max(amount, other.amount) * .6) return 0;
     if (likeness(other) < .35) return 0;
+    final a = ink, b = other.ink;
     var best = .0;
     for (var dy = -1; dy <= 1; dy++) {
       for (var dx = -1; dx <= 1; dx++) {
         var both = .0, either = .0;
         for (var y = 1; y < side - 1; y++) {
-          for (var x = 1; x < side - 1; x++) {
-            final a = ink[y * side + x];
-            final b = other.ink[(y + dy) * side + x + dx];
-            both += min(a, b);
-            either += max(a, b);
+          final end = y * side + side - 1, move = dy * side + dx;
+          for (var i = y * side + 1; i < end; i++) {
+            final p = a[i], q = b[i + move];
+            if (p < q) {
+              both += p;
+              either += q;
+            } else {
+              both += q;
+              either += p;
+            }
           }
         }
         if (either > 0) best = max(best, both / either);
@@ -198,11 +211,13 @@ class SymbolPicture {
 
   /// From 0 for nothing in common to 1 for the same.
   double likeness(SymbolPicture other) {
-    var both = .0, either = .0;
-    for (var i = 0; i < ink.length; i++) {
-      both += min(ink[i], other.ink[i]);
-      either += max(ink[i], other.ink[i]);
+    final a = ink, b = other.ink;
+    var both = .0;
+    for (var i = 0; i < a.length; i++) {
+      final p = a[i], q = b[i];
+      both += p < q ? p : q;
     }
+    final either = amount + other.amount - both;
     if (either == 0) return 0;
     final ratio = aspect > other.aspect
         ? other.aspect / aspect
@@ -252,56 +267,91 @@ Map<Area, Pixels> drawAreas(
   int size, {
   double edge = .06,
 }) {
-  // Drawing takes about as long for a small piece as for a whole page. So
-  // pieces of about the same size on one page are cut out of one picture.
-  final groups = <(int page, int step), List<Area>>{};
-  for (final area in areas.toSet()) {
-    final step = (log(size / max(area.size, .5)) / _step).round();
-    (groups[(area.page, step)] ??= []).add(area);
-  }
   final result = <Area, Pixels>{};
-  for (final MapEntry(key: (page, step), value: group) in groups.entries) {
-    final scale = exp(step * _step);
-    (int, int, int, int) boxOf(Area area) {
-      final more = area.size * edge;
-      return (
-        ((area.left - more) * scale).floor(),
-        ((area.top - more) * scale).floor(),
-        ((area.right + more) * scale).ceil(),
-        ((area.bottom + more) * scale).ceil(),
-      );
+  // Drawing one piece takes about as long as a large part of the page. So those
+  // near each other are cut out of one picture.
+  final byTile = <PictureTile, List<Area>>{};
+  for (final area in areas.toSet()) {
+    final tile = tileOf(area, size, edge: edge);
+    if (file.drawn[(area, tile.scale, edge)] case final known?) {
+      result[area] = known;
+    } else {
+      (byTile[tile] ??= []).add(area);
     }
-
-    group.sort((a, b) => a.top.compareTo(b.top));
-    for (var i = 0; i < group.length;) {
-      var (left, top, right, bottom) = boxOf(group[i]);
-      var j = i + 1;
-      for (; j < group.length; j++) {
-        final (l, t, r, b) = boxOf(group[j]);
-        final all = (min(left, l), min(top, t), max(right, r), max(bottom, b));
-        if ((all.$3 - all.$1) * (all.$4 - all.$2) > _mostPixels) break;
-        (left, top, right, bottom) = all;
-      }
-      final picture = file.draw(
-        page,
-        left / scale,
-        top / scale,
-        right - left,
-        bottom - top,
-        scale,
-      );
-      for (final area in group.getRange(i, j)) {
-        final (l, t, r, b) = boxOf(area);
-        final piece = picture.cut(l - left, t - top, r - l, b - t);
-        result[area] = area.isTurned ? _upright(piece) : piece;
-      }
-      i = j;
+  }
+  final tiles = byTile.keys.toList()..sort((a, b) => a.page - b.page);
+  for (final tile in tiles) {
+    final own = byTile[tile]!, scale = tile.scale;
+    final boxes = [
+      for (final Area(:left, :top, :right, :bottom, size: side) in own)
+        (
+          ((left - side * edge) * scale).floor(),
+          ((top - side * edge) * scale).floor(),
+          ((right + side * edge) * scale).ceil(),
+          ((bottom + side * edge) * scale).ceil(),
+        ),
+    ];
+    final left = boxes.map((b) => b.$1).reduce(min);
+    final top = boxes.map((b) => b.$2).reduce(min);
+    final picture = file.draw(
+      tile.page,
+      left / scale,
+      top / scale,
+      boxes.map((b) => b.$3).reduce(max) - left,
+      boxes.map((b) => b.$4).reduce(max) - top,
+      scale,
+    );
+    for (final (i, area) in own.indexed) {
+      final (l, t, r, b) = boxes[i];
+      final piece = picture.cut(l - left, t - top, r - l, b - t);
+      result[area] = file.drawn[(area, scale, edge)] = area.isTurned
+          ? _upright(piece)
+          : piece;
     }
   }
   return result;
 }
 
-const _step = .4, _mostPixels = 6000000;
+/// The tile that has [area] when it is drawn in [size] pixels.
+PictureTile tileOf(Area area, int size, {double edge = .06}) {
+  final step = (log(size / max(area.size, .5)) / _step).round();
+  final scale = exp(step * _step), more = area.size * edge;
+  return PictureTile(
+    area.page,
+    step,
+    ((area.left - more) * scale).floor() ~/ tileSize,
+    ((area.top - more) * scale).floor() ~/ tileSize,
+  );
+}
+
+/// A part of a page at some size.
+class PictureTile {
+  const PictureTile(this.page, this.step, this.x, this.y);
+
+  final int page, step;
+
+  /// Its place, in tiles.
+  final int x, y;
+
+  /// Pixels for each point.
+  double get scale => exp(step * _step);
+
+  @override
+  bool operator ==(Object other) =>
+      other is PictureTile &&
+      other.page == page &&
+      other.step == step &&
+      other.x == x &&
+      other.y == y;
+
+  @override
+  int get hashCode => Object.hash(page, step, x, y);
+}
+
+/// In pixels.
+const tileSize = 1200;
+
+const _step = .4;
 
 Pixels _upright(Pixels pixels) {
   final Pixels(:width, :height) = pixels;

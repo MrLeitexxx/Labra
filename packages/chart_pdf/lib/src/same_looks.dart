@@ -25,17 +25,18 @@ void uniteLooks(CellMap cells, PdfFile file) {
     for (final look in looks)
       if (hasPieces(look)) ...look.shapes,
   };
+  gatherSamples(looks);
   // The most common are the most complete.
   looks.sort((a, b) => counts[b.id]! - counts[a.id]!);
 
   final squares = {
-    for (final look in looks) look: [look.squares.first, look.squares.last],
+    for (final look in looks) look: look.squares.take(3).toList(),
   };
   final drawn = drawAreas(
     file,
     {for (final two in squares.values) ...two},
-    40,
-    edge: -.13,
+    48,
+    edge: -.09,
   );
   final pictures = {
     for (final MapEntry(key: look, value: two) in squares.entries)
@@ -106,6 +107,52 @@ void uniteLooks(CellMap cells, PdfFile file) {
   cells.whole.updateAll((_, look) => into[look] ?? look);
 }
 
+/// Puts samples first that are near those of other [looks], because each part of
+/// a page that has to be drawn takes time.
+void gatherSamples(List<Look> looks) {
+  const wanted = 3;
+  final byTile = <PictureTile, Map<Look, List<int>>>{};
+  for (final look in looks) {
+    for (final (i, square) in look.squares.indexed) {
+      ((byTile[tileOf(square, 48, edge: -.09)] ??= {})[look] ??= []).add(i);
+    }
+  }
+  final chosen = {for (final look in looks) look: <int>[]};
+  int useOf(Map<Look, List<int>> tile) {
+    var use = 0;
+    tile.forEach((look, own) {
+      // The first one matters most.
+      final open = wanted - chosen[look]!.length;
+      use += min(open, own.length) + (open == wanted ? wanted : 0);
+    });
+    return use;
+  }
+
+  while (byTile.isNotEmpty) {
+    PictureTile? best;
+    var most = 0;
+    byTile.forEach((tile, own) {
+      final use = useOf(own);
+      if (use > most) (best, most) = (tile, use);
+    });
+    if (best == null) break;
+    byTile.remove(best)!.forEach((look, own) {
+      final have = chosen[look]!;
+      have.addAll(own.take(max(0, wanted - have.length)));
+    });
+  }
+  for (final MapEntry(key: look, value: first) in chosen.entries) {
+    final squares = [for (final i in first) look.squares[i]];
+    final samples = [for (final i in first) look.samples[i]];
+    look.squares
+      ..clear()
+      ..addAll(squares);
+    look.samples
+      ..clear()
+      ..addAll(samples);
+  }
+}
+
 /// If nearly each symbol has its own colour behind it, the same piece on
 /// another colour is another symbol. Returns whether that is so.
 bool _splitByColor(CellMap cells) {
@@ -135,7 +182,7 @@ bool _splitByColor(CellMap cells) {
         ..inks.addAll(look.inks);
       for (final cell in own) {
         cells.whole[cell] = next.id;
-        if (next.squares.length < 12) {
+        if (next.squares.length < 40) {
           final square = cells.squares[cell];
           if (square != null) {
             next.samples.add(square);
@@ -150,7 +197,7 @@ bool _splitByColor(CellMap cells) {
     final own = byColor.values.firstWhere((c) => c.length == most);
     look.samples.clear();
     look.squares.clear();
-    for (final cell in own.take(12)) {
+    for (final cell in _spread(own)) {
       final square = cells.squares[cell];
       if (square == null) continue;
       look.samples.add(square);
@@ -159,3 +206,8 @@ bool _splitByColor(CellMap cells) {
   });
   return true;
 }
+
+/// Not more than 40, from everywhere.
+Iterable<T> _spread<T>(List<T> all) => all.length <= 40
+    ? all
+    : [for (var i = 0; i < 40; i++) all[i * all.length ~/ 40]];
