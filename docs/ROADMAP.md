@@ -20,7 +20,7 @@ Written 25 December 2026. What the app does is in [FEATURES.md](FEATURES.md).
 | ◐ 4. More pattern files | M | Pattern Maker, PCStitch, FlossCross |
 | ◐ 5. PDF | XL | Bought patterns open too |
 | ☑ 6. Threads, progress, projects | M | Thread list, statistics, all projects in one place |
-| ☐ 7. Backup | M | Google Drive and project files |
+| ◐ 7. Backup | M | Google Drive and project files |
 | ☐ 8. Completeness | M | Help, Italian, accessibility |
 | ☐ 9. Release | M | Version 1.0 |
 
@@ -218,10 +218,15 @@ Not there yet: petite stitches, sequins and buttons can't be added by hand, only
 
 ### Phase 7: backup
 
-- Save and open a project as one file.
-- Google Drive backup and restore, adapted from Bizzilla.
+- ☑ Save and open a project as one file. If the project is on the device already, with other marks, the app shows how far both copies are, and asks which one to keep, or both
+- ☑ Google Drive backup and restore, adapted from Bizzilla. For each device, it keeps the last copy of a day, for the last 10 days with changes
+- ☐ Labra's own Google Cloud project, see [GOOGLE_SETUP.md](GOOGLE_SETUP.md). Until then, builds have no backup button
 
 **Finished when** a project from your phone opens on your PC with every mark.
+
+Tests do this with a stand-in for Google Drive. It still has to be tried with a real account, on a real phone and PC.
+
+Copies are made when you leave a project, when you go to another app, and every half hour while a project stays open. After a copy larger than 1 MB, the next one of an open project waits half an hour, to save mobile data. A project is large if its PDF is.
 
 ### Phase 8: completeness
 
