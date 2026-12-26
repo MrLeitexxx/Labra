@@ -214,7 +214,7 @@ class _CellReader {
     for (final sight in between) {
       final x = _tidy(sight.cx), y = _tidy(sight.cy);
       if (knots.add((x, y, sight.shape))) {
-        result.between.add((x, y, _lookOf([sight])));
+        result.between.add((x, y, _lookOf([sight], isKnot: true)));
       }
     }
     final cells = <(int part, int column, int row), List<_Sight>>{};
@@ -596,7 +596,7 @@ class _CellReader {
     }
     for (final b in page.boxes) {
       final w = b.width / pitch, h = b.height / pitch;
-      if (max(w, h) > .8 || max(w, h) < .12) continue;
+      if (max(w, h) > .8 || max(w, h) < .12 || min(w, h) < .06) continue;
       final aspect = (w / h * 5).round();
       final shape = shapes.named('box $aspect');
       add(
@@ -615,6 +615,12 @@ class _CellReader {
       if (m.kind != MarkKind.stroke) continue;
       final size = max(m.width, m.height) / pitch;
       if (size > .95 || size < .12) continue;
+      // A piece of the grid.
+      bool isOnGrid(double at) => (at - at.roundToDouble()).abs() < .1;
+      if (m.height < pitch * .06 && isOnGrid(grid.rowAt(m.y)) ||
+          m.width < pitch * .06 && isOnGrid(grid.columnAt(m.x))) {
+        continue;
+      }
       final pieces = strokes[m.path];
       if (pieces != null &&
           pieces.every(
@@ -762,16 +768,18 @@ class _CellReader {
         .join('+');
   }
 
-  int _lookOf(List<_Sight> sights) {
+  int _lookOf(List<_Sight> sights, {bool isKnot = false}) {
     var area = sights.first.area;
     for (final s in sights.skip(1)) {
       area = area.around(s.area);
     }
-    final id = _looks.putIfAbsent(_nameOf(sights), () {
+    // Knots are often only dots in several colours.
+    final name = isKnot && !sights.first.isChar
+        ? '${_nameOf(sights)} in ${sights.first.color}'
+        : _nameOf(sights);
+    final id = _looks.putIfAbsent(name, () {
       result.looks.add(
-        Look(result.looks.length, _nameOf(sights), {
-          for (final s in sights) s.shape,
-        }, []),
+        Look(result.looks.length, name, {for (final s in sights) s.shape}, []),
       );
       return result.looks.length - 1;
     });

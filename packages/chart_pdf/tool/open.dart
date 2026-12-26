@@ -36,6 +36,7 @@ void main(List<String> args) {
         '${opened.problems}',
       );
       if (isLong) {
+        stdout.writeln('      knots at ${draft.knots.take(12).toList()}');
         for (final s in draft.symbols) {
           stdout.writeln(
             '      ${s.use.name} ×${s.count} ${s.color.toRadixString(16)} '

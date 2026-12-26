@@ -154,11 +154,18 @@ class PdfDraft {
 
     final squares = Uint16List(full.length);
     final ornaments = <Ornament>[];
+    final halves = <int, List<PartStitch>>{};
     for (final (cell, symbol) in full.indexed) {
       if (symbol == 0) continue;
       final DraftSymbol(:use) = symbols[symbol - 1];
       if (use == SymbolUse.stitch) {
         squares[cell] = colors[symbol - 1];
+      } else if (use == SymbolUse.half) {
+        // Nearly every pattern has them in this direction. The chart doesn't
+        // say it.
+        (halves[cell] ??= []).add(
+          PartStitch.half(slash: true, color: colors[symbol - 1]),
+        );
       } else {
         ornaments.add(
           Ornament(
@@ -190,6 +197,7 @@ class PdfDraft {
         palette: palette,
         full: squares,
         parts: {
+          ...halves,
           for (final MapEntry(key: cell, value: corners) in corners.entries)
             cell: [
               for (final MapEntry(key: symbol, value: at) in _byLook(
@@ -245,6 +253,9 @@ enum CornerMeaning { threeQuarter, quarter }
 
 enum SymbolUse {
   stitch(null),
+
+  /// A ½ stitch.
+  half(null),
   knot(OrnamentKind.knot),
   bead(OrnamentKind.bead);
 
@@ -276,7 +287,7 @@ class DraftSymbol {
   final int count;
 
   SymbolUse use;
-  bool get isOnLines => use != SymbolUse.stitch;
+  bool get isOnLines => use.ornament != null;
 
   /// Null if it isn't known.
   DraftThread? thread;

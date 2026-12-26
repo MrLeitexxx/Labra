@@ -783,9 +783,26 @@ class ThreadListReader {
         if (most == 0) continue;
         // The nearest, because there can be another list on the left.
         final group = groups.lastWhere((g) => g.length >= most * .8);
+        // A list can show the symbols twice, with and without colour, and not all
+        // were found in both.
+        final others = [
+          for (final other in groups)
+            for (final s in other)
+              if (!group.any((o) => (o.area.y - s.area.y).abs() < 4) &&
+                  !own.any(
+                    (c) =>
+                        c != column &&
+                        c.brand == column.brand &&
+                        c.words.first.left > s.area.right &&
+                        c.words.first.left < x,
+                  ))
+                s,
+        ];
         used.add(column);
-        taken.addAll(group);
-        threads.addAll(_pair(column, group));
+        taken
+          ..addAll(group)
+          ..addAll(others);
+        threads.addAll(_pair(column, [...group, ...others]));
       }
       // Lists of lines have no symbols.
       for (final column in own) {

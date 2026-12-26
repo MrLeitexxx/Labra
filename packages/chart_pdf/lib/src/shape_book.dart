@@ -10,7 +10,12 @@ typedef Point = (double x, double y);
 class ShapeBook {
   final _names = <String, int>{};
   final _outlines = <String, List<(int, List<double>)>>{};
+  final _points = <int, List<Point>>{};
   int _next = 0;
+
+  /// The points of a drawn shape, in a square of 1 by 1. Null for letters and
+  /// pictures.
+  List<Point>? pointsOf(int number) => _points[number];
 
   int named(String name) => _names[name] ??= _next++;
 
@@ -40,6 +45,10 @@ class ShapeBook {
       if (isSame) return number;
     }
     known.add((_next, points));
+    _points[_next] = [
+      for (final contour in contours)
+        for (final (x, y) in contour) ((x - left) / size, (y - top) / size),
+    ];
     return _next++;
   }
 }

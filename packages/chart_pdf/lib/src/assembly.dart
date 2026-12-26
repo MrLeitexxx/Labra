@@ -351,7 +351,9 @@ class _Assembly {
                 : traceSymbol(drawn[areas[look]]!),
             count: uses[look.id]!,
             use: !isKnot
-                ? SymbolUse.stitch
+                ? listed.isNotEmpty && kinds.every((k) => k == ListKind.halves)
+                      ? SymbolUse.half
+                      : SymbolUse.stitch
                 : kinds.contains(ListKind.beads)
                 ? SymbolUse.bead
                 : SymbolUse.knot,
@@ -483,7 +485,7 @@ class _Assembly {
     List<ListedThread> listed,
     Set<DraftThread> taken,
   ) {
-    var found = readLines(group.parts);
+    var found = readLines(group.parts, file.shapes);
     if (found.isEmpty) {
       // They are on another chart: the same one in another colour, or one with
       // only the lines.
@@ -495,7 +497,7 @@ class _Assembly {
             other.twinOf != null && other.twinOf == group.twinOf;
         final isEmpty = other.stitches * 20 < group.stitches;
         if (!isTwin && !(isEmpty && other.size == group.size)) continue;
-        found = readLines(other.parts);
+        found = readLines(other.parts, file.shapes);
         if (found.isNotEmpty) break;
       }
     }

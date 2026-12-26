@@ -3,6 +3,7 @@ import 'dart:math';
 import 'cells.dart';
 import 'grid.dart';
 import 'pdf_page.dart';
+import 'shape_book.dart';
 import 'thread_list.dart';
 
 /// A line on a chart that isn't a part of the grid, in squares of the whole
@@ -20,7 +21,7 @@ class DrawnLine {
 }
 
 /// Finds the backstitches of [parts], which belong to one chart.
-List<DrawnLine> readLines(List<ChartPart> parts) {
+List<DrawnLine> readLines(List<ChartPart> parts, ShapeBook shapes) {
   // The next page can repeat them, and the same line can be drawn twice: a wide
   // one, and a narrow one in another colour on top.
   final found = <(double, double, double, double), Map<int, List<Stroke>>>{};
@@ -28,7 +29,7 @@ List<DrawnLine> readLines(List<ChartPart> parts) {
     final ChartPart(:page, :grid, :place) = part;
     final symbols = _symbolPaths(page, grid);
     final gridStyles = _gridStyles(page, grid);
-    for (final s in page.strokes) {
+    for (final s in [..._bars(page, grid, shapes), ...page.strokes]) {
       if (symbols.contains(s.path)) continue;
       if (s.width > grid.pitch * .6 || s.width < grid.pitch * .03) continue;
       if (!grid.has((s.x1 + s.x2) / 2, (s.y1 + s.y2) / 2, .1)) continue;
@@ -186,6 +187,64 @@ Set<LineStyle> _gridStyles(PdfPage page, Grid grid) {
           .6 * lines.values.fold(0.0, (sum, length) => sum + length))
         style,
   };
+}
+
+/// Stitches that are drawn as long narrow shapes from corner to corner.
+Iterable<Stroke> _bars(PdfPage page, Grid grid, ShapeBook shapes) sync* {
+  for (final m in page.marks) {
+    if (m.kind != MarkKind.fill || !grid.has(m.x, m.y)) continue;
+    if (max(m.width, m.height) < grid.pitch * .6) continue;
+    final points = shapes.pointsOf(m.shape);
+    if (points == null || points.length < 4) continue;
+    final n = points.length;
+    final x = points.fold(0.0, (sum, p) => sum + p.$1) / n;
+    final y = points.fold(0.0, (sum, p) => sum + p.$2) / n;
+    // The direction in which it is longest.
+    var xx = .0, yy = .0, xy = .0;
+    for (final (px, py) in points) {
+      xx += (px - x) * (px - x);
+      yy += (py - y) * (py - y);
+      xy += (px - x) * (py - y);
+    }
+    final angle = atan2(2 * xy, xx - yy) / 2;
+    final dx = cos(angle), dy = sin(angle);
+    var from = double.infinity, to = -double.infinity, wide = .0;
+    for (final (px, py) in points) {
+      final along = (px - x) * dx + (py - y) * dy;
+      from = min(from, along);
+      to = max(to, along);
+      wide = max(wide, ((px - x) * dy - (py - y) * dx).abs() * 2);
+    }
+    final size = max(m.width, m.height);
+    if (to - from < wide * 2 || wide * size > grid.pitch * .5) continue;
+    final s = Stroke(
+      m.left + (x + from * dx) * size,
+      m.top + (y + from * dy) * size,
+      m.left + (x + to * dx) * size,
+      m.top + (y + to * dy) * size,
+      width: wide * size,
+      color: m.color,
+    );
+    // A dash can also be a symbol, but that is never on the lines.
+    final c1 = grid.columnAt(s.x1), r1 = grid.rowAt(s.y1);
+    final c2 = grid.columnAt(s.x2), r2 = grid.rowAt(s.y2);
+    if (!_isOnHalves(c1, r1) || !_isOnHalves(c2, r2)) continue;
+    bool isWhole(double v) => (v - v.roundToDouble()).abs() < .12;
+    if ((c1 - c2).abs() < .1 && !isWhole(c1)) continue;
+    if ((r1 - r2).abs() < .1 && !isWhole(r1)) continue;
+    // With a symbol on it, it is the colour of a ½ stitch.
+    final (cx, cy) = ((s.x1 + s.x2) / 2, (s.y1 + s.y2) / 2);
+    final hasSymbol = page.marks.any(
+      (o) =>
+          o.kind != MarkKind.stroke &&
+          o.shape != m.shape &&
+          (o.x - cx).abs() < grid.pitch * .25 &&
+          (o.y - cy).abs() < grid.pitch * .25 &&
+          max(o.width, o.height) < grid.pitch * .9,
+    );
+    if (hasSymbol) continue;
+    yield s;
+  }
 }
 
 /// The numbers of the paths that are symbols, and not lines from corner to
