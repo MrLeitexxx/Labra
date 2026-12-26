@@ -1,18 +1,28 @@
 import 'dart:math';
 
 import 'package:chart/chart.dart';
+import 'package:chart_files/chart_files.dart' show ProjectDetails;
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../chart/chart_session.dart';
 import '../l10n/app_localizations.dart';
 import '../percent.dart';
+import '../widgets/thread_card.dart' show skeinsText;
 
 /// How far a project is, and what was done on which day.
 class ProgressScreen extends StatefulWidget {
-  const ProgressScreen({super.key, required this.session, this.now});
+  const ProgressScreen({
+    super.key,
+    required this.session,
+    this.details = const ProjectDetails(),
+    this.now,
+  });
 
   final ChartSession session;
+
+  /// How the user stitches it.
+  final ProjectDetails details;
 
   /// For tests. Usually the present time.
   final DateTime? now;
@@ -185,6 +195,21 @@ class _ProgressScreenState extends State<ProgressScreen> {
 
   // Kinds --------------------------------------------------------------------
 
+  /// Steps of backstitch can be long or short, so their number says little.
+  Widget _linesLeft(AppLocalizations texts) {
+    final session = widget.session;
+    final (:squares, :skeins) = linesLeftOf(
+      session.marks,
+      widget.details.styleFor(session.chart),
+    );
+    final format = NumberFormat.decimalPattern(texts.localeName)
+      ..maximumFractionDigits = 1;
+    return Text(
+      texts.linesLeft(format.format(squares), skeinsText(texts, skeins)),
+      style: Theme.of(context).textTheme.bodySmall,
+    );
+  }
+
   Widget _kinds(AppLocalizations texts) {
     final done = <StitchKind, int>{}, all = <StitchKind, int>{};
     for (final kind in StitchKind.values) {
@@ -230,6 +255,8 @@ class _ProgressScreenState extends State<ProgressScreen> {
                         borderRadius: BorderRadius.circular(3),
                       ),
                     ),
+                    if (kind == StitchKind.line && done[kind]! < all[kind]!)
+                      _linesLeft(texts),
                   ],
                 ),
               ),

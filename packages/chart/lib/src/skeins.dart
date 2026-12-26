@@ -42,8 +42,7 @@ class ThreadNeed {
   /// Beads, sequins and buttons. If there are any, this isn't a thread.
   int beads = 0, beadsLeft = 0;
 
-  double get _skein =>
-      6 * (thread?.brand.toLowerCase().startsWith('madeira') ?? false ? 10 : 8);
+  double get _skein => _skeinOf(thread);
 
   /// Skeins to buy, for everything and for what isn't done.
   int get skeins => (metres / _skein).ceil();
@@ -144,13 +143,8 @@ List<ThreadNeed> needsOf(Marks marks, StitchingStyle style) {
       }
     }
     if (all.length > 0) {
-      final onlyLines = all.total == all.lines + all.beads;
       for (final thread in shares) {
-        final strands =
-            style.lineStrands ??
-            color.lineStrands ??
-            (onlyLines ? thread?.strands : null) ??
-            StitchingStyle.usualLineStrands;
+        final strands = _lineStrands(style, color, all, thread);
         final perSquare = _backstitch * side * strands;
         need(i, thread)
           ..metres += all.length * perSquare
@@ -163,3 +157,46 @@ List<ThreadNeed> needsOf(Marks marks, StitchingStyle style) {
   }
   return needs.values.toList();
 }
+
+int _lineStrands(
+  StitchingStyle style,
+  ChartColor color,
+  Tally all,
+  Thread? thread,
+) {
+  final onlyLines = all.total == all.lines + all.beads;
+  return style.lineStrands ??
+      color.lineStrands ??
+      (onlyLines ? thread?.strands : null) ??
+      StitchingStyle.usualLineStrands;
+}
+
+/// How much backstitch isn't done yet, and how many skeins it takes. A part of
+/// a skein counts, whatever its colour.
+({double squares, double skeins}) linesLeftOf(
+  Marks marks,
+  StitchingStyle style,
+) {
+  var squares = 0.0, skeins = 0.0;
+  for (final (i, ColorCount(:all, :done)) in marks.counts.indexed) {
+    if (done.lines == all.lines) continue;
+    final color = marks.chart.palette[i];
+    final left = all.length - done.length;
+    squares += left;
+    for (final thread
+        in color.threads.isEmpty ? const <Thread?>[null] : color.threads) {
+      skeins +=
+          left *
+          _backstitch *
+          0.0254 /
+          style.countPerInch *
+          _lineStrands(style, color, all, thread) /
+          _skeinOf(thread);
+    }
+  }
+  return (squares: squares, skeins: skeins);
+}
+
+/// The metres of single strands in a skein.
+double _skeinOf(Thread? thread) =>
+    6 * (thread?.brand.toLowerCase().startsWith('madeira') ?? false ? 10 : 8);

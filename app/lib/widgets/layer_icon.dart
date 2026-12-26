@@ -113,7 +113,11 @@ class LayerSelector extends StatelessWidget {
               },
               isSelected: layers == selected,
               style: IconButton.styleFrom(
-                minimumSize: Size(min(40, buttonWidth), 40),
+                // Narrow ones are at least high enough for a finger.
+                minimumSize: Size(
+                  min(40, buttonWidth),
+                  buttonWidth < 48 ? 48 : 40,
+                ),
                 padding: EdgeInsets.zero,
                 tapTargetSize: buttonWidth < 48
                     ? MaterialTapTargetSize.shrinkWrap

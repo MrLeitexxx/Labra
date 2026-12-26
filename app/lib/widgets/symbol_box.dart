@@ -44,7 +44,10 @@ class _SymbolPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) => canvas
     ..drawRect(Offset.zero & size, Paint()..color = Color(color))
-    ..scale(size.width / 10)
+    // Smaller than on the chart. Some symbols are nearly a whole square, and
+    // would hide the colour.
+    ..translate(size.width * 0.14, size.height * 0.14)
+    ..scale(size.width * 0.72 / 10)
     ..drawPath(symbol, Paint()..color = Color(inkOn(color)));
 
   @override

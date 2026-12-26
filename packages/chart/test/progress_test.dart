@@ -158,6 +158,27 @@ void main() {
       expect((needs[3].beads, needs[3].metres), (2, 0));
     });
 
+    test('says how long the backstitch is that isn’t done', () {
+      const style = StitchingStyle(countPerInch: 14);
+      final chart = _chart(
+        crosses: 10,
+        lines: const [LineStitch(0, 0, 10, 0, 1), LineStitch(0, 2, 30, 2, 1)],
+      );
+      final marks = Marks(chart);
+      final all = linesLeftOf(marks, style);
+      expect(all.squares, 40);
+      // Without any cross, the list says the same.
+      final alone = needsOf(
+        Marks(_chart(crosses: 0, lines: chart.lines)),
+        style,
+      ).single;
+      expect(all.skeins, closeTo(alone.exactSkeins, 1e-9));
+      marks.put([for (var i = 0; i < 10; i++) chart.firstPiece + i], Mark.done);
+      final rest = linesLeftOf(marks, style);
+      expect(rest.squares, 30);
+      expect(rest.skeins, closeTo(all.skeins * 3 / 4, 1e-9));
+    });
+
     test('nothing is left to buy when everything is done', () {
       final chart = _chart(
         palette: const [

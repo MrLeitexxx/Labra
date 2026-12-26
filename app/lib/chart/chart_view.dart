@@ -315,8 +315,9 @@ class _ChartPainter extends CustomPainter {
   final ValueNotifier<(Offset, double)?> pulse;
   final double pixelRatio;
 
-  /// The fabric is light in dark mode too, so this doesn't follow the theme.
-  static const accent = Color(0xFF4A429E);
+  /// This depends on the fabric in the chart, not on the theme.
+  Color get accent =>
+      session.look.isDark ? const Color(0xFFA79FFF) : const Color(0xFF4A429E);
 
   @override
   void paint(Canvas canvas, Size size) {

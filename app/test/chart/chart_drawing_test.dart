@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:labra/chart/chart_drawing.dart';
 import 'package:labra/chart/chart_look.dart';
+import 'package:labra/chart/stitch_colors.dart';
 
 import '../helpers.dart';
 
@@ -186,6 +187,49 @@ void main() {
     );
     expect(hidden.at(9.25, 0.25), white);
     expect(hidden.at(30.1, 5.1), isNot(blue));
+  });
+
+  test('only symbols are grey from far away, and clear when near', () async {
+    const symbols = ChartLook(squares: SquareStyle.symbols, showCenter: false);
+    final far = await draw(smallChart(), symbols, 4);
+    final grey = far.at(1.5, 1.5);
+    expect(lightness(grey), inInclusiveRange(100, 220));
+    expect(far.at(6.5, 6.5), white);
+    // Around the symbol, the square is white. This is cream, because the
+    // symbol of red nearly fills the square.
+    for (final scale in [12.0, 50.0, 120.0]) {
+      final near = await draw(smallChart(), symbols, scale);
+      final row = [
+        for (var x = 1; x < scale; x++) near.at(38 + x / scale, 38.5),
+      ];
+      expect(row, contains(white), reason: 'at $scale');
+      expect(row, contains(isNot(white)), reason: 'at $scale');
+    }
+  });
+
+  test('dark fabric keeps threads, and shows dark lines', () async {
+    const dark = ChartLook(
+      squares: SquareStyle.colors,
+      showCenter: false,
+      isDark: true,
+    );
+    final chart = smallChart().changed(
+      palette: [
+        ...smallChart().palette.take(3),
+        const ChartColor(color: 0x101010),
+      ],
+    );
+    final shot = await draw(chart, dark, 40);
+    const paper = StitchColors.darkPaper & 0xffffff;
+    expect(shot.at(6.5, 6.5), paper);
+    expect(shot.at(1.5, 1.5), red);
+    expect(lightness(shot.at(5.5, 20)), greaterThan(lightness(paper) + 40));
+    // What is done goes back into the dark.
+    final marks = Marks(chart)..put([1 * 40 + 1], Mark.done);
+    final drawing = ChartDrawing(marks, dark);
+    final done = await shoot(drawing, 40);
+    drawing.dispose();
+    expect(lightness(done.at(1.5, 1.5)), lessThan(lightness(red)));
   });
 
   test('symbols come with a readable size', () async {

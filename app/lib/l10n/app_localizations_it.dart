@@ -1271,4 +1271,208 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get keepBothText => 'La copia diventa un secondo progetto.';
+
+  @override
+  String get cantReadFile =>
+      'Labra non è riuscita a leggere questo file. Se è online o in un’altra app, prima salvalo su questo dispositivo, poi aprilo da lì.';
+
+  @override
+  String get help => 'Aiuto';
+
+  @override
+  String get trySample => 'Apri lo schema di prova';
+
+  @override
+  String get sampleTitle => 'Luzzu, per fare pratica';
+
+  @override
+  String get sampleHint =>
+      'Il modo più facile per imparare è lo schema di prova: un piccolo luzzu, una barca da pesca di Malta. Ha tutti i tipi di punto, e puoi segnare quello che vuoi.';
+
+  @override
+  String get saveOxs => 'Salva come OXS';
+
+  @override
+  String get saveOxsText =>
+      'Molti programmi per il punto croce aprono i file OXS. Questi non hanno fili parcheggiati, errori, giorni o simboli. Per portare questo progetto su un altro dispositivo, salva invece una copia.';
+
+  @override
+  String get oxsWithProgress => 'Con quello che è fatto';
+
+  @override
+  String get oxsOnlyChart => 'Solo lo schema';
+
+  @override
+  String get oxsSaved => 'Il file OXS è salvato.';
+
+  @override
+  String get darkFabric => 'Tela scura, per la sera';
+
+  @override
+  String get pairs => 'Quadretti con due colori';
+
+  @override
+  String get pairsText =>
+      'Il file non dice come ricamarli. Questo li cambia tutti insieme. I tuoi segni restano.';
+
+  @override
+  String get pairsSame => '¾ e ¾';
+
+  @override
+  String get pairsDark => 'Più scuro ¾, più chiaro ¼';
+
+  @override
+  String get pairsLight => 'Più chiaro ¾, più scuro ¼';
+
+  @override
+  String get buttonSide => 'Pulsanti accanto allo schema';
+
+  @override
+  String get sideLeft => 'A sinistra';
+
+  @override
+  String get sideRight => 'A destra';
+
+  @override
+  String linesLeft(String length, String skeins) {
+    return 'Ancora $length quadretti di lunghezza, $skeins di filo';
+  }
+
+  @override
+  String get helpOpen => 'Aprire uno schema';
+
+  @override
+  String get helpOpenText =>
+      'Labra apre i file di Bizzilla, Pattern Maker (.xsd), PCStitch (.pat) e FlossCross, i file OXS di molti altri programmi e gli schemi in PDF.\nScegli “Apri uno schema”. Su telefono e tablet puoi anche condividere un file da un’altra app con Labra. Sul computer puoi trascinarlo nella finestra.\nPrima di iniziare, Labra mostra che cosa ha trovato e che cosa ha tralasciato. Con un PDF, confronta alcuni punti con il tuo schema.\nSe un file non si apre, cerca lo schema in OXS o PDF. Molti programmi possono salvarne uno.';
+
+  @override
+  String get helpMove => 'Orientarsi nello schema';
+
+  @override
+  String get helpMoveText =>
+      'Sposta lo schema con un dito e ingrandiscilo con due. Mentre segni i punti, anche due dita lo spostano.\nCon il mouse, trascinalo, e ingrandisci con la rotella.\nTocca la piccola panoramica per andare in un’altra parte. “Vai a un quadretto” ti porta a una colonna e a una riga.\nTocca un quadretto con lo strumento “Sposta” per vedere la sua riga e la sua colonna, e tutti i suoi punti.\nLabra ricorda dov’eri in ogni progetto.';
+
+  @override
+  String get helpMark => 'Segnare quello che è fatto';
+
+  @override
+  String get helpMarkText =>
+      'Scegli “Segna i punti” e tocca un punto, o trascina il dito su più punti. Se inizi da un punto fatto, il segno viene tolto.\n“Rettangolo o blocco 10 × 10” segna un’area intera. “Punti collegati” sceglie tutti i punti di un colore che si toccano.\nMentre un colore è evidenziato, si segna solo quel colore.\n“Proteggi i punti fatti” evita di togliere i segni per sbaglio.\nPuoi annullare tutto, anche un altro giorno.';
+
+  @override
+  String get helpColor => 'Evidenziare un colore';
+
+  @override
+  String get helpColorText =>
+      'Tocca un colore nell’elenco dei fili, o tieni premuto un punto sullo schema. Tutti i suoi punti si illuminano, e il resto sbiadisce.\n“Prossimo” va al più vicino che non è sullo schermo.\nIn “Vista” puoi scegliere il colore per evidenziare, quanto sbiadisce il resto, e se si illuminano anche i punti fatti.';
+
+  @override
+  String get helpLines => 'Punto scritto e perline da soli';
+
+  @override
+  String get helpLinesText =>
+      'La fila di piccole figure cambia la vista: tutto, solo croci, solo punto scritto, o punto scritto sopra le croci sbiadite. Uno schema con perline ne ha altre due.\nIn ogni vista puoi segnare solo quello a cui serve, così non segni una croce per sbaglio.\nTocca una linea per segnarla tutta, o trascina il dito lungo la linea per segnarne solo una parte.\nSe le linee scure si vedono male sulle croci scure, in “Vista” scegli “Vivaci” per i colori del punto scritto.';
+
+  @override
+  String get helpPairs => 'Due punti in un quadretto';
+
+  @override
+  String get helpPairsText =>
+      'Due punti ¾ nello stesso quadretto sono due punti per Labra. Ognuno ha il suo colore e il suo segno.\nTocca il lato del quadretto dove sta il tuo punto. Se il quadretto è piccolo, Labra lo mostra più grande e chiede quale intendi.\nCon un colore evidenziato, un tocco vale sempre per il punto di quel colore.\nAlcuni file non dicono se due colori sono ¾ e ¾, oppure ¾ e ¼. In quel caso c’è una scelta in “Vista”.';
+
+  @override
+  String get helpPark => 'Fili parcheggiati ed errori';
+
+  @override
+  String get helpParkText =>
+      'Con “Parcheggia un filo”, tocca il quadretto dove aspetta il filo, vicino al suo angolo. Quando segni quel punto come fatto, il filo non è più parcheggiato.\nCon “Errore da disfare”, tocca quello che è sbagliato.\n“Fili parcheggiati ed errori” in alto li elenca tutti. Tocca una voce per andarci.';
+
+  @override
+  String get helpBuy => 'Fili e cosa comprare';
+
+  @override
+  String get helpBuyText =>
+      'L’elenco dei fili mostra quanti punti restano per ogni colore. Il pulsante accanto a un filo dice di più, per esempio quanto ne serve. Lì puoi anche usarne un altro al suo posto.\n“Cosa comprare” è nel menu in alto a destra. Conta le matassine per la tua tela e il tuo numero di capi. È una stima, con un po’ di filo in più.';
+
+  @override
+  String get helpProgress => 'Avanzamento';
+
+  @override
+  String get helpProgressText =>
+      'Tocca il nome del progetto in alto per vedere a che punto sei, che cosa hai fatto ogni giorno e quando potresti finire.\nSe segni punti che hai fatto molto tempo fa, tocca quel giorno nel calendario e scegli “Fatti prima”. Così non contano per il tuo ritmo.';
+
+  @override
+  String get helpCorrect => 'Correggere lo schema';
+
+  @override
+  String get helpCorrectText =>
+      'Se qualcosa non è stato letto bene, scegli “Correggi lo schema” nel menu in alto a destra. Puoi aggiungere o togliere singoli punti, linee, nodini e perline. Tutto quello che hai segnato resta.';
+
+  @override
+  String get helpView => 'L’aspetto dello schema';
+
+  @override
+  String get helpViewText =>
+      'In “Vista” puoi scegliere colori, simboli o entrambi, l’aspetto dei punti fatti, e la tela scura per la sera.\nPuoi anche mettere i pulsanti a sinistra o a destra, per la mano libera.';
+
+  @override
+  String get helpSave => 'Salvare e spostare i progetti';
+
+  @override
+  String get helpSaveText =>
+      'Labra salva ogni segno da sola, solo su questo dispositivo.\n“Salva una copia” nel menu di un progetto crea un solo file con tutto dentro. Tienilo in un posto sicuro, o aprilo con Labra su un altro dispositivo. Se lì c’è già il progetto, scegli con quale continuare.\n“Salva come OXS” serve per altri programmi per il punto croce.\nSe togli Labra da questo dispositivo, i tuoi progetti possono andare persi. Prima salva una copia.';
+
+  @override
+  String get helpAccess => 'Con un lettore di schermo';
+
+  @override
+  String get helpAccessText =>
+      'Lo schema è una sola grande immagine. Usa “Vai a un quadretto” con una colonna e una riga. Un riquadro dice poi quali punti ci sono, e ha un pulsante per segnare ognuno.\nL’elenco dei fili dice quanti punti restano per ogni colore.';
+
+  @override
+  String get helpKeys => 'Scorciatoie da tastiera';
+
+  @override
+  String get keysArrows => 'Frecce';
+
+  @override
+  String get keysShiftArrows => 'Maiusc+frecce';
+
+  @override
+  String get keysSpace => 'Spazio';
+
+  @override
+  String get keyOpen => 'Apri uno schema, dall’elenco dei progetti';
+
+  @override
+  String get keyArrows => 'Sposta lo schema';
+
+  @override
+  String get keyZoom => 'Ingrandisci, riduci, schema intero';
+
+  @override
+  String get keyShiftArrows => 'Scegli un quadretto, e passa da uno all’altro';
+
+  @override
+  String get keySpace =>
+      'Segna il quadretto o i punti scelti, secondo lo strumento';
+
+  @override
+  String get keyMark => 'Passa da spostare a segnare, e viceversa';
+
+  @override
+  String get keyViews => 'Viste: tutto, croci, punto scritto, perline';
+
+  @override
+  String get keyHighlight =>
+      'Evidenzia il colore del quadretto scelto, o smetti';
+
+  @override
+  String get keyNext => 'Prossimo punto evidenziato';
+
+  @override
+  String get keyEscape => 'Lascia quello che è scelto o evidenziato';
+
+  @override
+  String get keyCorrect => 'Strumenti, mentre correggi lo schema';
 }

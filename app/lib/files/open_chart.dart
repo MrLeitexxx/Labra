@@ -3,12 +3,14 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
 
+import 'package:chart/chart.dart' show Marks;
 import 'package:chart_files/chart_files.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app_data.dart';
+import '../busy.dart';
 import '../chart/chart_look.dart';
 import '../chart/chart_session.dart';
 import '../chart/tool.dart';
@@ -19,6 +21,7 @@ import '../saving/project_store.dart';
 import '../saving/settings.dart';
 import '../screens/chart_screen.dart';
 import '../screens/check_screen.dart';
+import 'sample_chart.dart';
 
 /// Asks for a file, and opens the chart in it as a project.
 Future<void> pickChart(BuildContext context, AppData data) async {
@@ -64,9 +67,10 @@ Future<void> showChart(
       final program = _programOf(FileKind.of(bytes!)) ?? '';
       problem = texts.unknownVersion('$program ${e.version}'.trim());
     } catch (_) {
-      final kind = bytes == null ? null : FileKind.of(bytes!);
-      final program = kind == null ? null : _programOf(kind);
-      problem = program == null
+      final program = bytes == null ? null : _programOf(FileKind.of(bytes!));
+      problem = bytes == null
+          ? texts.cantReadFile
+          : program == null
           ? texts.damagedFile
           : texts.damagedFrom(program);
     }
@@ -397,6 +401,36 @@ ChartSession _sessionOf(SavedProject project, Settings settings) {
   );
 }
 
+/// Opens the pattern to practise on, or goes on with it.
+Future<void> openSample(BuildContext context, AppData data) async {
+  final texts = AppLocalizations.of(context);
+  String? id;
+  await _wait(context, texts.opening, () async {
+    final all = await data.store.list();
+    id = all.where((info) => info.source == _sample).firstOrNull?.id;
+    if (id != null) return;
+    final next = LabraProject(
+      id: LabraProject.newId(),
+      title: texts.sampleTitle,
+      marks: Marks(sampleChart(texts.sampleTitle)),
+    );
+    try {
+      await data.store.create(next, source: _sample);
+      id = next.id;
+    } on FileSystemException {
+      // There is no room for it.
+    }
+  });
+  if (!context.mounted) return;
+  if (id == null) {
+    return tell(context, texts.cantOpen, [texts.cantSaveProject]);
+  }
+  await openProject(context, data, id!);
+}
+
+/// No file has this as its source.
+const _sample = 'sample';
+
 /// Shows [text] while [work] goes on.
 Future<void> _wait(
   BuildContext context,
@@ -421,9 +455,11 @@ Future<void> _wait(
     ),
   );
   navigator.push(dialog).ignore();
+  busy.value++;
   try {
     await work();
   } finally {
+    busy.value--;
     if (dialog.isActive) navigator.removeRoute(dialog);
   }
 }

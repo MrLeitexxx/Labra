@@ -1984,6 +1984,372 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The copy becomes a second project.'**
   String get keepBothText;
+
+  /// No description provided for @cantReadFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Labra couldn’t read this file. If it’s online or in another app, save it on this device first, and open it from there.'**
+  String get cantReadFile;
+
+  /// No description provided for @help.
+  ///
+  /// In en, this message translates to:
+  /// **'Help'**
+  String get help;
+
+  /// No description provided for @trySample.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the sample pattern'**
+  String get trySample;
+
+  /// No description provided for @sampleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Luzzu, to practise on'**
+  String get sampleTitle;
+
+  /// No description provided for @sampleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The easiest way to learn is the sample pattern: a small luzzu, a fishing boat from Malta. It has every kind of stitch, and you can mark what you like.'**
+  String get sampleHint;
+
+  /// No description provided for @saveOxs.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as OXS'**
+  String get saveOxs;
+
+  /// No description provided for @saveOxsText.
+  ///
+  /// In en, this message translates to:
+  /// **'Many cross stitch programs can open OXS files. These have no parked threads, mistakes, days or symbols. To move this project to another device, save a copy instead.'**
+  String get saveOxsText;
+
+  /// No description provided for @oxsWithProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'With what is done'**
+  String get oxsWithProgress;
+
+  /// No description provided for @oxsOnlyChart.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the chart'**
+  String get oxsOnlyChart;
+
+  /// No description provided for @oxsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'The OXS file is saved.'**
+  String get oxsSaved;
+
+  /// No description provided for @darkFabric.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark fabric, for the evening'**
+  String get darkFabric;
+
+  /// No description provided for @pairs.
+  ///
+  /// In en, this message translates to:
+  /// **'Squares with two colours'**
+  String get pairs;
+
+  /// No description provided for @pairsText.
+  ///
+  /// In en, this message translates to:
+  /// **'The file doesn’t say how to stitch these. This changes all of them at once. Your marks stay.'**
+  String get pairsText;
+
+  /// No description provided for @pairsSame.
+  ///
+  /// In en, this message translates to:
+  /// **'¾ and ¾'**
+  String get pairsSame;
+
+  /// No description provided for @pairsDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Darker ¾, lighter ¼'**
+  String get pairsDark;
+
+  /// No description provided for @pairsLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Lighter ¾, darker ¼'**
+  String get pairsLight;
+
+  /// No description provided for @buttonSide.
+  ///
+  /// In en, this message translates to:
+  /// **'Buttons beside the chart'**
+  String get buttonSide;
+
+  /// No description provided for @sideLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Left'**
+  String get sideLeft;
+
+  /// No description provided for @sideRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Right'**
+  String get sideRight;
+
+  /// No description provided for @linesLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{length} squares long to go, {skeins} of thread'**
+  String linesLeft(String length, String skeins);
+
+  /// No description provided for @helpOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening a chart'**
+  String get helpOpen;
+
+  /// No description provided for @helpOpenText.
+  ///
+  /// In en, this message translates to:
+  /// **'Labra opens files from Bizzilla, Pattern Maker (.xsd), PCStitch (.pat) and FlossCross, OXS files from many other programs, and PDF charts.\nChoose “Open a chart”. On a phone or tablet you can also share a file from another app to Labra. On a computer you can drop it on the window.\nBefore you start, Labra shows what it found and what it left out. With a PDF, compare a few places with your pattern.\nIf a file can’t be opened, look for the pattern as OXS or PDF. Many programs can save one of these.'**
+  String get helpOpenText;
+
+  /// No description provided for @helpMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding your way'**
+  String get helpMove;
+
+  /// No description provided for @helpMoveText.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the chart with one finger, and zoom with two. While you mark stitches, two fingers move it too.\nWith a mouse, drag it, and zoom with the wheel.\nTap the small overview to go to another part. “Go to a square” takes you to a column and row.\nTap a square with the tool “Move” to see its row and column, and every stitch in it.\nLabra remembers where you were in each project.'**
+  String get helpMoveText;
+
+  /// No description provided for @helpMark.
+  ///
+  /// In en, this message translates to:
+  /// **'Marking what is done'**
+  String get helpMark;
+
+  /// No description provided for @helpMarkText.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose “Mark stitches” and tap a stitch, or drag over several. A drag that starts on a done stitch takes the marks away.\n“Rectangle or 10 × 10 block” marks a whole area. “Connected stitches” chooses all stitches of one colour that touch each other.\nWhile a colour is highlighted, only that colour is marked.\n“Protect done stitches” keeps a drag from taking marks away.\nYou can undo everything, also on another day.'**
+  String get helpMarkText;
+
+  /// No description provided for @helpColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlighting a colour'**
+  String get helpColor;
+
+  /// No description provided for @helpColorText.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a colour in the thread list, or hold a stitch on the chart. All its stitches light up, and the rest fades.\n“Next” goes to the nearest one that isn’t on screen.\nUnder “View” you can choose the highlight colour, how much the rest fades, and whether done stitches light up too.'**
+  String get helpColorText;
+
+  /// No description provided for @helpLines.
+  ///
+  /// In en, this message translates to:
+  /// **'Backstitch and beads on their own'**
+  String get helpLines;
+
+  /// No description provided for @helpLinesText.
+  ///
+  /// In en, this message translates to:
+  /// **'The row of small pictures changes the view: everything, crosses only, backstitch only, or backstitch over faded crosses. A chart with beads has two more.\nIn each view you can only mark what it is for, so you can’t mark a cross by accident.\nTap a line to mark all of it, or drag along it to mark only a part.\nIf dark lines are hard to see on dark crosses, choose “Bright” as the backstitch colours under “View”.'**
+  String get helpLinesText;
+
+  /// No description provided for @helpPairs.
+  ///
+  /// In en, this message translates to:
+  /// **'Two stitches in one square'**
+  String get helpPairs;
+
+  /// No description provided for @helpPairsText.
+  ///
+  /// In en, this message translates to:
+  /// **'Two ¾ stitches in the same square are two stitches for Labra. Each has its own colour and its own mark.\nTap the side of the square where your stitch is. If the square is small, Labra shows it larger and asks which one you mean.\nWith a highlighted colour, a tap always means the stitch of that colour.\nSome files don’t say if two colours are ¾ and ¾, or ¾ and ¼. Then “View” has a setting for it.'**
+  String get helpPairsText;
+
+  /// No description provided for @helpPark.
+  ///
+  /// In en, this message translates to:
+  /// **'Parked threads and mistakes'**
+  String get helpPark;
+
+  /// No description provided for @helpParkText.
+  ///
+  /// In en, this message translates to:
+  /// **'With “Park a thread”, tap the square where the thread waits, near its corner. When you mark that stitch as done, it is no longer parked.\nWith “Mistake to unpick”, tap what is wrong.\n“Parked threads and mistakes” at the top lists them all. Tap one to go there.'**
+  String get helpParkText;
+
+  /// No description provided for @helpBuy.
+  ///
+  /// In en, this message translates to:
+  /// **'Threads and what to buy'**
+  String get helpBuy;
+
+  /// No description provided for @helpBuyText.
+  ///
+  /// In en, this message translates to:
+  /// **'The thread list shows how many stitches of each colour are left. The button beside a thread tells more, such as how much you need. There you can also use another thread instead.\n“What to buy” is in the menu at the top right. It counts the skeins for your fabric and your number of strands. It’s an estimate, with some thread extra.'**
+  String get helpBuyText;
+
+  /// No description provided for @helpProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress'**
+  String get helpProgress;
+
+  /// No description provided for @helpProgressText.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the name of the project at the top to see how far you are, what you did on each day, and when you may finish.\nIf you mark stitches that you made long ago, tap that day in the calendar and choose “Stitched earlier”. Then they don’t count for your pace.'**
+  String get helpProgressText;
+
+  /// No description provided for @helpCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Correcting the chart'**
+  String get helpCorrect;
+
+  /// No description provided for @helpCorrectText.
+  ///
+  /// In en, this message translates to:
+  /// **'If something wasn’t read right, choose “Correct the chart” in the menu at the top right. You can add or remove single stitches, lines, knots and beads. Everything that you marked stays.'**
+  String get helpCorrectText;
+
+  /// No description provided for @helpView.
+  ///
+  /// In en, this message translates to:
+  /// **'How the chart looks'**
+  String get helpView;
+
+  /// No description provided for @helpViewText.
+  ///
+  /// In en, this message translates to:
+  /// **'Under “View” you can choose colours, symbols or both, how done stitches look, and dark fabric for the evening.\nYou can also put the buttons on the left or on the right, for the hand that is free.'**
+  String get helpViewText;
+
+  /// No description provided for @helpSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving and moving projects'**
+  String get helpSave;
+
+  /// No description provided for @helpSaveText.
+  ///
+  /// In en, this message translates to:
+  /// **'Labra saves every mark by itself, only on this device.\n“Save a copy” in the menu of a project makes one file with everything in it. Keep it in a safe place, or open it in Labra on another device. If that device has the project already, you choose which one to go on with.\n“Save as OXS” is for other cross stitch programs.\nIf you remove Labra from this device, your projects can go with it. Save a copy first.'**
+  String get helpSaveText;
+
+  /// No description provided for @helpAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'With a screen reader'**
+  String get helpAccess;
+
+  /// No description provided for @helpAccessText.
+  ///
+  /// In en, this message translates to:
+  /// **'The chart itself is one large picture. Use “Go to a square” with a column and row. A card then says which stitches are there, and has a button to mark each one.\nThe thread list says how many stitches of each colour are left.'**
+  String get helpAccessText;
+
+  /// No description provided for @helpKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Keyboard shortcuts'**
+  String get helpKeys;
+
+  /// No description provided for @keysArrows.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrows'**
+  String get keysArrows;
+
+  /// No description provided for @keysShiftArrows.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift+arrows'**
+  String get keysShiftArrows;
+
+  /// No description provided for @keysSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Space'**
+  String get keysSpace;
+
+  /// No description provided for @keyOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a chart, from the list of projects'**
+  String get keyOpen;
+
+  /// No description provided for @keyArrows.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the chart'**
+  String get keyArrows;
+
+  /// No description provided for @keyZoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in, zoom out, whole chart'**
+  String get keyZoom;
+
+  /// No description provided for @keyShiftArrows.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a square, and go from one to the next'**
+  String get keyShiftArrows;
+
+  /// No description provided for @keySpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark the chosen square or stitches, as the tool does'**
+  String get keySpace;
+
+  /// No description provided for @keyMark.
+  ///
+  /// In en, this message translates to:
+  /// **'Change between moving and marking'**
+  String get keyMark;
+
+  /// No description provided for @keyViews.
+  ///
+  /// In en, this message translates to:
+  /// **'Views: everything, crosses, backstitch, beads'**
+  String get keyViews;
+
+  /// No description provided for @keyHighlight.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlight the colour of the chosen square, or stop'**
+  String get keyHighlight;
+
+  /// No description provided for @keyNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next highlighted stitch'**
+  String get keyNext;
+
+  /// No description provided for @keyEscape.
+  ///
+  /// In en, this message translates to:
+  /// **'Let go of what is chosen or highlighted'**
+  String get keyEscape;
+
+  /// No description provided for @keyCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Tools, while you correct the chart'**
+  String get keyCorrect;
 }
 
 class _AppLocalizationsDelegate

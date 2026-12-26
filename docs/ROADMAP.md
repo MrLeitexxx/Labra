@@ -21,7 +21,7 @@ Written 25 December 2026. What the app does is in [FEATURES.md](FEATURES.md).
 | ◐ 5. PDF | XL | Bought patterns open too |
 | ☑ 6. Threads, progress, projects | M | Thread list, statistics, all projects in one place |
 | ◐ 7. Project files | S | A project moves to another device as one file |
-| ☐ 8. Completeness | M | Help, Italian, accessibility |
+| ◐ 8. Completeness | M | Help, a sample pattern, accessibility |
 | ☐ 9. Release | M | Version 1.0 |
 
 Size is relative effort. Phase 5 is the largest and least certain.
@@ -226,9 +226,26 @@ Tests do this. It still has to be tried with a real phone and PC.
 
 ### Phase 8: completeness
 
-- Help, sample pattern, English and Italian.
-- Large text, screen reader, small phones, keyboard shortcuts.
-- Every 1.0 line in the feature list checked.
+- ☑ Built-in help in 13 short topics, and one more with the keyboard shortcuts on Windows. All texts are in English and Italian
+- ☑ A sample pattern to practise on: a luzzu, a fishing boat from Malta, with every kind of stitch that Labra can mark
+- ☑ Opening a chart by sharing it to Labra on Android, by dropping it on the window, or by starting the app with it. If a chart is open already, it's saved and closed first
+- ☑ Saving a chart as OXS, with or without what is done
+- ☑ Dark fabric for the evening, and buttons on the left or on the right
+- ☑ Keyboard shortcuts for every tool. You can choose and mark squares without a mouse
+- ☑ With a screen reader, you go to a square by its column and row, and mark each stitch in it with a button
+- ☑ For squares with two colours that a file leaves open: ¾ and ¾, or ¾ and ¼, for the whole chart
+- ☑ How much backstitch is left, and how much thread it takes
+- ☑ Every 1.0 line in the feature list compared with the app
+- ☐ Someone who uses a screen reader has tried it
+- ☐ A native speaker has read the Italian texts
+
+**Finished when** every 1.0 line in the feature list is in the app.
+
+Double-clicking a file works as soon as Windows knows that Labra opens it. The installer of phase 9 tells it.
+
+Tests check on every screen, in light and dark, that each button has a name and is large enough for a finger, and that texts stand out from what is behind them. On a phone, the rows with six views and eight tools have buttons that are 40 instead of 48 pixels wide, because no more fits.
+
+What OXS can't keep: parked threads, mistakes, days, symbols, and sizes of beads that aren't whole millimetres. All other stitches of the test files come back the same.
 
 ### Phase 9: release
 

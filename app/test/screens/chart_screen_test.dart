@@ -9,6 +9,7 @@ import 'package:labra/chart/overview_map.dart';
 import 'package:labra/chart/tool.dart';
 import 'package:labra/chart/view_position.dart';
 import 'package:labra/screens/chart_screen.dart';
+import 'package:labra/screens/help_screen.dart';
 import 'package:labra/widgets/highlight_bar.dart';
 import 'package:labra/widgets/thread_list.dart';
 import 'package:material_ui/material_ui.dart';
@@ -180,7 +181,9 @@ void main() {
       100,
       scrollable: find.byType(Scrollable).last,
     );
-    await tester.tap(find.text('Hidden'));
+    await tester.ensureVisible(find.text('Hidden').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hidden').first);
     await tester.pump();
     expect(session.look.rest, RestStyle.hidden);
     await tester.scrollUntilVisible(
@@ -216,6 +219,149 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.digit0, character: '0');
     await tester.pumpAndSettle();
     expect(position(tester).showsAll, isTrue);
+    await settle(tester);
+  });
+
+  testWidgets('marks with the keyboard alone', (tester) async {
+    final session = await show(tester, desktop);
+    Future<void> press(LogicalKeyboardKey key, [String? character]) async {
+      await tester.sendKeyEvent(key, character: character);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> step(LogicalKeyboardKey arrow, [int times = 1]) async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      for (var i = 0; i < times; i++) {
+        await press(arrow);
+      }
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    }
+
+    await step(LogicalKeyboardKey.arrowUp);
+    expect(session.selected, (20, 20));
+    // It stops at the edge.
+    await step(LogicalKeyboardKey.arrowUp, 22);
+    await step(LogicalKeyboardKey.arrowLeft, 17);
+    expect(session.selected, (3, 0));
+    expect(position(tester).visible.contains(const Offset(3.5, .5)), isTrue);
+    await press(LogicalKeyboardKey.space);
+    expect(session.marks.isDone(3), isTrue);
+    await press(LogicalKeyboardKey.space);
+    expect(session.marks.isDone(3), isFalse);
+
+    // Two stitches in one square: it asks for one.
+    await step(LogicalKeyboardKey.arrowRight, 6);
+    await press(LogicalKeyboardKey.space);
+    expect(find.text('Which stitch?'), findsOneWidget);
+    await tester.tap(find.textContaining('DMC 820').last);
+    await tester.pumpAndSettle();
+    final parts = session.chart.stitchesIn(9);
+    expect(parts.map(session.marks.isDone), [false, true]);
+
+    await press(LogicalKeyboardKey.keyH, 'h');
+    expect(session.look.highlighted, {1});
+    await press(LogicalKeyboardKey.escape);
+    expect(session.selected, isNull);
+    await press(LogicalKeyboardKey.escape);
+    expect(session.look.isHighlighting, isFalse);
+    await settle(tester);
+  });
+
+  testWidgets('every tool and panel has a key', (tester) async {
+    final session = await show(tester, const Size(700, 800));
+    Future<void> press(String letter) async {
+      final key = LogicalKeyboardKey(letter.codeUnitAt(0));
+      await tester.sendKeyEvent(key, character: letter);
+      await tester.pumpAndSettle();
+    }
+
+    for (final (letter, tool) in const [
+      ('m', Tool.mark),
+      ('m', Tool.move),
+      ('r', Tool.area),
+      ('c', Tool.connected),
+      ('p', Tool.park),
+      ('x', Tool.mistake),
+      ('m', Tool.move),
+    ]) {
+      await press(letter);
+      expect(session.tool, tool);
+    }
+    await press('l');
+    expect(session.isLocked, isTrue);
+    for (final (letter, title) in const [
+      ('t', 'Threads'),
+      ('b', 'Parked threads and mistakes'),
+      ('v', 'View'),
+      ('g', 'Go to a square'),
+    ]) {
+      await press(letter);
+      expect(find.text(title), findsOneWidget);
+      Navigator.of(tester.element(find.text(title))).pop();
+      await tester.pumpAndSettle();
+    }
+    await tester.sendKeyEvent(LogicalKeyboardKey.f1);
+    await tester.pumpAndSettle();
+    expect(find.byType(HelpScreen), findsOneWidget);
+    await tester.pageBack();
+    await settle(tester);
+  });
+
+  testWidgets('the card of a square marks each stitch in it', (tester) async {
+    final session = await show(tester, phone);
+    session.selected = (9, 0);
+    await tester.pumpAndSettle();
+    final parts = session.chart.stitchesIn(9);
+    await tester.tap(find.byTooltip('Mark as done').last);
+    await tester.pumpAndSettle();
+    expect(parts.map(session.marks.isDone), [false, true]);
+    expect(find.text('¾ stitch · Done'), findsOneWidget);
+    session.isLocked = true;
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Not done'));
+    await tester.pumpAndSettle();
+    expect(find.text('Done stitches are protected.'), findsOneWidget);
+    expect(parts.map(session.marks.isDone), [false, true]);
+    await settle(tester);
+  });
+
+  for (final size in const [phone, desktop]) {
+    testWidgets('the buttons can be on both sides on $size', (tester) async {
+      final session = await show(tester, size);
+      double at(String name) => tester.getCenter(find.byTooltip(name)).dx;
+      final chart = tester.getCenter(find.byType(ChartView)).dx;
+      expect(at('Zoom in'), greaterThan(chart));
+      if (size == desktop) expect(at('Undo'), greaterThan(chart));
+      final before = position(tester);
+      session.look = session.look.copyWith(buttonsOnLeft: true);
+      await tester.pumpAndSettle();
+      expect(at('Zoom in'), lessThan(chart));
+      if (size == desktop) expect(at('Undo'), lessThan(chart));
+      expect(identical(position(tester), before), isTrue);
+      await settle(tester);
+    });
+  }
+
+  testWidgets('squares that the file left open can change', (tester) async {
+    final small = smallChart();
+    final chart = small.changed(unclear: {9});
+    final session = await show(tester, phone, chart: chart);
+    session.markAll([chart.firstPart + 1], Mark.done);
+    await tester.tap(find.byTooltip('View'));
+    await tester.pumpAndSettle();
+    final option = find.text('Darker ¾, lighter ¼');
+    await tester.scrollUntilVisible(
+      option,
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(option);
+    await tester.pumpAndSettle();
+    expect(session.chart.parts.map((stitch) => stitch.kind), [
+      PartKind.quarter,
+      PartKind.threeQuarter,
+    ]);
+    expect(session.marks.isDone(chart.firstPart + 1), isTrue);
     await settle(tester);
   });
 

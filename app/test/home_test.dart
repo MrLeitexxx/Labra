@@ -1,10 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:chart/chart.dart';
 import 'package:chart_files/chart_files.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:labra/app.dart';
 import 'package:labra/app_data.dart';
@@ -12,6 +13,7 @@ import 'package:labra/chart/chart_look.dart';
 import 'package:labra/chart/tool.dart';
 import 'package:labra/chart/view_position.dart';
 import 'package:labra/chart/chart_view.dart';
+import 'package:labra/files/incoming_files.dart';
 import 'package:labra/screens/chart_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -371,6 +373,199 @@ void main() {
     expect(screen(tester).session.canUndo, isTrue);
     await goBack(tester, find.textContaining('10% done'), 2);
     await closeApp(tester, data);
+  });
+
+  testWidgets('saves the chart as OXS, with or without what is done', (
+    tester,
+  ) async {
+    final data = await start(tester);
+    await openBoat(tester);
+    screen(tester).session.markAll([0, 1], Mark.done);
+    await goBack(tester, find.text('Boat'));
+    for (final (choice, done) in const [
+      ('With what is done', 2),
+      ('Only the chart', 0),
+    ]) {
+      windows.saved = null;
+      await choose(tester, 'Save as OXS');
+      await tester.tap(find.text(choice));
+      await waitUntil(tester, () => windows.saved != null);
+      final (name, bytes) = windows.saved!;
+      expect(name, 'Boat.oxs');
+      final opened = openCharts(bytes).single;
+      expect(opened.chart.title, 'Boat');
+      expect(
+        [opened.marks.isDone(0), opened.marks.isDone(1)],
+        [done > 0, done > 0],
+      );
+      expect(opened.marks.isDone(2), isFalse);
+      await tester.pumpAndSettle();
+    }
+    await closeApp(tester, data);
+  });
+
+  testWidgets('has a pattern to practise on, only once', (tester) async {
+    final data = await start(tester);
+    await tester.tap(find.text('Open the sample pattern'));
+    await waitForChart(tester);
+    // No need to check it.
+    screen(tester).session.markAll([25 * 46], Mark.done);
+    await goBack(tester, find.text('Luzzu, to practise on'));
+    await tester.tap(find.byTooltip('Help'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open the sample pattern'));
+    await waitForChart(tester);
+    expect(screen(tester).session.progress.$1, 1);
+    await goBack(tester, find.text('Luzzu, to practise on'));
+    await closeApp(tester, data);
+  });
+
+  group('a file from outside', () {
+    /// As Windows and Android tell it.
+    Future<void> send(WidgetTester tester, String method, [Object? value]) =>
+        tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+          'labra/files',
+          const StandardMethodCodec().encodeMethodCall(
+            MethodCall(method, value),
+          ),
+          (_) {},
+        );
+
+    testWidgets('opens at the start, and in place of another one', (
+      tester,
+    ) async {
+      final folder = Directory.systemTemp.createTempSync('labra_files');
+      addTearDown(() => folder.deleteSync(recursive: true));
+      final path = '${folder.path}${Platform.pathSeparator}boat.oxs';
+      File(path).writeAsBytesSync(await _boat.readAsBytes());
+      final small = '${folder.path}${Platform.pathSeparator}small.labra';
+      File(small).writeAsBytesSync(
+        LabraProject(
+          id: LabraProject.newId(),
+          title: 'Small',
+          marks: Marks(smallChart()),
+        ).encode(),
+      );
+
+      useScreen(tester, const Size(360, 740));
+      final data = await newData(tester);
+      final files = IncomingFiles([path]);
+      addTearDown(files.dispose);
+      await tester.pumpWidget(LabraApp(data: data, files: files));
+      await waitForChart(tester);
+      expect(screen(tester).session.title, 'Boat');
+      screen(tester).session.markAll([0], Mark.done);
+
+      // With a panel open, and while the user corrects the chart.
+      await tester.tap(find.byTooltip('More for this project'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Correct the chart'));
+      await tester.pumpAndSettle();
+      await send(tester, 'open', small);
+      await waitUntil(
+        tester,
+        () =>
+            find.byType(ChartScreen).evaluate().isNotEmpty &&
+            screen(tester).session.title == 'Small',
+      );
+      await tester.pumpAndSettle();
+      await goBack(tester, find.text('Small'));
+      expect(find.text('Boat'), findsOneWidget);
+      expect(find.textContaining(' 5% done'), findsOneWidget);
+      expect(files.value, isNull);
+      await closeApp(tester, data);
+    });
+
+    testWidgets('opens even if a screen is only about to come', (tester) async {
+      useScreen(tester, const Size(360, 740));
+      final data = await newData(tester);
+      final files = IncomingFiles();
+      addTearDown(files.dispose);
+      await tester.pumpWidget(LabraApp(data: data, files: files));
+      await waitFor(tester, find.byIcon(Icons.folder_open));
+      Navigator.push(
+        tester.element(find.byIcon(Icons.folder_open)),
+        MaterialPageRoute<void>(builder: (_) => const Text('New')),
+      ).ignore();
+      files.value = IncomingFile('boat.oxs', _boat.readAsBytes);
+      await waitForChart(tester);
+      expect(screen(tester).session.title, 'Boat');
+      expect(find.text('New', skipOffstage: false), findsNothing);
+      await goBack(tester, find.text('Boat'));
+      await closeApp(tester, data);
+    });
+
+    testWidgets('opens after one that is still being read', (tester) async {
+      useScreen(tester, const Size(360, 740));
+      final data = await newData(tester);
+      final files = IncomingFiles();
+      addTearDown(files.dispose);
+      await tester.pumpWidget(LabraApp(data: data, files: files));
+      await waitFor(tester, find.byIcon(Icons.folder_open));
+      final small = LabraProject(
+        id: LabraProject.newId(),
+        title: 'Small',
+        marks: Marks(smallChart()),
+      ).encode();
+      final slow = Completer<Uint8List>();
+      files.value = IncomingFile('boat.oxs', () => slow.future);
+      await tester.pump();
+      files.value = IncomingFile('small.labra', () async => small);
+      await tester.pump();
+      slow.complete(await _boat.readAsBytes());
+      await waitUntil(
+        tester,
+        () =>
+            find.byType(ChartScreen).evaluate().isNotEmpty &&
+            screen(tester).session.title == 'Small',
+      );
+      expect(files.value, isNull);
+      await goBack(tester, find.text('Small'));
+      await closeApp(tester, data);
+    });
+
+    testWidgets('that can’t be read says what to do', (tester) async {
+      useScreen(tester, const Size(360, 740));
+      final data = await newData(tester);
+      final files = IncomingFiles();
+      addTearDown(files.dispose);
+      await tester.pumpWidget(LabraApp(data: data, files: files));
+      await waitFor(tester, find.byIcon(Icons.folder_open));
+      await send(tester, 'open', 'C:/nothing/here.oxs');
+      await waitFor(tester, find.textContaining('save it on this device'));
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(find.text('Open a chart'), findsOneWidget);
+      await closeApp(tester, data);
+    });
+
+    testWidgets('from Android has its name and content', (tester) async {
+      final bytes = await _boat.readAsBytes();
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('labra/files'),
+        (call) async => {'name': 'shared.oxs', 'bytes': bytes},
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          const MethodChannel('labra/files'),
+          null,
+        ),
+      );
+      final files = IncomingFiles();
+      addTearDown(files.dispose);
+      await send(tester, 'ready');
+      await tester.pump();
+      expect(files.value!.name, 'shared.oxs');
+      expect(await files.take()!.read(), bytes);
+      expect(files.take(), isNull);
+    });
+
+    test('is only one of the arguments, and only a file', () {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      expect(IncomingFiles().value, isNull);
+      expect(IncomingFiles(['a', 'b']).value, isNull);
+      expect(IncomingFiles([r'C:\a b\ċaqċaqa.oxs']).value!.name, 'ċaqċaqa.oxs');
+    });
   });
 
   testWidgets('changes the name, and deletes after asking', (tester) async {

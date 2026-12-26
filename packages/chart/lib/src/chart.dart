@@ -42,13 +42,18 @@ class Chart {
     Map<int, List<PartStitch>> parts = const {},
     this.lines = const [],
     this.ornaments = const [],
+    Set<int> unclear = const {},
   }) : partCells = Uint32List.fromList([
          for (final cell in parts.keys.toList()..sort())
            for (final _ in parts[cell]!) cell,
        ]),
        parts = [
          for (final cell in parts.keys.toList()..sort()) ...parts[cell]!,
-       ] {
+       ],
+       unclear = {
+         for (final cell in unclear)
+           if (_isPair(parts[cell])) cell,
+       } {
     checkSize(width, height);
     if (full.length != width * height) {
       throw FormatException('${full.length} squares in $width x $height');
@@ -104,6 +109,21 @@ class Chart {
   final List<LineStitch> lines;
   final List<Ornament> ornaments;
 
+  /// Squares with two stitches that fill it together, where the file didn't
+  /// say if one of them is only a quarter stitch. See [PairStyle].
+  final Set<int> unclear;
+
+  static bool _isPair(List<PartStitch>? stitches) => switch (stitches) {
+    [final a, final b] =>
+      a.ownCorner != null &&
+          a.ownCorner == b.ownCorner?.opposite &&
+          (a.kind == PartKind.threeQuarter ||
+              b.kind == PartKind.threeQuarter) &&
+          a.kind != PartKind.petite &&
+          b.kind != PartKind.petite,
+    _ => false,
+  };
+
   late final bool hasKnots = ornaments.any((o) => o.kind == OrnamentKind.knot);
   late final bool hasBeads = ornaments.any((o) => o.kind != OrnamentKind.knot);
 
@@ -114,6 +134,7 @@ class Chart {
     Map<int, List<PartStitch>>? parts,
     List<LineStitch>? lines,
     List<Ornament>? ornaments,
+    Set<int>? unclear,
   }) => Chart(
     title: title,
     author: author,
@@ -123,12 +144,14 @@ class Chart {
     fabric: fabric,
     palette: palette ?? this.palette,
     full: full ?? this.full,
-    parts: parts ?? _partsByCell,
+    parts: parts ?? partsByCell,
     lines: lines ?? this.lines,
     ornaments: ornaments ?? this.ornaments,
+    unclear: unclear ?? this.unclear,
   );
 
-  Map<int, List<PartStitch>> get _partsByCell {
+  /// All part stitches, by square.
+  Map<int, List<PartStitch>> get partsByCell {
     final result = <int, List<PartStitch>>{};
     for (final (i, stitch) in parts.indexed) {
       (result[partCells[i]] ??= []).add(stitch);

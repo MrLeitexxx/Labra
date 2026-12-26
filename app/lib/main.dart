@@ -5,8 +5,9 @@ import 'package:path_provider/path_provider.dart';
 
 import 'app.dart';
 import 'app_data.dart';
+import 'files/incoming_files.dart';
 
-Future<void> main() async {
+Future<void> main(List<String> arguments) async {
   WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks(const [
@@ -15,5 +16,10 @@ Future<void> main() async {
     ], await rootBundle.loadString('assets/DEJAVU_LICENSE.txt'));
   });
   final folder = await getApplicationSupportDirectory();
-  runApp(LabraApp(data: await AppData.load(folder.path)));
+  runApp(
+    LabraApp(
+      data: await AppData.load(folder.path),
+      files: IncomingFiles(arguments),
+    ),
+  );
 }

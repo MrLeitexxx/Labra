@@ -175,6 +175,13 @@ class Correction {
       },
       lines: [...kept, ...lines],
       ornaments: [...ornamentsKept, ...ornaments],
+      // The user knows what is in those that change.
+      unclear: old.unclear.difference({
+        for (final (cell, _) in parts) cell,
+        for (final number in removed)
+          if (number >= old.firstPart && number < old.firstPiece)
+            old.partCells[number - old.firstPart],
+      }),
     );
     return history.movedTo(chart, (number) {
       if (number < old.firstPart) return number;

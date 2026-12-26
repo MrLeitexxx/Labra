@@ -4,7 +4,7 @@ Stitch from a cross stitch chart and mark what is done, on Windows and Android. 
 
 *Labra* is Maltese for needle.
 
-**Early version.** The app opens charts from Bizzilla, Pattern Maker, PCStitch and FlossCross, OXS files and PDF charts. It highlights colours, shows backstitch on its own, and marks what is done. See the [roadmap](docs/ROADMAP.md) and the [feature list](docs/FEATURES.md).
+**Early version.** The app opens charts from Bizzilla, Pattern Maker, PCStitch and FlossCross, OXS files and PDF charts. It highlights colours, shows backstitch on its own, and marks what is done. New here? Open the sample pattern on the first screen, or read the help in the app. See the [roadmap](docs/ROADMAP.md) and the [feature list](docs/FEATURES.md).
 
 ## Building
 
@@ -36,7 +36,7 @@ To see screens with your own files without starting the app, or to measure the s
 |---|---|
 | `app` | The app |
 | `packages/chart` | A chart, its stitches and what is done. No screen code |
-| `packages/chart_files` | Reads chart files, and reads and writes Labra's own projects |
+| `packages/chart_files` | Reads chart files, writes OXS, and reads and writes Labra's own projects |
 | `packages/chart_pdf` | Reads charts from PDFs, with Google's PDFium |
 | `data/threads` | Thread lists of DMC, Anchor and Madeira |
 | `branding` | Icon. `python branding/render.py` makes all sizes |
