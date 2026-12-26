@@ -126,6 +126,39 @@ class Marks {
     if (next >= Mark.parkedTopLeft.index) _parked.add(number);
   }
 
+  /// Forgets when stitches were done, if that was from [from] up to before
+  /// [to], in seconds since 1970. For those that were stitched earlier, and
+  /// only marked then. Returns how many there were.
+  int forgetTimes(int from, int to) {
+    var count = 0;
+    for (var i = 0; i < _marks.length; i++) {
+      final time = _changed[i];
+      if (_marks[i] != _done || time == 0 || time < from || time >= to) {
+        continue;
+      }
+      _changed[i] = 0;
+      count++;
+    }
+    return count;
+  }
+
+  /// The marks of the stitches that [chart] still has. [to] gives their new
+  /// numbers, or null.
+  Marks movedTo(Chart chart, int? Function(int number) to) {
+    final result = Marks(chart);
+    for (var i = 0; i < _marks.length; i++) {
+      final mark = _marks[i], time = _changed[i];
+      if (mark == 0 && time == 0) continue;
+      final next = to(i);
+      if (next == null || !result.accepts(next, Mark.values[mark])) continue;
+      if (mark == 0 && chart.colorOf(next) == 0) continue;
+      result._marks[next] = mark;
+      result._changed[next] = time;
+      result._remember(next, 0, mark);
+    }
+    return result;
+  }
+
   /// A copy of all marks and times, to save them while the user goes on.
   (Uint8List marks, Uint32List times) copy() =>
       (Uint8List.fromList(_marks), Uint32List.fromList(_changed));
