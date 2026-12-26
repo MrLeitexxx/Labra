@@ -436,8 +436,10 @@ void main() {
       mark(project, 3);
       await project.close();
       await store.finish();
-      final after = (await store.copyOf('a'))!;
-      expect((after.done, after.title), (2, 'Boat'));
+      final after = LabraProject.decode(await store.export('a'));
+      expect(after.marks.isDone(0), isTrue);
+      expect(after.marks.isDone(3), isTrue);
+      expect(after.title, 'Boat');
       // The other one isn't lost.
       final replaced = LabraProject.decode(
         file('a', 'replaced.labra').readAsBytesSync(),
@@ -464,33 +466,31 @@ void main() {
     expect(file('a', 'project.labra').readAsBytesSync(), newer);
   });
 
-  test('tells when there is something new to back up', () async {
-    final changed = <String>[];
-    store.onChanged = changed.add;
+  test('a copy has every mark on another device', () async {
     await create('a');
-    expect(changed, ['a']);
-    var project = await store.open('a');
-    store.tellChanges();
-    mark(project, 0);
-    expect(changed, hasLength(1));
-    store
-      ..tellChanges()
-      ..tellChanges();
-    expect(changed, hasLength(2));
-    expect((await store.copyOf('a'))!.done, 1);
+    final project = await store.open('a');
+    final MarkHistory(marks: Marks(:chart)) = project.history;
+    for (final (number, kind) in [
+      (0, Mark.done),
+      (1, Mark.mistake),
+      (2, Mark.parkedTopLeft),
+      (chart.stitchesIn(9).first, Mark.done),
+      (chart.stitchesIn(9).last, Mark.parkedBottomRight),
+      (chart.firstPiece + 3, Mark.done),
+    ]) {
+      mark(project, number, kind);
+    }
     await project.close();
-    await store.finish();
-    expect(changed, hasLength(2));
-    project = await store.open('a');
-    mark(project, 1);
-    await project.close();
-    await store.finish();
-    await store.rename('a', 'Ship');
-    await store.finish();
-    expect(changed, hasLength(4));
-    await store.delete('a');
-    expect(await store.copyOf('a'), isNull);
-    expect(changed, hasLength(4));
+    final copy = await store.export('a');
+
+    final other = ProjectStore('${folder.path}/other');
+    await other.create(LabraProject.decode(copy));
+    final arrived = await other.open('a');
+    expect(arrived.history.marks.toRuns(), project.history.marks.toRuns());
+    expect(arrived.history.canUndo, isTrue);
+    expect(arrived.info.done, 3);
+    await arrived.close();
+    await other.finish();
   });
 
   test('two windows can’t change the same project', () async {

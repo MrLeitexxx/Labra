@@ -97,9 +97,6 @@ class ProjectState {
   final DateTime? marked;
 }
 
-/// A complete project file, with what a list of backups shows about it.
-typedef ProjectCopy = ({Uint8List bytes, String title, int done, int total});
-
 /// Another window of the app has this project open.
 class ProjectInUseException implements Exception {
   const ProjectInUseException();
@@ -125,20 +122,6 @@ class ProjectStore {
 
   /// Those that are still being saved after the user left them.
   final _closing = <String, Future<void>>{};
-
-  /// Those that the user has open.
-  final _open = <SavedProject>{};
-
-  /// Called when a project has something new to back up. While a project is
-  /// open that only happens with [tellChanges], since every stitch is new.
-  void Function(String id)? onChanged;
-
-  /// Calls [onChanged] for the open projects with something new.
-  void tellChanges() {
-    for (final project in _open) {
-      project._tellChanges();
-    }
-  }
 
   /// Ends when everything is saved.
   Future<void> finish() =>
@@ -209,7 +192,6 @@ class ProjectStore {
       )._toJson(),
     );
     await temporary.rename(target);
-    onChanged?.call(project.id);
   }
 
   /// How the project [id] and the project file [other] differ. Null if they
@@ -245,34 +227,7 @@ class ProjectStore {
     } finally {
       _unlock(lock);
     }
-    onChanged?.call(id);
   }
-
-  /// The complete project as it is now, also while it's open, or null if it's
-  /// gone. This changes nothing, so that it's never in the way.
-  ///
-  /// Throws a [FormatException] if the project is damaged.
-  Future<ProjectCopy?> copyOf(String id) async {
-    final copy = _copyInBackground(_pathOf(id));
-    // Only [delete] has to know when it ends, not how.
-    final reading = _reading[id] = copy.then((_) {}, onError: (_) {});
-    try {
-      return await copy;
-    } finally {
-      if (_reading[id] == reading) _reading.remove(id)?.ignore();
-    }
-  }
-
-  final _reading = <String, Future<void>>{};
-
-  /// The projects with marks that never got into their project file, because
-  /// the app was stopped.
-  Future<List<String>> interrupted() async => [
-    for (final info in await list())
-      if (_journalsOf(_pathOf(info.id))
-          .any((journal) => journal.$2.lengthSync() > 0))
-        info.id,
-  ];
 
   static ProjectInfo _infoFor(
     String id,
@@ -337,7 +292,6 @@ class ProjectStore {
       // Many changes would take longer to read each time.
       if (content.changes > 300) unawaited(project.save());
       project._saveInfoSoon();
-      _open.add(project);
       return project;
     } catch (_) {
       _unlock(lock);
@@ -415,7 +369,6 @@ class ProjectStore {
     await _closing[id];
     // Windows doesn't let go of a folder while someone reads in it.
     await _pictures[id];
-    await _reading[id];
     // Not while another window has it.
     _unlock(_lock(_pathOf(id)));
     // Under another name first, so that a project never stays half deleted.
@@ -551,18 +504,6 @@ _Content _read(String path) {
   return (project, changes == 0 ? bytes : null, last + 1);
 }
 
-Future<ProjectCopy?> _copyInBackground(String path) => Isolate.run(() {
-  if (!File('$path/$_projectFile').existsSync()) return null;
-  final (project, bytes, revision) = _readOnly(path);
-  final ProjectState(:done, :total) = ProjectState._of(project);
-  return (
-    bytes: bytes ?? project.copyWith(revision: revision).encode(),
-    title: project.title,
-    done: done,
-    total: total,
-  );
-});
-
 Future<({ProjectState here, ProjectState there})?> _compareInBackground(
   String path,
   Uint8List other,
@@ -694,8 +635,7 @@ class SavedProject {
       restoredFrom = content.restoredFrom,
       _revision = content.revision,
       _length = content.journalLength,
-      _hasChanges = content.changes > 0,
-      _isNew = content.changes > 0;
+      _hasChanges = content.changes > 0;
 
   final ProjectStore _store;
   final String id, _path;
@@ -710,7 +650,7 @@ class SavedProject {
   set details(ProjectDetails details) {
     if (details == _details) return;
     _details = details;
-    _hasChanges = _isNew = true;
+    _hasChanges = true;
     _saveInfoSoon();
     save();
   }
@@ -743,9 +683,6 @@ class SavedProject {
   /// Whether the project file lacks any.
   bool _hasChanges;
 
-  /// Whether there is anything that [ProjectStore.onChanged] doesn't know of.
-  bool _isNew;
-
   /// Whether the project file still has the chart from before a correction. The
   /// marks belong to the new one, so until that is saved, none of them can go
   /// to a journal.
@@ -769,7 +706,7 @@ class SavedProject {
   /// saved even if the app is stopped. Returns whether that worked. If not, it
   /// tries again with the next change.
   bool record(Uint8List line) {
-    _hasChanges = _isNew = true;
+    _hasChanges = true;
     _saveInfoSoon();
     // Someone who stitches has begun, and isn't pausing any more.
     if (details.status case ProjectStatus.planned || ProjectStatus.paused) {
@@ -785,7 +722,7 @@ class SavedProject {
   Future<bool> changeChart(MarkHistory history) async {
     _history = history;
     _hasOldChart = true;
-    _hasChanges = _isNew = true;
+    _hasChanges = true;
     _waiting.clear();
     _closeJournal();
     _saveInfoSoon();
@@ -931,7 +868,6 @@ class SavedProject {
     await _saving;
     await _renameInBackground(_path, title);
     _title = title;
-    _isNew = true;
   }
 
   void _saveInfoSoon() =>
@@ -968,12 +904,6 @@ class SavedProject {
         }
       });
 
-  void _tellChanges() {
-    if (!_isNew) return;
-    _isNew = false;
-    _store.onChanged?.call(id);
-  }
-
   /// Writes everything that otherwise waits a moment, because the user goes to
   /// another app and may not come back.
   Future<void> saveNow() async {
@@ -997,8 +927,6 @@ class SavedProject {
       if (_hasChanges) await _flushFile('$_path/$_journal$_revision');
       _closeJournal();
       ProjectStore._unlock(_lock);
-      _store._open.remove(this);
-      _tellChanges();
       if (_store._closing[id] == closing) _store._closing.remove(id);
     }();
     _infoTimer?.cancel();

@@ -187,7 +187,7 @@ If you open one of these, the app says this instead of only "can't open". If a m
 | Notes and photos of your work by date | MyCozyApp | 1.1 |
 | Picture or short film of the progress, to share | Knytstudio | Later |
 
-## 8. Projects and backup
+## 8. Projects
 
 | Feature | Also in | Release |
 |---|---|---|
@@ -195,7 +195,7 @@ If you open one of these, the app says this instead of only "can't open". If a m
 | Status: planned, in progress, paused, finished | StitchHub | 1.0 |
 | Saves by itself after every change | – | 1.0 |
 | Save a project as one file, to keep or move to another device | Pattern Keeper, Evenweave | 1.0 |
-| Optional Google Drive backup and restore | – | 1.0 |
+| If a copy meets the same project with other marks: see how far both are, and choose one or keep both | – | 1.0 |
 | Continue on another device: marks from both are combined, not overwritten | MyCozyApp, Knytstudio | 1.1 |
 
 ## 9. Comfort
@@ -216,6 +216,7 @@ If you open one of these, the app says this instead of only "can't open". If a m
 
 - Designing patterns or turning photos into patterns. That is Bizzilla's job.
 - Selling or sharing charts. They are usually copyrighted, so they stay on your devices and in your own backup.
+- Online backup. To keep a project elsewhere or move it to another device, save it as a file.
 - Competitions and social features.
 - Breaking the protection of other apps' files.
 

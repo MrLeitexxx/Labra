@@ -20,7 +20,7 @@ Written 25 December 2026. What the app does is in [FEATURES.md](FEATURES.md).
 | ◐ 4. More pattern files | M | Pattern Maker, PCStitch, FlossCross |
 | ◐ 5. PDF | XL | Bought patterns open too |
 | ☑ 6. Threads, progress, projects | M | Thread list, statistics, all projects in one place |
-| ◐ 7. Backup | M | Google Drive and project files |
+| ◐ 7. Project files | S | A project moves to another device as one file |
 | ☐ 8. Completeness | M | Help, Italian, accessibility |
 | ☐ 9. Release | M | Version 1.0 |
 
@@ -33,12 +33,11 @@ Size is relative effort. Phase 5 is the largest and least certain.
 | Folder | `C:\Projects\Labra`. Nothing in it refers to Bizzilla's folder |
 | Git repository, website and releases | Separate from Bizzilla's |
 | App ID, icon and release key | Both apps can be installed side by side |
-| Google sign-in | Its own Google Cloud project and Drive folder |
 | Project file | Holds the chart, the original file, your marks and the history |
 
 **The only link is the published `.bizzilla` file format.** The tracker reads it like any other app's file, and never changes it.
 
-Some of Bizzilla's code solves the same problems: reading `.bizzilla`, safe saving, Drive backup and the release script. We copy what is useful once, and then each project goes its own way. A fix in one doesn't reach the other by itself.
+Some of Bizzilla's code solves the same problems: reading `.bizzilla`, safe saving and the release script. We copy what is useful once, and then each project goes its own way. A fix in one doesn't reach the other by itself.
 
 ## 3. Technology
 
@@ -216,17 +215,14 @@ How the estimate works: a cross takes 10 times the side of a square for each str
 
 Not there yet: petite stitches, sequins and buttons can't be added by hand, only removed.
 
-### Phase 7: backup
+### Phase 7: project files
 
-- ☑ Save and open a project as one file. If the project is on the device already, with other marks, the app shows how far both copies are, and asks which one to keep, or both
-- ☑ Google Drive backup and restore, adapted from Bizzilla. For each device, it keeps the last copy of a day, for the last 10 days with changes
-- ☐ Labra's own Google Cloud project, see [GOOGLE_SETUP.md](GOOGLE_SETUP.md). Until then, builds have no backup button
+- ☑ Save and open a project as one file, with every mark and what can be undone
+- ☑ If the project is on the device already, with other marks, the app shows how far both copies are, and asks which one to keep, or both
 
 **Finished when** a project from your phone opens on your PC with every mark.
 
-Tests do this with a stand-in for Google Drive. It still has to be tried with a real account, on a real phone and PC.
-
-Copies are made when you leave a project, when you go to another app, and every half hour while a project stays open. After a copy larger than 1 MB, the next one of an open project waits half an hour, to save mobile data. A project is large if its PDF is.
+Tests do this. It still has to be tried with a real phone and PC.
 
 ### Phase 8: completeness
 
@@ -269,3 +265,4 @@ Copies are made when you leave a project, when you go to another app, and every 
 | App ID | `com.leitex.labra` |
 | Licence | **GPL 3 or later**, the same as Bizzilla. We can reuse Bizzilla's code and learn from the open source readers |
 | iPhone | Not in 1.0 |
+| Online backup | Not planned. A backup to Google Drive was built on 26 December 2026 and removed on the same day, before any release. The app doesn't use the internet |

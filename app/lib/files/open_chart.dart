@@ -9,8 +9,6 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app_data.dart';
-import '../backup/google_auth.dart' show BackupException;
-import '../backup/problem_text.dart';
 import '../chart/chart_look.dart';
 import '../chart/chart_session.dart';
 import '../chart/tool.dart';
@@ -58,8 +56,6 @@ Future<void> showChart(
       isPdf = FileKind.of(bytes!) == FileKind.pdf;
       if (isPdf) return;
       file = await _openInBackground(bytes!);
-    } on BackupException catch (e) {
-      problem = textOf(texts, e);
     } on UnsupportedFileException catch (e) {
       problem = _adviceFor(texts, e.kind);
     } on NewerFileException {
