@@ -7,10 +7,14 @@ void main(List<String> files) {
   for (final path in files) {
     final watch = Stopwatch()..start();
     final file = PdfFile(File(path).readAsBytesSync());
-    print('== ${path.split(RegExp(r'[/\\]')).last}: ${file.pageCount} pages');
+    stdout.writeln(
+      '== ${path.split(RegExp(r'[/\\]')).last}: ${file.pageCount} pages',
+    );
     for (var i = 0; i < file.pageCount && i < 12; i++) {
       final page = file.read(i);
-      print(' page ${i + 1} (${page.width.round()}×${page.height.round()})');
+      stdout.writeln(
+        ' page ${i + 1} (${page.width.round()}×${page.height.round()})',
+      );
       for (final kind in MarkKind.values) {
         final marks = page.marks.where((m) => m.kind == kind);
         if (marks.isEmpty) continue;
@@ -20,7 +24,7 @@ void main(List<String> files) {
           sizes[key] = (sizes[key] ?? 0) + 1;
         }
         final top = sizes.entries.toList()..sort((a, b) => b.value - a.value);
-        print(
+        stdout.writeln(
           '   ${marks.length} ${kind.name}, '
           '${marks.map((m) => m.shape).toSet().length} shapes: '
           '${top.take(5).map((e) => '${e.key} ×${e.value}').join(' | ')}',
@@ -40,13 +44,13 @@ void main(List<String> files) {
       for (final (name, map) in [('boxes', boxes), ('strokes', lines)]) {
         if (map.isEmpty) continue;
         final top = map.entries.toList()..sort((a, b) => b.value - a.value);
-        print(
+        stdout.writeln(
           '   ${map.values.reduce((a, b) => a + b)} $name: '
           '${top.take(6).map((e) => '${e.key} ×${e.value}').join(' | ')}',
         );
       }
     }
-    print(' ${watch.elapsedMilliseconds} ms');
+    stdout.writeln(' ${watch.elapsedMilliseconds} ms');
     file.close();
   }
 }

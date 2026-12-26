@@ -12,14 +12,13 @@ Chart? truthOf(String path) {
   final base = path.substring(0, path.length - 4);
   final name = base.split(RegExp(r'[/\\]')).last;
   final folder = path.substring(0, path.length - 4 - name.length);
-  final t = 'C:/Projects/Labra/test_files';
   for (final file in [
     '$base.pat',
     '$base.oxs',
     '$folder../patterns/${name.replaceAll('_pattern_keeper', '')}.oxs',
     '$folder${name.replaceAll('_pattern_keeper', '')}.oxs',
-    if (name.startsWith('piggies')) '$t/other programs/Piggies.oxs',
-    if (name.startsWith('Вишивка')) '$base.xsd',
+    if (name.startsWith('piggies')) '${folder}Piggies.oxs',
+    '$base.xsd',
   ]) {
     if (File(file).existsSync()) {
       return openCharts(File(file).readAsBytesSync()).first.chart;

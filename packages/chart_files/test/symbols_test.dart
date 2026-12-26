@@ -4,6 +4,8 @@ import 'package:chart/chart.dart';
 import 'package:chart_files/chart_files.dart';
 import 'package:test/test.dart';
 
+import '../../../tool/test_files.dart';
+
 void main() {
   // Bizzilla writes its symbols in its own files, but OXS has no room for
   // them. Labra should then choose the same ones, so that the chart looks like
@@ -35,7 +37,7 @@ void main() {
 /// These files aren't in the repository, because of their copyright.
 File? _find(String name) {
   for (final folder in ['test_files', '../../test_files']) {
-    final file = File('$folder/$name');
+    final file = testFile(folder, name);
     if (file.existsSync()) return file;
   }
   return null;

@@ -9,11 +9,13 @@ String generate(String folder) {
   );
   for (final name in const ['dmc', 'anchor', 'madeira']) {
     final csv = File('$folder/$name.csv').readAsStringSync();
-    out.write("\nconst ${name}Csv = r'''\n${csv.replaceAll('\r\n', '\n')}''';\n");
+    out.write(
+      "\nconst ${name}Csv = r'''\n${csv.replaceAll('\r\n', '\n')}''';\n",
+    );
   }
   return '$out';
 }
 
-void main() => File(
-  'lib/src/thread_data.dart',
-).writeAsStringSync(generate('../../data/threads'));
+void main() =>
+    File('lib/src/thread_data.dart')
+        .writeAsStringSync(generate('../../data/threads'));

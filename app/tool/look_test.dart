@@ -27,6 +27,7 @@ import 'package:labra/screens/chart_screen.dart';
 import 'package:labra/screens/check_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../tool/test_files.dart';
 import '../test/helpers.dart';
 
 final out = Platform.environment['LOOK_OUT']!;
@@ -179,7 +180,7 @@ void main() {
       addTearDown(tester.platformDispatcher.clearAllTestValues);
       final opened = file == 'kinds'
           ? kinds()
-          : openCharts(File('$files/$file').readAsBytesSync()).first;
+          : openCharts(testFile(files, file).readAsBytesSync()).first;
       final session = ChartSession(
         MarkHistory(opened.marks),
         title: opened.chart.title.isEmpty ? name : opened.chart.title,
@@ -515,7 +516,7 @@ void main() {
       tester.platformDispatcher.textScaleFactorTestValue = text;
       addTearDown(tester.view.reset);
       addTearDown(tester.platformDispatcher.clearAllTestValues);
-      final opened = openCharts(File('$files/$file').readAsBytesSync()).first;
+      final opened = openCharts(testFile(files, file).readAsBytesSync()).first;
       final title = opened.chart.title;
       await tester.pumpWidget(
         RepaintBoundary(
@@ -575,7 +576,7 @@ void main() {
 
       await show('1');
       for (final (i, (title, part)) in [
-        ('Chart A', 0.0),
+        ('Cottage', 0.0),
         ('Three Little Piggies', 0.347),
         ('A very long name for a really large pattern of a cottage', 1.0),
       ].indexed) {

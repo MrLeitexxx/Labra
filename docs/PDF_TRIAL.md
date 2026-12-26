@@ -2,7 +2,9 @@
 
 Done on 25 December 2026, with 13 PDFs from 9 sources. The question was how much of a chart Labra can read from a PDF.
 
-**This was the trial, before the app could open PDFs.** What it reads now is in the [roadmap](ROADMAP.md), under phase 5. One number below was wrong: Chart G has 2,329 full stitches, not 2,423.
+**This was the trial, before the app could open PDFs.** What it reads now is in the [roadmap](ROADMAP.md), under phase 5. One number below was wrong: chart G has 2,329 full stitches, not 2,423.
+
+Many of the patterns belong to others, so this page calls them chart A to chart I.
 
 ## In brief
 
@@ -10,7 +12,7 @@ Done on 25 December 2026, with 13 PDFs from 9 sources. The question was how much
 - **Backstitch: good.** Lines come out with their exact position and colour, also slanted ones.
 - **Thread lists: half solved.** They work if the list uses the same symbols as the chart. If not, the app has to compare pictures, or ask you.
 - **Two PDFs failed:** one has two charts on a page, and one is a single picture.
-- **Speed is no problem.** Chart A's 80 chart pages take 2.5 seconds on this PC.
+- **Speed is no problem.** The 80 chart pages of chart A take 2.5 seconds on this PC.
 
 **So PDF import is worth building.** It will need a check screen, because no PDF says everything.
 
@@ -43,18 +45,18 @@ Four practice files from the StitchHaven project showed more layouts. Two were r
 | Which page goes where? | The numbers along the edge |
 | Overlapping pages | Squares with the same number are the same square. In all PDFs together, only a handful differed between two pages |
 | Charts printed sideways | The numbers are turned too (Cstitch) |
-| Numbers that count from the middle | Both sides then agree on where the middle is (Chart D and the magazine) |
+| Numbers that count from the middle | Both sides then agree on where the middle is (chart D and the magazines) |
 | Backstitch or grid? | Grid lines are long and in the same places. Everything else is a stitch |
 
 ## What phase 5 still has to solve
 
 1. **Thread lists with other symbols.** Cstitch and the magazine print the symbols in the list in another font or size. The app must compare what they look like.
 2. **Blends**, which take two rows in the list.
-3. **Several charts on one page,** and the same chart twice (Chart C, in colour and in black and white).
+3. **Several charts on one page,** and the same chart twice (chart C, in colour and in black and white).
 4. **Part stitches.** We see that there are several symbols in a square, but not yet which stitches they are. Some PDFs don't say it at all.
 5. **Which thread a line has.** The list shows a sample of each line. The trial didn't read those.
 6. **Symbols and squares on separate pages.**
-7. **PDFs that are one picture.** Clean ones like Chart I could be read by the colour of each square. Scans and photos of paper are much harder, and aren't planned.
+7. **PDFs that are one picture.** Clean ones like chart I could be read by the colour of each square. Scans and photos of paper are much harder, and aren't planned.
 8. **Missing symbols,** as in the black and white Piggies. The app can't know about these, so you must be able to add stitches or correct them.
 
 ## What this means for the app

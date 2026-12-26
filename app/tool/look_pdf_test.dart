@@ -16,6 +16,7 @@ import 'package:labra/screens/chart_screen.dart';
 import 'package:labra/screens/check_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../tool/test_files.dart';
 import '../test/helpers.dart';
 import 'look_test.dart' show files, loadFonts, only, out;
 
@@ -81,7 +82,7 @@ void main() {
                     context,
                     data,
                     file.split('/').last,
-                    File('$files/$file').readAsBytes,
+                    testFile(files, file).readAsBytes,
                   ),
                   child: const Text('Start'),
                 ),

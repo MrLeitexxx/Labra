@@ -28,7 +28,7 @@ void main() {
       ..add(ArchiveFile.bytes('history.json', history));
 
     final project = LabraProject.decode(ZipEncoder().encodeBytes(archive));
-    expect(project.title, 'Chart A');
+    expect(project.title, 'Cottage');
     expect(project.chart.full, [1, 0, 0, 0]);
     expect(project.chart.partCells, [1]);
     expect(

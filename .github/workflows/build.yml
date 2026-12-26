@@ -30,6 +30,9 @@ jobs:
       - run: dart format --output=none --set-exit-if-changed .
       - run: flutter analyze
       - run: dart test packages/chart packages/chart_files
+      # From its own folder, which has the settings for PDFium.
+      - run: dart test
+        working-directory: packages/chart_pdf
       # From the app's folder, or the tests can't find the app's assets.
       - run: flutter test
         working-directory: app

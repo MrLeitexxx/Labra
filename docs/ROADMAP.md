@@ -95,7 +95,7 @@ Each mark also stores when it last changed. That gives the calendar, and later l
 - ☑ The tracker's own project file, with safe saving. The format is written down in [LABRA_FORMAT.md](LABRA_FORMAT.md)
 - ☑ A trial with 13 PDFs: which symbols, lines and thread lists can we read? The answer is in [PDF_TRIAL.md](PDF_TRIAL.md)
 
-**Finished when** your Chart A pattern opens with the same count for all 294 threads, a test chart with two ¾ stitches in a square keeps them apart after saving, and a short report says what to expect from PDFs.
+**Finished when** a large pattern opens with the same count for all 294 threads, a test chart with two ¾ stitches in a square keeps them apart after saving, and a short report says what to expect from PDFs.
 
 ### Phase 2: seeing the chart
 
@@ -161,7 +161,7 @@ What was compared:
 
 | | Result |
 |---|---|
-| Pattern Maker, Chart B | Every thread count and the length of the backstitch match its PDF |
+| Pattern Maker, a chart with blends | Every thread count and the length of the backstitch match its PDF |
 | Pattern Maker, Piggies | All squares are the same as in its OXS file |
 | PCStitch, 271 free files | All open without problems: 36 of version 7, and 235 of version 8 |
 | PCStitch, 33 of them with a one-page PDF | 30 match in every symbol. In the other 3, the PDF prints some symbols more than once |
@@ -188,11 +188,11 @@ What was compared:
 
 | | Result |
 |---|---|
-| The 13 PDFs of the [trial](PDF_TRIAL.md) | 12 open by themselves. Chart I is one picture, and opens with the guided import: 100 × 80 squares and its ten colours |
+| The 13 PDFs of the [trial](PDF_TRIAL.md) | 12 open by themselves. The other one, chart I, is one picture, and opens with the guided import: 100 × 80 squares and its ten colours |
 | Charts that also exist as a chart file, 50 PDFs | In 49, every full stitch is at the right place with the right thread. The other one is Piggies in black and white, where the PDF itself has no symbol for 160 squares. The app says which thread is missing |
 | Their part stitches, 19 PDFs | Right in 18. In FlossCross's test chart, 96 of 471 are different, because petite stitches in two colours look the same as a ¾ and a ¼ |
 | Their backstitch, 25 PDFs | Complete in 19. In five others, 1 to 8 steps are missing or a little off, of 548 to 2,204. In the last one, 68 of 652 are missing, and specialty stitches are read as backstitch |
-| Symbols | Compared with the PDF by eye. Nearly all are clean, also where backstitch runs through them. type-e still has small numbers next to its symbols, and a magazine chart has a few bits of text among them |
+| Symbols | Compared with the PDF by eye. Nearly all are clean, also where backstitch runs through them. One of the practice files still has small numbers next to its symbols, and a magazine chart has a few bits of text among them |
 | Damaged PDFs | One made-up PDF, cut off or changed in 60 ways. All give a chart or a message |
 
 Largest so far: 480 × 270 squares with 294 threads, on 80 pages.

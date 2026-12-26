@@ -7,12 +7,14 @@ import 'package:chart/chart.dart';
 import 'package:chart_files/chart_files.dart';
 import 'package:test/test.dart';
 
+import '../../../tool/test_files.dart';
+
 /// Patterns on the development PC. Many are copyrighted, so they aren't in the
 /// repository, and these tests are skipped elsewhere.
 const _folder = '../../test_files';
 
 OpenedChart _open(String name) =>
-    openCharts(File('$_folder/$name').readAsBytesSync()).first;
+    openCharts(testFile(_folder, name).readAsBytesSync()).first;
 
 /// How many full stitches, corners with part stitches, and squares of line
 /// each thread has. Programs may write part stitches in different ways, so
@@ -110,7 +112,7 @@ void main() {
     for (final MapEntry(key: name, value: expected) in printed.entries) {
       final opened = _open('PCStitch/$name.pat');
       expect(opened.problems, isEmpty, reason: name);
-      final bytes = File('$_folder/PCStitch/$name.pat').readAsBytesSync();
+      final bytes = testFile(_folder, 'PCStitch/$name.pat').readAsBytesSync();
       // Version 8 has the list of symbols on the same page, and another one
       // for the knots.
       final hasList = bytes[9] == '8'.codeUnitAt(0);

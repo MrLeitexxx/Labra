@@ -25,8 +25,8 @@ Keeping the original means that a later version of Labra can read more from it.
   "format": "labra",
   "version": {"major": 1, "minor": 0},
   "id": "3f0c5a9e41d27b8860f1c2d3e4a5b697",
-  "title": "Chart A",
-  "original": "chart_a.oxs",
+  "title": "Cottage",
+  "original": "cottage.oxs",
   "revision": 12
 }
 ```

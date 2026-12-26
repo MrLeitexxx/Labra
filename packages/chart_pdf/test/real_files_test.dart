@@ -8,12 +8,14 @@ import 'package:chart_files/chart_files.dart';
 import 'package:chart_pdf/chart_pdf.dart';
 import 'package:test/test.dart';
 
+import '../../../tool/test_files.dart';
+
 /// Patterns on the development PC. Many are copyrighted, so they aren't in the
 /// repository, and these tests are skipped elsewhere.
 const _folder = '../../test_files';
 
 List<PdfDraft> _read(String name) {
-  final file = PdfFile(File('$_folder/$name').readAsBytesSync());
+  final file = PdfFile(testFile(_folder, name).readAsBytesSync());
   try {
     return readDrafts(file);
   } finally {
@@ -22,7 +24,7 @@ List<PdfDraft> _read(String name) {
 }
 
 Chart _chart(String name) =>
-    openCharts(File('$_folder/$name').readAsBytesSync()).first.chart;
+    openCharts(testFile(_folder, name).readAsBytesSync()).first.chart;
 
 /// Programs write `02` and `2`, and some leave out the brand.
 String _codes(ChartColor color) => ([
@@ -83,18 +85,8 @@ void main() {
     ('Chart C.pdf', (82, 82), 1764, 3),
     ('free charts/Chart E.pdf', (36, 33), 458, 10),
     ('free charts/Chart F.pdf', (42, 59), 1821, 23),
-    (
-      'free charts/Chart H.pdf',
-      (39, 43),
-      559,
-      9,
-    ),
-    (
-      'free charts/Chart G.pdf',
-      (71, 71),
-      2329,
-      5,
-    ),
+    ('free charts/Chart H.pdf', (39, 43), 559, 9),
+    ('free charts/Chart G.pdf', (71, 71), 2329, 5),
   ]) {
     test('$pdf has the size, squares and threads that it should', () {
       final draft = _read(pdf).first;
@@ -117,9 +109,7 @@ void main() {
 
   test('Chart I is a picture, and has to be shown', () {
     final file = PdfFile(
-      File(
-        '$_folder/free charts/Chart I.pdf',
-      ).readAsBytesSync(),
+      testFile(_folder, 'free charts/Chart I.pdf').readAsBytesSync(),
     );
     addTearDown(file.close);
     expect(readDrafts(file), isEmpty);
