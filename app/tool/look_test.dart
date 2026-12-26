@@ -410,6 +410,11 @@ void main() {
       '5_hidden',
       plain.copyWith(highlighted: {2}, rest: RestStyle.hidden),
     );
+    await with_('7_beads', plain.copyWith(layers: LayerView.beads));
+    await with_(
+      '8_beads_over',
+      plain.copyWith(layers: LayerView.beadsOverCrosses),
+    );
     await with_(
       '6_over',
       plain.copyWith(

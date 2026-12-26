@@ -378,6 +378,8 @@ class _ChartScreenState extends State<ChartScreen>
     if (isSure == true && mounted) _session.markAll(numbers, mark);
   }
 
+  late final _views = LayerView.of(_session.chart);
+
   void _setLayers(LayerView layers) =>
       _session.look = _session.look.copyWith(layers: layers);
 
@@ -434,8 +436,9 @@ class _ChartScreenState extends State<ChartScreen>
         _goTo();
       case 'm':
         _session.tool = _session.tool == Tool.move ? Tool.mark : Tool.move;
-      case final String digit when '1234'.contains(digit):
-        _setLayers(LayerView.values[int.parse(digit) - 1]);
+      case final String digit
+          when '123456'.contains(digit) && int.parse(digit) <= _views.length:
+        _setLayers(_views[int.parse(digit) - 1]);
       default:
         if (key != LogicalKeyboardKey.escape) return KeyEventResult.ignored;
         if (_session.selection != null) {
@@ -570,8 +573,16 @@ class _ChartScreenState extends State<ChartScreen>
     );
     final layers = ListenableBuilder(
       listenable: _session,
-      builder: (context, _) =>
-          LayerSelector(selected: _session.look.layers, onSelected: _setLayers),
+      builder: (context, _) => LayerSelector(
+        views: _views,
+        selected: _session.look.layers,
+        onSelected: _setLayers,
+        // Charts with beads have more views. On a phone, two other buttons are
+        // beside them.
+        buttonWidth: isWide
+            ? (size.width < 720 && _views.length > 4 ? 40 : 48)
+            : ((size.width - 8 - 2 * 48) / _views.length).clamp(32, 48),
+      ),
     );
     final look = IconButton(
       tooltip: texts.view,

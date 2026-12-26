@@ -9,8 +9,9 @@ import 'zip.dart';
 /// Reads an `.fcjson` file from FlossCross.
 ///
 /// The format isn't published. What is known comes from the FlossCross pattern
-/// generator by Sam Myers, and that covers full stitches only. The rest is
-/// counted as a problem. FlossCross also writes OXS files, which have it all.
+/// generator by Sam Myers, and from a file with every kind of stitch. That one
+/// shows how full and petite stitches are stored. For the others, it doesn't
+/// say which corner or diagonal they mean, so they are counted as a problem.
 List<OpenedChart> readFlossCross(Uint8List bytes) => guard(() {
   final file = JsonObject.parse(bytes);
   final info = file.map['info'];
@@ -59,6 +60,7 @@ OpenedChart _readImage(JsonObject image, String title) {
   final kinds = image.list('crossIndexes', JsonObject.from);
 
   final full = Uint16List(width * height);
+  final parts = <int, List<PartStitch>>{};
   for (final layer in image.list('layers', JsonObject.from)) {
     final layerWidth = layer.integer('width');
     final (left, top) = switch (layer.map['position']) {
@@ -76,6 +78,19 @@ OpenedChart _readImage(JsonObject image, String title) {
         continue;
       }
       final kind = kinds[square].map;
+      if (kind case {'tp': 'pt', 'fis': final List<Object?> corners}
+          when corners.length == 4) {
+        _addPetites(
+          full,
+          parts,
+          (left + i % layerWidth, top + i ~/ layerWidth),
+          (width, height),
+          corners,
+          palette.length,
+          problems,
+        );
+        continue;
+      }
       final floss = kind['fi'];
       if (kind['tp'] != 'cr' || floss is! int) {
         problems.add(ProblemKind.unknownStitch, '${kind['tp'] ?? ''}');
@@ -92,6 +107,7 @@ OpenedChart _readImage(JsonObject image, String title) {
       }
       // Later layers are on top.
       full[y * width + x] = floss + 1;
+      parts.remove(y * width + x);
     }
     for (final MapEntry(:key, :value) in layer.without(const {
       'cross',
@@ -121,15 +137,49 @@ OpenedChart _readImage(JsonObject image, String title) {
       ),
       palette: palette,
       full: full,
+      parts: parts,
     ),
     problems: problems.problems,
     name: name is String ? name.trim() : null,
   );
 }
 
+/// A square with a small stitch in each corner: top left, top right, bottom
+/// left and bottom right.
+void _addPetites(
+  Uint16List full,
+  Map<int, List<PartStitch>> parts,
+  (int x, int y) place,
+  (int width, int height) size,
+  List<Object?> flosses,
+  int colors,
+  ProblemCounter problems,
+) {
+  final (x, y) = place;
+  final (width, height) = size;
+  if (x < 0 || x >= width || y < 0 || y >= height) {
+    return problems.add(ProblemKind.outside);
+  }
+  final stitches = <PartStitch>[];
+  for (final (i, corner) in Corner.values.indexed) {
+    final floss = flosses[i];
+    if (floss == null || floss is int && floss < 0) continue;
+    if (floss is! int || floss >= colors) {
+      problems.add(ProblemKind.unknownColor);
+      continue;
+    }
+    stitches.add(PartStitch.petite(corner, floss + 1));
+  }
+  if (stitches.isEmpty) return;
+  // Whatever an earlier layer had here is below it.
+  full[y * width + x] = 0;
+  parts[y * width + x] = stitches;
+}
+
+/// Newer versions write these with decimals.
 int? _color(Object? value) => switch (value) {
-  [final int red, final int green, final int blue]
-      when (red | green | blue) & ~0xff == 0 =>
-    red << 16 | green << 8 | blue,
+  [final num red, final num green, final num blue]
+      when [red, green, blue].every((part) => part >= 0 && part <= 255) =>
+    red.round() << 16 | green.round() << 8 | blue.round(),
   _ => null,
 };

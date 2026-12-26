@@ -42,7 +42,7 @@ void main() {
     expect(find.text('13 full'), findsOneWidget);
     expect(find.text('2 part'), findsOneWidget);
     expect(find.text('10 squares of backstitch'), findsOneWidget);
-    expect(find.text('1 knots and beads'), findsOneWidget);
+    expect(find.text('1 knots'), findsOneWidget);
     expect(find.text('Red · 2 strands\n12 full, 1 part'), findsOneWidget);
     expect(
       find.text('Blue · 1 strand\n10 squares of backstitch'),

@@ -72,7 +72,7 @@ void main() {
       }
       expect(opened.problems, isEmpty, reason: name);
       expect(
-        (all.full, all.parts, opened.chart.lines.length, all.ornaments),
+        (all.full, all.parts, opened.chart.lines.length, all.knots + all.beads),
         (full, parts, lines, ornaments),
         reason: name,
       );
@@ -115,7 +115,7 @@ void main() {
       // for the knots.
       final hasList = bytes[9] == '8'.codeUnitAt(0);
       final counts = [
-        for (final ColorCount(all: Tally(:full, :parts, :ornaments))
+        for (final ColorCount(all: Tally(:full, :parts, knots: ornaments))
             in opened.chart.count())
           if (full + parts + ornaments > 0)
             full +
@@ -218,5 +218,36 @@ void main() {
       expect('${copy.lines}', '${chart.lines}', reason: file.path);
       expect(copy.numberCount, chart.numberCount, reason: file.path);
     }
+  }, skip: skip);
+
+  test('FlossCross with every kind of stitch', () {
+    final opened = _open('fcjson test.fcjson');
+    final chart = opened.chart;
+    expect((chart.width, chart.height), (123, 123));
+    expect(chart.palette.first.color, 0x327b8c);
+    // 24 squares with four petites each. Those of the last thread are one line
+    // that someone drew.
+    expect(chart.parts, hasLength(4 * 24));
+    expect(chart.parts.where((stitch) => stitch.color == 20), hasLength(38));
+    expect(
+      {
+        for (final problem in opened.problems)
+          if (problem.kind == ProblemKind.unknownStitch)
+            problem.detail: problem.count,
+      },
+      {
+        'bi1': 62,
+        'qt1': 28,
+        'qt2': 27,
+        'qt3': 17,
+        'qt4': 18,
+        'qf1': 23,
+        'qf2': 22,
+        'qf3': 15,
+        'qf4': 12,
+        'hc2': 17,
+        'backstitch': 5,
+      },
+    );
   }, skip: skip);
 }

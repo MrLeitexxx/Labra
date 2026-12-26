@@ -299,6 +299,7 @@ String _stitchName(AppLocalizations texts, String name) => switch (name) {
   'special' => texts.specialStitches,
   'curve' => texts.curvedLines,
   'backstitch' => texts.backstitches,
+  'bead' => texts.beadStitches,
   '' => '?',
   _ => name,
 };

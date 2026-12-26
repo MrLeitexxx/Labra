@@ -248,6 +248,8 @@ class ChartDrawing extends ChangeNotifier {
     } else if (_look.layers.hasLines) {
       // Knots and beads would hide the chart if they were large enough to see.
       _paintLines(canvas, part, scale, thinnest: 0.8);
+    } else if (_look.layers.isForBeads) {
+      _paintOrnaments(canvas, part, scale);
     }
     if (_look.isHighlighting && scale < _markerSize) {
       _paintMarkers(canvas, scale);
@@ -570,7 +572,7 @@ class ChartDrawing extends ChangeNotifier {
   // Lines and ornaments ------------------------------------------------------
 
   void _paintDetails(Canvas canvas, Rect part, double scale) {
-    if (_look.layers.hasCrosses && _look.showOrnaments) {
+    if (_look.showsKnots || _look.showsBeads) {
       _paintOrnaments(canvas, part, scale);
     }
     if (_look.layers.hasLines) _paintLines(canvas, part, scale);
@@ -723,6 +725,8 @@ class ChartDrawing extends ChangeNotifier {
 
   void _paintOrnaments(Canvas canvas, Rect part, double scale) {
     if (_ornaments.isEmpty) return;
+    final hasSymbols =
+        _look.layers.isForBeads && _look.squares != SquareStyle.colors;
     final edge = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = max(0.05, min(1, scale / 4) / scale);
@@ -735,20 +739,36 @@ class ChartDrawing extends ChangeNotifier {
     _eachTile(part.inflate(1).intersect(whole), _ornamentSide, (_, _, tile) {
       for (final i in _ornaments[tile] ?? const <int>[]) {
         final item = chart.ornaments[i];
-        final color = _colors.ornament[_placeOf(chart.firstOrnament + i)];
+        final isKnot = item.kind == OrnamentKind.knot;
+        if (!(isKnot ? _look.showsKnots : _look.showsBeads)) continue;
+        final colors = isKnot ? _colors.knot : _colors.bead;
+        final color = colors[_placeOf(chart.firstOrnament + i)];
         if (color >> 24 == 0) continue;
         final at = Offset(item.x, item.y);
         final radius = max(1 / scale, switch (item.kind) {
           OrnamentKind.knot => 0.2,
-          OrnamentKind.bead || OrnamentKind.sequin => 0.32,
+          // Large enough for a symbol, if there are only beads.
+          OrnamentKind.bead || OrnamentKind.sequin => hasSymbols ? 0.46 : 0.32,
           OrnamentKind.button => 0.8,
         });
         final ink = Color(mix(color, inkOn(color), 0.7));
         canvas
           ..drawCircle(at, radius, Paint()..color = Color(color))
           ..drawCircle(at, radius, edge..color = ink);
-        // A hole in the middle tells beads from knots.
-        if (item.kind != OrnamentKind.knot && scale > 5) {
+        if (isKnot || scale <= 5) continue;
+        if (hasSymbols && scale >= readableScale) {
+          final side = min(radius, 0.46) * 1.3;
+          canvas
+            ..save()
+            ..translate(at.dx - side / 2, at.dy - side / 2)
+            ..scale(side / 10)
+            ..drawPath(
+              symbols[item.color - 1],
+              Paint()..color = Color(inkOn(color)),
+            )
+            ..restore();
+        } else {
+          // A hole in the middle tells beads from knots.
           canvas.drawCircle(at, radius * 0.35, Paint()..color = ink);
         }
       }

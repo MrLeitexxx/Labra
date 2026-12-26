@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../chart/chart_look.dart';
 import '../l10n/app_localizations.dart';
 
-/// A cross, a backstitch, or both, as in the view that it stands for.
+/// A cross, a backstitch, a bead, or several, as in the view that it stands for.
 class LayerIcon extends StatelessWidget {
   const LayerIcon(this.layers, {super.key});
 
@@ -35,7 +35,7 @@ class _LayerPainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round
       ..strokeWidth = 2.2;
     if (layers.hasCrosses) {
-      paint.color = layers == LayerView.linesOverCrosses
+      paint.color = layers.isOverCrosses
           ? color.withValues(alpha: 0.35)
           : color;
       canvas
@@ -53,6 +53,20 @@ class _LayerPainter extends CustomPainter {
           ..rotate(pi / 2);
       }
     }
+    if (layers.isForBeads) {
+      // Around the cross, as the backstitches are.
+      paint
+        ..color = color
+        ..strokeWidth = 2;
+      for (final at in const [
+        Offset(4.5, 4.5),
+        Offset(19.5, 4.5),
+        Offset(4.5, 19.5),
+        Offset(19.5, 19.5),
+      ]) {
+        canvas.drawCircle(at, 3, paint);
+      }
+    }
   }
 
   @override
@@ -60,16 +74,22 @@ class _LayerPainter extends CustomPainter {
       old.layers != layers || old.color != color;
 }
 
-/// The four views, one tap apart.
+/// The views, one tap apart.
 class LayerSelector extends StatelessWidget {
   const LayerSelector({
     super.key,
+    required this.views,
     required this.selected,
     required this.onSelected,
+    this.buttonWidth = 48,
   });
 
+  final List<LayerView> views;
   final LayerView selected;
   final ValueChanged<LayerView> onSelected;
+
+  /// Less than 48 if there isn't enough room.
+  final double buttonWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -78,7 +98,7 @@ class LayerSelector extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        for (final layers in LayerView.values)
+        for (final layers in views)
           Semantics(
             selected: layers == selected,
             inMutuallyExclusiveGroup: true,
@@ -88,9 +108,16 @@ class LayerSelector extends StatelessWidget {
                 LayerView.crosses => texts.layerCrosses,
                 LayerView.lines => texts.layerLines,
                 LayerView.linesOverCrosses => texts.layerLinesOver,
+                LayerView.beads => texts.layerBeads,
+                LayerView.beadsOverCrosses => texts.layerBeadsOver,
               },
               isSelected: layers == selected,
               style: IconButton.styleFrom(
+                minimumSize: Size(min(40, buttonWidth), 40),
+                padding: EdgeInsets.zero,
+                tapTargetSize: buttonWidth < 48
+                    ? MaterialTapTargetSize.shrinkWrap
+                    : null,
                 backgroundColor: layers == selected
                     ? colors.secondaryContainer
                     : null,

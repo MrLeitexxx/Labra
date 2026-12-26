@@ -407,11 +407,17 @@ abstract class AppLocalizations {
   /// **'backstitch'**
   String get backstitches;
 
-  /// No description provided for @ornaments.
+  /// No description provided for @knotStitches.
   ///
   /// In en, this message translates to:
-  /// **'knots and beads'**
-  String get ornaments;
+  /// **'knots'**
+  String get knotStitches;
+
+  /// No description provided for @beadStitches.
+  ///
+  /// In en, this message translates to:
+  /// **'beads'**
+  String get beadStitches;
 
   /// No description provided for @backstitchLength.
   ///
@@ -454,6 +460,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Backstitch over faded crosses'**
   String get layerLinesOver;
+
+  /// No description provided for @layerBeads.
+  ///
+  /// In en, this message translates to:
+  /// **'Beads only'**
+  String get layerBeads;
+
+  /// No description provided for @layerBeadsOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Beads over faded crosses'**
+  String get layerBeadsOver;
 
   /// No description provided for @view.
   ///
@@ -856,6 +874,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Crosses'**
   String get crosses;
+
+  /// No description provided for @knots.
+  ///
+  /// In en, this message translates to:
+  /// **'French knots'**
+  String get knots;
+
+  /// No description provided for @beads.
+  ///
+  /// In en, this message translates to:
+  /// **'Beads'**
+  String get beads;
 
   /// No description provided for @markDone.
   ///

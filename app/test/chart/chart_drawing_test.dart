@@ -134,6 +134,48 @@ void main() {
     }
   });
 
+  test('beads have views of their own', () async {
+    for (final scale in [60.0, 30.0]) {
+      Future<(int, int, int)> view(ChartLook look) async {
+        final shot = await draw(beadChart(), look, scale);
+        // A cross, beside the hole of a bead, and a knot.
+        return (shot.at(1.5, 0.5), shot.at(2.5, 1.7), shot.at(30.5, 5.5));
+      }
+
+      const colors = ChartLook(squares: SquareStyle.colors, showCenter: false);
+      Future<(int, int, int)> layers(LayerView layers) =>
+          view(colors.copyWith(layers: layers));
+      expect(await layers(LayerView.everything), (red, cream, blue));
+      expect(await layers(LayerView.crosses), (red, red, blue));
+      expect(await layers(LayerView.lines), (white, white, white));
+      expect(await layers(LayerView.beads), (white, cream, white));
+      final (cross, bead, knot) = await layers(LayerView.beadsOverCrosses);
+      expect(cross >> 16, greaterThan(0xe0));
+      expect(cross, isNot(white));
+      expect(bead, cream);
+      expect(knot, isNot(anyOf(blue, white)));
+      // The switch for knots and beads doesn't make this view empty.
+      final off = colors.copyWith(
+        layers: LayerView.beads,
+        showOrnaments: false,
+      );
+      expect((await view(off)).$2, cream);
+    }
+  });
+
+  test('beads can be seen from far away', () async {
+    // Too small there to have an exact colour.
+    for (final (layers, isShown) in [
+      (LayerView.beads, true),
+      (LayerView.beadsOverCrosses, true),
+      (LayerView.lines, false),
+    ]) {
+      final look = ChartLook(layers: layers, showCenter: false);
+      final shot = await draw(beadChart(), look, 3);
+      expect(shot.at(20.5, 30.5) == white, !isShown, reason: layers.name);
+    }
+  });
+
   test('part stitches and knots can be hidden', () async {
     final shown = await draw(smallChart(), plain, 20);
     expect(shown.at(30, 5), blue);

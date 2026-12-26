@@ -125,7 +125,7 @@ class SquareCard extends StatelessWidget {
             LineKind.backstitch => texts.stitchBack,
             LineKind.straight => texts.stitchStraight,
           },
-        StitchKind.ornament =>
+        StitchKind.knot || StitchKind.bead =>
           switch (chart.ornaments[number - chart.firstOrnament].kind) {
             OrnamentKind.knot => texts.stitchKnot,
             OrnamentKind.bead => texts.stitchBead,

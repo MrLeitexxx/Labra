@@ -256,7 +256,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backstitches => 'backstitch';
 
   @override
-  String get ornaments => 'knots and beads';
+  String get knotStitches => 'knots';
+
+  @override
+  String get beadStitches => 'beads';
 
   @override
   String backstitchLength(String length) {
@@ -282,6 +285,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get layerLinesOver => 'Backstitch over faded crosses';
+
+  @override
+  String get layerBeads => 'Beads only';
+
+  @override
+  String get layerBeadsOver => 'Beads over faded crosses';
 
   @override
   String get view => 'View';
@@ -504,6 +513,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get crosses => 'Crosses';
+
+  @override
+  String get knots => 'French knots';
+
+  @override
+  String get beads => 'Beads';
 
   @override
   String get markDone => 'Mark as done';

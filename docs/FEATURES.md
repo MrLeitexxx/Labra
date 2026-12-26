@@ -13,6 +13,7 @@ The app opens a cross stitch chart, shows where to stitch, and remembers what is
 | Feature | Release |
 |---|---|
 | Four views, one tap apart: everything, crosses only, backstitch only, and backstitch over faded crosses | 1.0 |
+| Two more views for charts with beads: beads only, and beads over faded crosses. Each bead shows its symbol there | 1.0 |
 | Marking follows the view. In a backstitch view you can't mark a cross by accident, and the other way round | 1.0 |
 | Tap a line to mark all of it, or drag along it to mark only the part you've done | 1.0 |
 | Highlight the backstitch of one colour | 1.0 |
@@ -64,9 +65,9 @@ The app recognises a file by its contents, not only by its name. Other programs 
 | `.bizzilla` | Bizzilla | 1.0 | Our own documented format |
 | `.oxs` | WinStitch, MacStitch, Cross Stitch Professional, FlossCross, KG-Chart and others | 1.0 | Published format |
 | `.xsd` | Pattern Maker 4 | 1.0 | Open source readers, and real files from 4.8.4. Specialty stitches and curved lines are only counted |
-| `.pat` | PCStitch 7 and 8 | 1.0 | Real files with their PDFs. Version 8 with beads isn't read yet |
+| `.pat` | PCStitch 7 and 8 | 1.0 | Real files with their PDFs. Beads of version 8 are only counted |
 | `.pat` | PCStitch 5 and 6 | 1.0 | An open source reader. Not tested with real files, and the app says so |
-| `.fcjson` | FlossCross | 1.0 | Readable text, but not published. Full stitches only, and the rest is counted. OXS from FlossCross is safer |
+| `.fcjson` | FlossCross | 1.0 | Readable text, but not published. Full stitches and petites, and the rest is counted. OXS from FlossCross is safer |
 | `.embproj` | Embroiderly | 1.1 | Open source |
 | `.kxs` | KXStitch | 1.1 | Open source |
 | `.xst` | Cstitch | Through Bizzilla | Open it in Bizzilla and save it as `.bizzilla`. The file holds the photo and steps, not the pattern |

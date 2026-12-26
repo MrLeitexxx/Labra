@@ -139,9 +139,13 @@ void main() {
         1: const [PartStitch.petite(Corner.topRight, 1)],
       },
       lines: const [LineStitch(0, 0, 2, 0, 2)],
-      ornaments: const [Ornament(OrnamentKind.knot, 1.5, 1, 1)],
+      ornaments: const [
+        Ornament(OrnamentKind.knot, 1.5, 1, 1),
+        Ornament(OrnamentKind.button, 0.5, 1, 2),
+      ],
     );
-    expect(chart.numberCount, 6 + 1 + 2 + 1);
+    expect(chart.numberCount, 6 + 1 + 2 + 2);
+    expect((chart.hasKnots, chart.hasBeads), (true, true));
     expect(
       [for (var i = 5; i < chart.numberCount; i++) chart.kindOf(i)],
       [
@@ -149,12 +153,13 @@ void main() {
         StitchKind.part,
         StitchKind.line,
         StitchKind.line,
-        StitchKind.ornament,
+        StitchKind.knot,
+        StitchKind.bead,
       ],
     );
     expect(
       [for (var i = 0; i < chart.numberCount; i++) chart.colorOf(i)],
-      [1, 0, 2, 1, 1, 0, 1, 2, 2, 1],
+      [1, 0, 2, 1, 1, 0, 1, 2, 2, 1, 2],
     );
   });
 

@@ -28,7 +28,8 @@ enum Tool {
 enum StitchGroup {
   crosses({StitchKind.full, StitchKind.part}),
   lines({StitchKind.line}),
-  ornaments({StitchKind.ornament});
+  knots({StitchKind.knot}),
+  beads({StitchKind.bead});
 
   const StitchGroup(this.kinds);
 
@@ -141,7 +142,7 @@ class Selection {
         path
           ..moveTo(from.$1, from.$2)
           ..lineTo(to.$1, to.$2);
-      } else if (chart.kindOf(number) == StitchKind.ornament) {
+      } else if (number >= chart.firstOrnament) {
         final (:x, :y) = chart.middleOf(number);
         path.addOval(Rect.fromCircle(center: Offset(x, y), radius: 0.5));
       }

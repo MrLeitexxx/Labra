@@ -136,7 +136,12 @@ Uint8List oldFile(int version, {int type = 9, List<int>? end}) {
 
 /// The same chart as version 8 writes it, with a letter `/` made of
 /// backstitch and a special stitch.
-Uint8List newFile({int type = 41, int beads = 0, String palette = '8a'}) {
+Uint8List newFile({
+  int type = 41,
+  int beads = 0,
+  int beadSize = 22,
+  String palette = '8a',
+}) {
   final file = ByteWriter()
     ..text('PCStitch 8 Pattern File', 23)
     ..int32(12345)
@@ -262,7 +267,9 @@ Uint8List newFile({int type = 41, int beads = 0, String palette = '8a'}) {
         ..int32(knot[3])
         ..int32(0);
     }
-    file.int32(beads);
+    file
+      ..int32(beads)
+      ..zeros(beads * beadSize);
   }
 
   block(
@@ -395,6 +402,17 @@ void main() {
     expect(openCharts(oldFile(7, end: empty)).single.problems, isEmpty);
   });
 
+  test('counts the beads of version 8, and reads all the rest', () {
+    final plain = openCharts(newFile()).single.chart;
+    for (final (beads, size) in [(1, 18), (5, 22), (300, 30)]) {
+      final opened = openCharts(newFile(beads: beads, beadSize: size)).single;
+      expect('${opened.problems}', '[$beads × unknownStitch (bead)]');
+      expect(opened.chart.full, plain.full);
+      expect(opened.chart.parts, plain.parts);
+      expect(opened.chart.ornaments.length, plain.ornaments.length);
+    }
+  });
+
   test('refuses what it does not know', () {
     final unknown = throwsA(isA<UnknownVersionException>());
     for (final version in ['4', '9', '10']) {
@@ -403,7 +421,8 @@ void main() {
       expect(() => openCharts(bytes), unknown, reason: version);
     }
     expect(() => openCharts(newFile(palette: '9b')), unknown);
-    expect(() => openCharts(newFile(beads: 1)), unknown);
+    // No bead can be this small.
+    expect(() => openCharts(newFile(beads: 1, beadSize: 3)), unknown);
     // Something is left, so something before it may have been read wrongly.
     expect(
       () => openCharts(oldFile(6, end: List.filled(20, 0))),

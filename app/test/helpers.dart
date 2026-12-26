@@ -18,7 +18,10 @@ const red = 0xc80000, blue = 0x0000c8, cream = 0xfffff0;
 /// 40 by 40 squares, with a block of red at the top left, one cream stitch in
 /// the far corner, two three-quarter stitches in the square at column 10 and
 /// row 1, a blue line below row 20 and a knot.
-Chart smallChart({List<LineStitch>? lines}) {
+Chart smallChart({
+  List<LineStitch>? lines,
+  List<Ornament> ornaments = const [Ornament(OrnamentKind.knot, 30, 5, 2)],
+}) {
   final full = Uint16List(40 * 40);
   for (var y = 0; y < 3; y++) {
     full.fillRange(y * 40, y * 40 + 4, 1);
@@ -54,9 +57,18 @@ Chart smallChart({List<LineStitch>? lines}) {
       ],
     },
     lines: lines ?? const [LineStitch(2, 20, 12, 20, 4)],
-    ornaments: const [Ornament(OrnamentKind.knot, 30, 5, 2)],
+    ornaments: ornaments,
   );
 }
+
+/// The small chart with a cream bead on the red block, and a blue one apart.
+Chart beadChart() => smallChart(
+  ornaments: const [
+    Ornament(OrnamentKind.knot, 30.5, 5.5, 2),
+    Ornament(OrnamentKind.bead, 2.5, 1.5, 3),
+    Ornament(OrnamentKind.bead, 20.5, 30.5, 2),
+  ],
+);
 
 /// An open chart whose changes go to [lines], if it's there.
 ChartSession sessionOf({

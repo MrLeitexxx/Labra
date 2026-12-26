@@ -47,8 +47,8 @@ List<String> amountsOf(AppLocalizations texts, Tally all, Tally done) {
               numbers.format((all.length - done.length).round()),
               numbers.format(all.length.round()),
             ),
-    if (all.ornaments > 0)
-      '${count(all.ornaments, done.ornaments)} ${texts.ornaments}',
+    if (all.knots > 0) '${count(all.knots, done.knots)} ${texts.knotStitches}',
+    if (all.beads > 0) '${count(all.beads, done.beads)} ${texts.beadStitches}',
   ];
 }
 

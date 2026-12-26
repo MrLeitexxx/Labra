@@ -21,10 +21,36 @@ OpenedChart readPcStitch(Uint8List bytes) => guard(() {
   ).firstMatch(String.fromCharCodes(reader.take(reader.left.clamp(0, 25))))?[1];
   return switch (version) {
     '5' || '6' || '7' => _OldReader(bytes, int.parse(version!)).read(),
-    '8' => _NewReader(bytes).read(),
+    '8' => _readNew(bytes),
     _ => throw UnknownVersionException(version ?? ''),
   };
 });
+
+/// Reads version 8. How it stores beads isn't known, only how many there are.
+///
+/// With the right size for a bead, the rest of the file fits to its last byte.
+/// So if exactly one size fits, everything else can be read, and the beads are
+/// counted as left out.
+OpenedChart _readNew(Uint8List bytes) {
+  try {
+    return _NewReader(bytes, null).read();
+  } on _HasBeads {
+    final fitting = <OpenedChart>[];
+    for (var size = 8; size <= 48; size += 2) {
+      try {
+        fitting.add(_NewReader(bytes, size).read());
+      } on FormatException {
+        // This isn't the size.
+      }
+    }
+    if (fitting.length == 1) return fitting.single;
+    throw const UnknownVersionException('8');
+  }
+}
+
+class _HasBeads implements Exception {
+  const _HasBeads();
+}
 
 /// What both layouts have in common.
 abstract class _Reader {
@@ -350,7 +376,10 @@ class _OldReader extends _Reader {
 
 /// Version 8.
 class _NewReader extends _Reader {
-  _NewReader(super.bytes);
+  _NewReader(super.bytes, this.beadSize);
+
+  /// How many bytes each bead has, or null to stop at the first one.
+  final int? beadSize;
 
   @override
   OpenedChart read() {
@@ -565,7 +594,10 @@ class _NewReader extends _Reader {
       file.skip(4);
     }
     final beads = file.int32();
-    if (beads != 0) throw const UnknownVersionException('8');
+    if (beads == 0) return;
+    final size = beadSize ?? (throw const _HasBeads());
+    file.skip(file.count(beads, size) * size);
+    problems.add(ProblemKind.unknownStitch, 'bead', beads);
   }
 
   /// A place on the grid. The squares are counted from 0 here.

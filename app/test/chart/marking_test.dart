@@ -162,11 +162,37 @@ void main() {
     expect(session.selection!.byGroup.keys, [StitchGroup.lines]);
     session.selectArea(const Rect.fromLTRB(0, 0, 40, 40));
     final selection = session.selection!;
-    expect(selection.byGroup.keys, unorderedEquals(StitchGroup.values));
+    expect(
+      selection.byGroup.keys,
+      unorderedEquals([
+        StitchGroup.crosses,
+        StitchGroup.lines,
+        StitchGroup.knots,
+      ]),
+    );
     expect(selection.groups, {StitchGroup.crosses});
     expect(selection.numbers, hasLength(15));
     selection.groups.add(StitchGroup.lines);
     expect(selection.numbers, hasLength(25));
+  });
+
+  test('the view for beads marks only beads', () {
+    final session = sessionOf(
+      chart: beadChart(),
+      tool: Tool.mark,
+      look: const ChartLook(layers: LayerView.beadsOverCrosses),
+    );
+    expect(session.meantBy(const Offset(0.5, 0.5), scale: 40), isEmpty);
+    expect(session.meantBy(const Offset(30.5, 5.5), scale: 40), isEmpty);
+    final bead = session.meantBy(const Offset(2.4, 1.4), scale: 40).single;
+    expect(session.tap(bead, const Offset(2.4, 1.4)), TapResult.changed);
+    expect(session.counts[2].done.beads, 1);
+    expect(session.progress.$1, 1);
+    session
+      ..tool = Tool.area
+      ..selectArea(const Rect.fromLTRB(0, 0, 40, 40));
+    expect(session.selection!.byGroup.keys, [StitchGroup.beads]);
+    expect(session.selection!.numbers, hasLength(2));
   });
 
   test('chooses connected stitches of the same state', () {

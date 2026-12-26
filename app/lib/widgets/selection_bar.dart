@@ -82,7 +82,8 @@ class SelectionBar extends StatelessWidget {
                       label: Text(switch (group) {
                         StitchGroup.crosses => texts.crosses,
                         StitchGroup.lines => texts.stitchBack,
-                        StitchGroup.ornaments => texts.showOrnaments,
+                        StitchGroup.knots => texts.knots,
+                        StitchGroup.beads => texts.beads,
                       }),
                       selected: selection.groups.contains(group),
                       onSelected: (isChosen) {

@@ -94,9 +94,9 @@ class StitchFinder {
         check(i);
       }
     }
-    if (kinds.contains(StitchKind.ornament)) {
+    if (kinds.contains(StitchKind.knot) || kinds.contains(StitchKind.bead)) {
       for (var i = chart.firstOrnament; i < chart.numberCount; i++) {
-        check(i);
+        if (kinds.contains(chart.kindOf(i))) check(i);
       }
     }
   }
@@ -156,7 +156,7 @@ extension StitchPlaces on Chart {
           x: (piece.from.$1 + piece.to.$1) / 2,
           y: (piece.from.$2 + piece.to.$2) / 2,
         );
-      case StitchKind.ornament:
+      case StitchKind.knot || StitchKind.bead:
         final item = ornaments[number - firstOrnament];
         return (x: item.x, y: item.y);
     }
@@ -173,7 +173,7 @@ extension StitchPlaces on Chart {
   /// The stitches that a tap at a point can mean, with the nearest first. Only
   /// looks for [kinds] and [colors], where null is for all.
   ///
-  /// Lines and ornaments may be up to [reach] squares away. If a square has
+  /// Lines, knots and beads may be up to [reach] squares away. If a square has
   /// several stitches, all those that are less than [doubt] squares further
   /// away than the nearest one could be meant too.
   List<int> stitchesAt(
@@ -194,8 +194,9 @@ extension StitchPlaces on Chart {
       }
     }
 
-    if (kinds.contains(StitchKind.ornament)) {
+    if (kinds.contains(StitchKind.knot) || kinds.contains(StitchKind.bead)) {
       for (final (i, item) in ornaments.indexed) {
+        if (!kinds.contains(kindOf(firstOrnament + i))) continue;
         consider(
           firstOrnament + i,
           _distance(x - item.x, y - item.y),

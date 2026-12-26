@@ -87,9 +87,8 @@ class LookSettings extends StatelessWidget {
               },
               onSelected: (rest) => session.look = look.copyWith(rest: rest),
             ),
-            // Backstitch over faded crosses uses it too.
-            if (look.rest != RestStyle.hidden ||
-                look.layers == LayerView.linesOverCrosses) ...[
+            // Backstitch or beads over faded crosses use it too.
+            if (look.rest != RestStyle.hidden || look.layers.isOverCrosses) ...[
               const SizedBox(height: 12),
               Text(texts.fading),
               Slider(

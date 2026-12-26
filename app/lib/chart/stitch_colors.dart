@@ -45,7 +45,8 @@ class StitchColors {
       ink: Uint32List(size),
       cross: Uint32List(size),
       line: Uint32List(size),
-      ornament: Uint32List(size),
+      knot: Uint32List(size),
+      bead: Uint32List(size),
       isHighlighted: Uint8List(size),
     );
     for (var i = 0; i < size; i++) {
@@ -60,7 +61,8 @@ class StitchColors {
     required this.ink,
     required this.cross,
     required this.line,
-    required this.ornament,
+    required this.knot,
+    required this.bead,
     required this.isHighlighted,
   });
 
@@ -77,8 +79,10 @@ class StitchColors {
   final Uint32List cross;
   final Uint32List line;
 
-  /// Knots, beads and others.
-  final Uint32List ornament;
+  final Uint32List knot;
+
+  /// Beads, sequins and buttons.
+  final Uint32List bead;
   final Uint8List isHighlighted;
 
   static int placeOf(int color, {required bool done}) =>
@@ -102,7 +106,7 @@ class StitchColors {
       LineColors.file => opaque(color.lineColor ?? color.color),
       LineColors.bright => _bright[(number - 1) % _bright.length],
     };
-    var bead = thread;
+    var tied = thread, sewn = thread;
     var crossing = 0;
     if (done) {
       final pale = mix(
@@ -123,41 +127,47 @@ class StitchColors {
       // These have no symbol, so only a pale colour can tell what is done.
       final isHidden = look.done == DoneStyle.hidden;
       stroke = isHidden ? 0 : mix(stroke, paper, 0.7);
-      bead = isHidden ? 0 : mix(bead, paper, 0.7);
+      tied = sewn = isHidden ? 0 : mix(thread, paper, 0.7);
     }
 
-    final crossesCount = look.layers.kinds.contains(StitchKind.full);
+    final kinds = look.layers.kinds;
+    final crossesCount = kinds.contains(StitchKind.full);
+    final beadsCount = kinds.contains(StitchKind.bead);
     if (matches) {
       isHighlighted[place] = 1;
       final bright = opaque(look.highlightColor);
       // Someone who highlights everything still wants to see what is left.
       final light = done ? mix(bright, paper, 0.6) : bright;
       stroke = light;
+      if (beadsCount) sewn = light;
       if (crossesCount) {
-        square = bead = light;
+        square = tied = light;
         symbol = look.squares == SquareStyle.colors || done ? 0 : inkOn(square);
         crossing = done ? _fade(inkOn(light), 0.25) : 0;
       }
     } else if (look.isHighlighting) {
       stroke = _rest(stroke, look);
+      if (beadsCount) sewn = _rest(sewn, look);
       if (crossesCount) {
         square = _rest(square, look);
         symbol = _rest(symbol, look);
         crossing = _rest(crossing, look);
-        bead = _rest(bead, look);
+        tied = _rest(tied, look);
       }
     }
-    if (look.layers == LayerView.linesOverCrosses) {
+    if (look.layers.isOverCrosses) {
       if (square >> 24 != 0) square = mix(square, paper, look.fading);
       symbol = _fade(symbol, look.fading);
       crossing = _fade(crossing, look.fading);
-      if (bead >> 24 != 0) bead = mix(bead, paper, look.fading);
+      if (tied >> 24 != 0) tied = mix(tied, paper, look.fading);
+      if (!beadsCount && sewn >> 24 != 0) sewn = mix(sewn, paper, look.fading);
     }
     fill[place] = square;
     ink[place] = symbol;
     cross[place] = crossing;
     line[place] = stroke;
-    ornament[place] = bead;
+    knot[place] = tied;
+    bead[place] = sewn;
   }
 
   Argb _rest(Argb color, ChartLook look) {

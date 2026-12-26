@@ -202,7 +202,8 @@
   "fullStitches": "full",
   "partStitches": "part",
   "backstitches": "backstitch",
-  "ornaments": "knots and beads",
+  "knotStitches": "knots",
+  "beadStitches": "beads",
   "backstitchLength": "{length} squares of backstitch",
   "@backstitchLength": {
     "placeholders": {
@@ -227,6 +228,8 @@
   "layerCrosses": "Crosses only",
   "layerLines": "Backstitch only",
   "layerLinesOver": "Backstitch over faded crosses",
+  "layerBeads": "Beads only",
+  "layerBeadsOver": "Beads over faded crosses",
   "view": "View",
   "squares": "Squares",
   "colorsAndSymbols": "Colours and symbols",
@@ -355,6 +358,8 @@
     }
   },
   "crosses": "Crosses",
+  "knots": "French knots",
+  "beads": "Beads",
   "markDone": "Mark as done",
   "markLeft": "Not done",
   "whichStitch": "Which stitch?",

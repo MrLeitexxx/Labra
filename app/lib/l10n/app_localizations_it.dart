@@ -256,7 +256,10 @@ class AppLocalizationsIt extends AppLocalizations {
   String get backstitches => 'punto scritto';
 
   @override
-  String get ornaments => 'nodini e perline';
+  String get knotStitches => 'nodini';
+
+  @override
+  String get beadStitches => 'perline';
 
   @override
   String backstitchLength(String length) {
@@ -282,6 +285,12 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get layerLinesOver => 'Punto scritto su crocette sbiadite';
+
+  @override
+  String get layerBeads => 'Solo perline';
+
+  @override
+  String get layerBeadsOver => 'Perline sopra i punti sbiaditi';
 
   @override
   String get view => 'Vista';
@@ -505,6 +514,12 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get crosses => 'Crocette';
+
+  @override
+  String get knots => 'Nodini';
+
+  @override
+  String get beads => 'Perline';
 
   @override
   String get markDone => 'Segna come fatti';

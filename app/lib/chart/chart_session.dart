@@ -111,7 +111,8 @@ class ChartSession extends ChangeNotifier {
           StitchKind.part => look.showParts,
           StitchKind.line =>
             look.layers.hasLines && lineColors.add(chart.colorOf(number)),
-          StitchKind.ornament => hasCrosses && look.showOrnaments,
+          StitchKind.knot => look.showsKnots,
+          StitchKind.bead => look.showsBeads,
         })
           number,
     ];
@@ -159,7 +160,7 @@ class ChartSession extends ChangeNotifier {
   /// How far a finger may be beside a line, in squares. Among crosses that's
   /// less, because someone who taps there usually means the cross.
   double _reachAt(double scale) =>
-      look.layers.hasOnlyLines ? max(0.2, 12 / scale) : 0.2;
+      look.layers.isForDetails ? max(0.2, 12 / scale) : 0.2;
 
   /// The stitches that a tap can mean, with [scale] pixels for each square. If
   /// there are several, ask the user. A mouse [isPrecise].

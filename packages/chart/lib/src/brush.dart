@@ -6,11 +6,11 @@ import 'finder.dart';
 
 /// Follows a finger over the chart, and finds the stitches under it.
 ///
-/// It keeps to what it starts on: crosses, lines, or ornaments. So a drag over
+/// It keeps to what it starts on: crosses, lines, knots, or beads. So a drag over
 /// crosses doesn't mark the backstitch around them.
 class Brush {
   /// Starts at a point, in squares. Only finds [kinds] and [colors], where null
-  /// is for all. Lines and ornaments may be up to [reach] squares away. With
+  /// is for all. Lines, knots and beads may be up to [reach] squares away. With
   /// [withBare], it also finds squares without a stitch.
   Brush(
     this.chart, {
@@ -28,12 +28,11 @@ class Brush {
     const crosses = {StitchKind.full, StitchKind.part};
     _kinds = switch (first == null ? null : chart.kindOf(first)) {
       StitchKind.line => const {StitchKind.line},
-      StitchKind.ornament => const {StitchKind.ornament},
+      StitchKind.knot => const {StitchKind.knot},
+      StitchKind.bead => const {StitchKind.bead},
       _ when kinds.any(crosses.contains) => kinds.intersection(crosses),
-      _ =>
-        kinds.contains(StitchKind.line)
-            ? const {StitchKind.line}
-            : const {StitchKind.ornament},
+      _ when kinds.contains(StitchKind.line) => const {StitchKind.line},
+      _ => kinds,
     };
   }
 
@@ -67,7 +66,8 @@ class Brush {
       final (atX, atY) = (_x + (x - _x) * part, _y + (y - _y) * part);
       if (findsLines) {
         _findLine(atX, atY, (x - _x) / distance, (y - _y) / distance, found);
-      } else if (_kinds.contains(StitchKind.ornament)) {
+      } else if (_kinds.contains(StitchKind.knot) ||
+          _kinds.contains(StitchKind.bead)) {
         _findOrnament(atX, atY, found);
       } else {
         _findCrosses(atX, atY, found);
@@ -155,7 +155,7 @@ extension StitchGroups on Chart {
           isWanted,
         ),
         StitchKind.line => _connectedLines(number - firstPiece, isWanted),
-        StitchKind.ornament => [number],
+        StitchKind.knot || StitchKind.bead => [number],
       };
 
   List<int> _connectedCrosses(int start, bool Function(int number) isWanted) {

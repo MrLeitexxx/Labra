@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:chart/chart.dart';
 import 'package:chart_files/chart_files.dart';
 import 'package:test/test.dart';
 
@@ -8,6 +9,8 @@ Uint8List flossCrossFile({
   List<Object?> cross = const [0, 1, null, -1, 1, 0],
   List<Object?> backstitch = const [],
   Object? kind = 'cr',
+  List<Object?>? corners,
+  List<num> black = const [0, 0, 0],
 }) => utf8.encode(
   jsonEncode({
     'sv': 1,
@@ -20,12 +23,7 @@ Uint8List flossCrossFile({
           'width': 3,
           'height': 2,
           'flossIndexes': [
-            {
-              'id': '310',
-              'name': 'Black',
-              'rgb': [0, 0, 0],
-              'sys': 'DMC',
-            },
+            {'id': '310', 'name': 'Black', 'rgb': black, 'sys': 'DMC'},
             {
               'id': '321',
               'name': 'Red',
@@ -35,7 +33,7 @@ Uint8List flossCrossFile({
           ],
           'crossIndexes': [
             {'tp': 'cr', 'fi': 1},
-            {'tp': kind, 'fi': 0},
+            {'tp': kind, 'fi': 0, 'fis': ?corners},
           ],
           'layers': [
             {
@@ -84,6 +82,23 @@ void main() {
       problems(flossCrossFile(cross: [0, 0, 0, 0, 0, 7])),
       '(1 × unknownColor)',
     );
+  });
+
+  test('reads a square with petites, from left to right', () {
+    final file = flossCrossFile(kind: 'pt', corners: [1, null, 0, 9]);
+    final opened = openCharts(file).single;
+    expect(opened.chart.full, [2, 0, 0, 0, 0, 2]);
+    expect(opened.chart.partCells, [1, 1, 4, 4]);
+    expect(opened.chart.parts.take(2), const [
+      PartStitch.petite(Corner.topLeft, 2),
+      PartStitch.petite(Corner.bottomLeft, 1),
+    ]);
+    expect('${opened.problems.skip(1)}', '(2 × unknownColor)');
+  });
+
+  test('reads colours with decimals, as newer versions write them', () {
+    final file = flossCrossFile(black: [50.2, 123, 139.8]);
+    expect(openCharts(file).single.chart.palette.first.color, 0x327b8c);
   });
 
   test('refuses squares that don’t fit', () {

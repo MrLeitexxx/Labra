@@ -23,9 +23,10 @@ void main() {
     Locale? locale,
     Tool tool = Tool.move,
     List<Uint8List>? lines,
+    Chart? chart,
   }) async {
     useScreen(tester, size, textScale: textScale);
-    final session = sessionOf(tool: tool, lines: lines);
+    final session = sessionOf(chart: chart, tool: tool, lines: lines);
     await tester.pumpWidget(
       inApp(ChartScreen(session: session), locale: locale),
     );
@@ -57,6 +58,28 @@ void main() {
       await tester.pump();
       expect(session.look.layers, layers);
     }
+    await settle(tester);
+  });
+
+  for (final size in const [phone, Size(320, 480), Size(620, 400), desktop]) {
+    testWidgets('has two more views for beads on $size', (tester) async {
+      final session = await show(tester, size, chart: beadChart());
+      for (final (name, layers) in [
+        ('Beads only', LayerView.beads),
+        ('Beads over faded crosses', LayerView.beadsOverCrosses),
+        ('Everything', LayerView.everything),
+      ]) {
+        await tester.tap(find.byTooltip(name));
+        await tester.pump();
+        expect(session.look.layers, layers);
+      }
+      await settle(tester);
+    });
+  }
+
+  testWidgets('has no views for beads without beads', (tester) async {
+    await show(tester, phone);
+    expect(find.byTooltip('Beads only'), findsNothing);
     await settle(tester);
   });
 

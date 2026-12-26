@@ -12,7 +12,15 @@ const maxChartSquares = 1 << 24;
 /// The most stitches of the kinds that take more memory than a full one.
 const maxChartDetails = 1 << 20;
 
-enum StitchKind { full, part, line, ornament }
+enum StitchKind {
+  full,
+  part,
+  line,
+  knot,
+
+  /// Beads, sequins and buttons: everything that is sewn on.
+  bead,
+}
 
 /// Everything there is to stitch. It never changes; see [Marks] for what is
 /// done.
@@ -96,6 +104,9 @@ class Chart {
   final List<LineStitch> lines;
   final List<Ornament> ornaments;
 
+  late final bool hasKnots = ornaments.any((o) => o.kind == OrnamentKind.knot);
+  late final bool hasBeads = ornaments.any((o) => o.kind != OrnamentKind.knot);
+
   /// The steps of all [lines].
   late final List<LinePiece> pieces = [
     for (final line in lines) ...line.pieces,
@@ -104,6 +115,8 @@ class Chart {
   /// The number of the first stitch of each kind.
   int get firstPart => full.length;
   int get firstPiece => firstPart + parts.length;
+
+  /// Knots, beads and others.
   int get firstOrnament => firstPiece + pieces.length;
 
   /// How many numbers there are. Bare squares have one too.
@@ -115,7 +128,9 @@ class Chart {
       ? StitchKind.part
       : number < firstOrnament
       ? StitchKind.line
-      : StitchKind.ornament;
+      : ornaments[number - firstOrnament].kind == OrnamentKind.knot
+      ? StitchKind.knot
+      : StitchKind.bead;
 
   /// The colour of a stitch as its position in [palette], counted from 1, or 0
   /// for a square without a full stitch.
@@ -123,7 +138,8 @@ class Chart {
     StitchKind.full => full[number],
     StitchKind.part => parts[number - firstPart].color,
     StitchKind.line => pieces[number - firstPiece].line.color,
-    StitchKind.ornament => ornaments[number - firstOrnament].color,
+    StitchKind.knot ||
+    StitchKind.bead => ornaments[number - firstOrnament].color,
   };
 
   /// The place in [parts] of the first one in [cell] or a later square.
@@ -205,19 +221,20 @@ class ColorCount {
 
 /// A number of stitches of each kind.
 class Tally {
-  int full = 0, parts = 0, ornaments = 0;
+  int full = 0, parts = 0, knots = 0, beads = 0;
 
   /// The steps of lines, and their length in squares.
   int lines = 0;
   double length = 0;
 
-  int get total => full + parts + lines + ornaments;
+  int get total => full + parts + lines + knots + beads;
 
   int of(StitchKind kind) => switch (kind) {
     StitchKind.full => full,
     StitchKind.part => parts,
     StitchKind.line => lines,
-    StitchKind.ornament => ornaments,
+    StitchKind.knot => knots,
+    StitchKind.bead => beads,
   };
 
   int ofAll(Iterable<StitchKind> kinds) =>
@@ -233,20 +250,24 @@ class Tally {
       case StitchKind.line:
         lines += change;
         length += change * chart.pieces[number - chart.firstPiece].length;
-      case StitchKind.ornament:
-        ornaments += change;
+      case StitchKind.knot:
+        knots += change;
+      case StitchKind.bead:
+        beads += change;
     }
   }
 
   void add(Tally other) {
     full += other.full;
     parts += other.parts;
-    ornaments += other.ornaments;
+    knots += other.knots;
+    beads += other.beads;
     lines += other.lines;
     length += other.length;
   }
 
   @override
   String toString() =>
-      '$full full, $parts part, $lines line steps, $ornaments ornaments';
+      '$full full, $parts part, $lines line steps, $knots knots, '
+      '$beads beads';
 }

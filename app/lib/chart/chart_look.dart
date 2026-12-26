@@ -4,26 +4,52 @@ import 'package:flutter/foundation.dart';
 /// What a square shows.
 enum SquareStyle { colorsAndSymbols, symbols, colors }
 
-/// Crosses and backstitches, apart or together.
+/// Crosses, backstitches and beads, apart or together.
 enum LayerView {
   everything,
   crosses,
   lines,
 
   /// Backstitch over faded crosses.
-  linesOverCrosses;
+  linesOverCrosses,
+
+  /// For charts with beads, which many people add at the very end.
+  beads,
+
+  /// Beads over faded crosses.
+  beadsOverCrosses;
 
   /// The stitches that this view is for. Only these can be highlighted, and
   /// later marked, so that nobody marks a cross by accident here.
   Set<StitchKind> get kinds => switch (this) {
     everything => const {...StitchKind.values},
-    crosses => const {StitchKind.full, StitchKind.part, StitchKind.ornament},
+    crosses => const {StitchKind.full, StitchKind.part, StitchKind.knot},
     lines || linesOverCrosses => const {StitchKind.line},
+    beads || beadsOverCrosses => const {StitchKind.bead},
   };
 
-  bool get hasCrosses => this != lines;
-  bool get hasOnlyLines => this == lines || this == linesOverCrosses;
-  bool get hasLines => this != crosses;
+  bool get hasCrosses => this != lines && this != beads;
+
+  /// Knots are made together with the crosses, with the same thread.
+  bool get hasKnots => hasCrosses;
+  bool get hasLines =>
+      this == everything || this == lines || this == linesOverCrosses;
+  bool get hasBeads => this != crosses && this != lines;
+
+  /// Only for backstitch or beads. The crosses can't be marked, even if they
+  /// are there.
+  bool get isForDetails => !kinds.contains(StitchKind.full);
+  bool get isForBeads => this == beads || this == beadsOverCrosses;
+
+  /// Shows the crosses only as something to count from.
+  bool get isOverCrosses =>
+      this == linesOverCrosses || this == beadsOverCrosses;
+
+  /// The views that make sense for [chart].
+  static List<LayerView> of(Chart chart) => [
+    for (final view in values)
+      if (chart.hasBeads || !view.isForBeads) view,
+  ];
 }
 
 /// What happens to stitches that aren't highlighted.
@@ -93,12 +119,19 @@ class ChartLook {
 
   bool get isHighlighting => highlighted.isNotEmpty;
 
+  bool get showsKnots => layers.hasKnots && showOrnaments;
+
+  /// Someone who chooses the view for beads wants to see them.
+  bool get showsBeads =>
+      layers.hasBeads && (showOrnaments || layers.isForBeads);
+
   /// The kinds of stitches that can be seen, and aren't only faded.
   Set<StitchKind> get kinds => {
     for (final kind in layers.kinds)
       if (switch (kind) {
         StitchKind.part => showParts,
-        StitchKind.ornament => showOrnaments,
+        StitchKind.knot => showOrnaments,
+        StitchKind.bead => showsBeads,
         _ => true,
       })
         kind,
