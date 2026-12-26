@@ -192,6 +192,7 @@ What was compared:
 | Charts that also exist as a chart file, 50 PDFs | In 49, every full stitch is at the right place with the right thread. The other one is Piggies in black and white, where the PDF itself has no symbol for 160 squares. The app says which thread is missing |
 | Their part stitches, 19 PDFs | Right in 18. In FlossCross's test chart, 96 of 471 are different, because petite stitches in two colours look the same as a ¾ and a ¼ |
 | Their backstitch, 25 PDFs | Complete in 19. In five others, 1 to 8 steps are missing or a little off, of 548 to 2,204. In the last one, 68 of 652 are missing, and specialty stitches are read as backstitch |
+| Symbols | Compared with the PDF by eye. Nearly all are clean, also where backstitch runs through them. type-e still has small numbers next to its symbols, and a magazine chart has a few bits of text among them |
 | Damaged PDFs | One made-up PDF, cut off or changed in 60 ways. All give a chart or a message |
 
 Largest so far: 480 × 270 squares with 294 threads, on 80 pages.
