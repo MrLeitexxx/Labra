@@ -85,6 +85,20 @@ class PdfDraft {
       symbols.every((s) => s.count == 0 || s.thread != null) &&
       lineLooks.every((l) => l.thread != null);
 
+  /// The threads of the list that aren't used, although they should be: for a
+  /// colour that the PDF shows without a symbol, for example.
+  List<DraftThread> get unusedThreads {
+    final used = {
+      for (final s in symbols)
+        if (s.count > 0) s.thread?.key,
+      for (final l in lineLooks) l.thread?.key,
+    };
+    return [
+      for (final t in threads)
+        if (t.isSure && !used.contains(t.key)) t,
+    ];
+  }
+
   static Map<int, Set<Corner>> _byLook(Map<Corner, int> corners) {
     final result = <int, Set<Corner>>{};
     for (final MapEntry(key: corner, value: look) in corners.entries) {
@@ -321,6 +335,7 @@ class DraftThread {
     this.kind = ListKind.stitches,
     this.printed,
     this.lineStrands,
+    this.isSure = true,
   });
 
   /// More than one for a blend.
@@ -333,6 +348,9 @@ class DraftThread {
   /// How many stitches the PDF says there are.
   final int? printed;
   final int? lineStrands;
+
+  /// Whether it belongs to the list, and isn't only a number in a text.
+  final bool isSure;
 
   /// The same for the same threads.
   late final String key = (threads.map((t) => t.fullCode).toList()..sort())

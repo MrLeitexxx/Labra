@@ -67,7 +67,10 @@ class _Assembly {
     inCorners.forEach((look, n) => counts.putIfAbsent(look, () => n));
     final listed = reader.read(cells, counts);
     for (final thread in listed) {
-      _threads[thread] = _draftThread(thread);
+      _threads[thread] = _draftThread(
+        thread,
+        isInList: _isInList(thread, listed),
+      );
     }
 
     final byLook = <int, List<ListedThread>>{};
@@ -215,7 +218,10 @@ class _Assembly {
     return result.values.toList();
   }
 
-  static DraftThread _draftThread(ListedThread listed) {
+  static DraftThread _draftThread(
+    ListedThread listed, {
+    required bool isInList,
+  }) {
     final threads = <Thread>[];
     final colors = <int>[];
     for (final (brand, code) in listed.threads) {
@@ -238,7 +244,41 @@ class _Assembly {
       kind: listed.kind,
       printed: listed.printed,
       lineStrands: listed.kind == ListKind.lines ? listed.strands : null,
+      isSure: colors.isNotEmpty && isInList,
     );
+  }
+
+  /// Whether [thread] is a line of the list for sure. Other texts have numbers
+  /// too, and many lists have the same colour of other brands in the row.
+  static bool _isInList(ListedThread thread, List<ListedThread> listed) {
+    if (thread.look != null) return true;
+    // “Size: 1 x 7.00 (21 x 98 stitches)” isn't a thread.
+    if (thread.name.isEmpty || thread.name.contains(RegExp(r'\d'))) {
+      return false;
+    }
+    if (thread.kind == ListKind.lines && thread.line == null) {
+      return listed.every((o) => o.line == null);
+    }
+    final left = thread.codes.first.left;
+    bool isOnPage(ListedThread o) => o != thread && o.page == thread.page;
+    if (listed.any(
+      (o) =>
+          isOnPage(o) &&
+          (o.y - thread.y).abs() < 3 &&
+          o.codes.first.left < left &&
+          (o.look != null || o.kind == thread.kind && o.name == thread.name),
+    )) {
+      return false;
+    }
+    return thread.kind != ListKind.stitches ||
+        // Right below or above threads that have a symbol.
+        listed.any(
+          (o) =>
+              isOnPage(o) &&
+              o.look != null &&
+              (o.codes.first.left - left).abs() < 3 &&
+              (o.y - thread.y).abs() < 60,
+        );
   }
 
   /// In some charts a knot is on top of a symbol. That is a look of its own

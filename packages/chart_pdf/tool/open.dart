@@ -4,7 +4,6 @@ import 'dart:io';
 
 import 'package:chart/chart.dart';
 import 'package:chart_pdf/chart_pdf.dart';
-import 'package:chart_pdf/src/assembly.dart';
 
 import 'check.dart' show truthOf;
 
@@ -33,7 +32,7 @@ void main(List<String> args) {
         'guessed ${draft.symbols.where((s) => s.isGuess).map((s) => s.count)} '
         'lines ${draft.lineLooks.where((s) => s.isGuess).map((s) => s.count)}; '
         '${draft.symbols.where((s) => s.path == null).length} no path; '
-        '${opened.problems}',
+        '${opened.problems}; unused ${draft.unusedThreads.map((t) => t.key)}',
       );
       if (isLong) {
         stdout.writeln('      knots at ${draft.knots.take(12).toList()}');

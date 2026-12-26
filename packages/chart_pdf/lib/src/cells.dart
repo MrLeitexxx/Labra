@@ -276,7 +276,11 @@ class _CellReader {
           if (!_isSmall(s, small)) continue;
           // A knot on top of the stitch, if there are such knots elsewhere.
           if (knots.any((k) => k.$3 == s.shape)) {
-            result.between.add((_tidy(s.cx), _tidy(s.cy), _lookOf([s])));
+            result.between.add((
+              _tidy(s.cx),
+              _tidy(s.cy),
+              _lookOf([s], isKnot: true),
+            ));
           } else {
             result.ignored++;
           }
@@ -300,7 +304,20 @@ class _CellReader {
         final byCount = [
           for (final sight in group) (counts[_nameOf([sight])] ?? 0, sight),
         ]..sort((a, b) => b.$1 - a.$1);
-        if (byCount.first.$1 >= 4) sights = [byCount.first.$2];
+        if (byCount.first.$1 >= 4) {
+          sights = [byCount.first.$2];
+          for (final (_, s) in byCount.skip(1)) {
+            if (knots.any((k) => k.$3 == s.shape)) {
+              result.between.add((
+                _tidy(s.cx),
+                _tidy(s.cy),
+                _lookOf([s], isKnot: true),
+              ));
+            } else {
+              result.ignored++;
+            }
+          }
+        }
       }
       final look = _lookOf(sights);
       final before = result.whole[(column, row)];
@@ -390,6 +407,11 @@ class _CellReader {
       final top = path.map((s) => s.y1).reduce(min);
       final w = path.map((s) => s.x1).reduce(max) - left;
       final h = path.map((s) => s.y1).reduce(max) - top;
+      // The symbol itself can have an outline.
+      if ((w - s.area.right + s.area.left).abs() < grid.pitch * .05 &&
+          (h - s.area.bottom + s.area.top).abs() < grid.pitch * .05) {
+        continue;
+      }
       if (max(w, h) < grid.pitch * .62) {
         final corner = Corner.at(
           left: grid.columnAt(left + w / 2) - column < .5,
@@ -739,7 +761,10 @@ class _CellReader {
     return largest;
   }
 
+  /// In the middle of its square it isn't one of a part stitch.
   static bool _isSmall(_Sight s, Map<int, double> largest) =>
+      (s.x - .5).abs() > .08 &&
+      (s.y - .5).abs() > .08 &&
       s.scale < (largest[s.isChar ? -1 : s.shape] ?? 0) * .75;
 
   /// Without what is there twice, such as a shape and its outline.
