@@ -60,6 +60,8 @@ class _OxsReader {
     final height = _size(properties['chartheight']);
     Chart.checkSize(width, height);
 
+    final isFlossCross = properties['software'] == 'FlossCross';
+
     final numbers = <String, int>{};
     final palette = <ChartColor>[];
     for (final (item, blends) in items) {
@@ -116,7 +118,19 @@ class _OxsReader {
       final color = colorOf(item['palindex']);
       if (color == null || color == 0) continue;
       final cell = cellOf(_number(item['x']), _number(item['y']));
-      if (cell != null) addFull(cell, color, item);
+      if (cell == null) continue;
+      switch (item['objecttype']) {
+        // FlossCross: a cross with each half in its own colour.
+        case 'bi1':
+          addPart(cell, PartStitch.half(slash: true, color: color), item);
+          final other = colorOf(item['palindex2']);
+          if (other == null || other == 0) continue;
+          addPart(cell, PartStitch.half(slash: false, color: other), item);
+        case final type? when type.startsWith('bi'):
+          problems.add(ProblemKind.unknownStitch, type);
+        default:
+          addFull(cell, color, item);
+      }
     }
 
     for (final item in partStitches) {
@@ -131,18 +145,28 @@ class _OxsReader {
         // three-quarter stitch on one side or on both.
         case '1' || '2':
           final onRight = direction == '1' ? Corner.bottomLeft : Corner.topLeft;
-          for (final (color, bare) in [
-            (left, onRight.opposite),
-            (right, onRight),
+          // FlossCross says which of the two is only a quarter stitch.
+          final (leftIsSmall, rightIsSmall) = switch (item['objecttype']) {
+            'qf1' || 'qf2' => (false, true),
+            'qf3' || 'qf4' => (true, false),
+            _ => (false, false),
+          };
+          for (final (color, bare, isSmall) in [
+            (left, onRight.opposite, leftIsSmall),
+            (right, onRight, rightIsSmall),
           ]) {
             if (color == 0) continue;
             addPart(
               cell,
-              PartStitch.threeQuarter(bare: bare, color: color),
+              isSmall
+                  ? PartStitch.quarter(bare.opposite, color)
+                  : PartStitch.threeQuarter(bare: bare, color: color),
               item,
             );
           }
-          if (left != 0 && right != 0) problems.add(ProblemKind.unclearPart);
+          if (left != 0 && right != 0 && !leftIsSmall && !rightIsSmall) {
+            problems.add(ProblemKind.unclearPart);
+          }
         case '3' || '4':
           addPart(
             cell,
@@ -216,7 +240,8 @@ class _OxsReader {
           final cell = cellOf(x, y);
           if (cell == null) continue;
           final corner = Corner.at(left: x! % 1 < 0.5, top: y! % 1 < 0.5);
-          final petite = item['petit']?.toLowerCase() == 'true';
+          // FlossCross has only petites here, and doesn't say so.
+          final petite = isFlossCross || item['petit']?.toLowerCase() == 'true';
           addPart(
             cell,
             petite

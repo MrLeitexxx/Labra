@@ -37,7 +37,7 @@ Each stitch in a square is a separate thing, with its own colour, done mark, par
 
 All of this is planned for 1.0.
 
-**Some files are unclear.** An OXS file can say that a square has two colours, but not whether that means ¾ + ¾ or ¾ + ¼. The app shows two stitches you can mark separately either way. A setting for each chart chooses how to draw them, and starts at ¾ + ¾.
+**Some files are unclear.** An OXS file from most programs can say that a square has two colours, but not whether that means ¾ + ¾ or ¾ + ¼. The app shows two stitches you can mark separately either way. A setting for each chart chooses how to draw them, and starts at ¾ + ¾.
 
 ### 1.3 Highlight a colour
 
@@ -67,7 +67,7 @@ The app recognises a file by its contents, not only by its name. Other programs 
 | `.xsd` | Pattern Maker 4 | 1.0 | Open source readers, and real files from 4.8.4. Specialty stitches and curved lines are only counted |
 | `.pat` | PCStitch 7 and 8 | 1.0 | Real files with their PDFs. Beads of version 8 are only counted |
 | `.pat` | PCStitch 5 and 6 | 1.0 | An open source reader. Not tested with real files, and the app says so |
-| `.fcjson` | FlossCross | 1.0 | Readable text, but not published. Full stitches and petites, and the rest is counted. OXS from FlossCross is safer |
+| `.fcjson` | FlossCross | 1.0 | Not published. Compared with the OXS and PDF of the same chart: every kind of stitch in it is the same. Kinds that weren't in it are counted |
 | `.embproj` | Embroiderly | 1.1 | Open source |
 | `.kxs` | KXStitch | 1.1 | Open source |
 | `.xst` | Cstitch | Through Bizzilla | Open it in Bizzilla and save it as `.bizzilla`. The file holds the photo and steps, not the pattern |

@@ -127,7 +127,7 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('says what to do if Labra hardly knows the program', (
+  testWidgets('says what to do if Labra hardly knows this kind of file', (
     tester,
   ) async {
     const image = {
@@ -151,6 +151,12 @@ void main() {
           'height': 1,
           'cross': [0],
           'backstitch': [1, 2],
+        },
+        // Labra hasn't been tested with a file that has two layers.
+        {
+          'width': 1,
+          'height': 1,
+          'cross': [0],
         },
       ],
     };

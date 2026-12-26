@@ -383,6 +383,23 @@ void main() {
     await tester.pumpAndSettle();
     await shot('3_threads');
   });
+  look('flosscross', 'fcjson test.fcjson', const Size(700, 400), 2, (
+    tester,
+    session,
+    shot,
+  ) async {
+    session.look = session.look.copyWith(showMap: false);
+    for (final (name, center, scale) in const [
+      ('1', Offset(53, 21), 30.0),
+      ('2', Offset(92, 20), 30.0),
+      ('3', Offset(20, 31), 30.0),
+      ('4', Offset(17, 60), 14.0),
+    ]) {
+      position(tester).animateTo(center, scale);
+      await tester.pumpAndSettle();
+      await shot(name);
+    }
+  });
   look('kinds', 'kinds', const Size(400, 640), 2, (
     tester,
     session,

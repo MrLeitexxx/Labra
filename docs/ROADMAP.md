@@ -146,11 +146,11 @@ The speed of marking, measured on the same laptop and with the same chart as in 
 
 - ☑ Pattern Maker 4, and PCStitch 7 and 8. Version 8 was planned for later, but most files found online have it
 - ◐ PCStitch 5 and 6. They follow KXStitch's source, but no real file was found to test with, so the app says so
-- ◐ FlossCross: full stitches and petites. The app counts the rest and advises to use OXS
+- ☑ FlossCross: full, half, ¾, ¼, petite and two-colour stitches, and backstitch. A half stitch in the other direction (`\`) wasn't in the test file, so it is only counted
 - ☑ The check screen after import, with a list of what couldn't be read
 - ☑ Clear messages for files we can't read, with what to do instead
 - ☑ A real file from FlossCross with every kind of stitch
-- ☐ The same chart from FlossCross as OXS or PDF. It shows which corner or diagonal each kind means, and where the backstitch goes
+- ☑ The same chart from FlossCross as OXS and PDF. It showed which corner or diagonal each kind means, and where the backstitch goes
 - ☑ Beads apart from knots, with two views of their own
 - ☐ A real PCStitch 8 file with beads, with its PDF. Until then, these files open without their beads, and the app says how many are missing
 
@@ -164,6 +164,7 @@ What was compared:
 | Pattern Maker, Piggies | All squares are the same as in its OXS file |
 | PCStitch, 271 free files | All open without problems: 36 of version 7, and 235 of version 8 |
 | PCStitch, 33 of them with a one-page PDF | 30 match in every symbol. In the other 3, the PDF prints some symbols more than once |
+| FlossCross, a chart with every kind of stitch | Every stitch is the same from `.fcjson` and OXS, and the PDF has its symbols in the same corners |
 | Damaged files, about 143,000 | Real files, cut off or changed at random. All give a chart or a message, none a crash |
 
 Not read yet: specialty stitches and curved lines of Pattern Maker, which the check screen counts, and the beads of PCStitch 8, which it counts too.

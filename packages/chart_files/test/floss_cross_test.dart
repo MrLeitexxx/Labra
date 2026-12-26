@@ -9,6 +9,8 @@ Uint8List flossCrossFile({
   List<Object?> cross = const [0, 1, null, -1, 1, 0],
   List<Object?> backstitch = const [],
   Object? kind = 'cr',
+  int floss = 0,
+  int layers = 1,
   List<Object?>? corners,
   List<num> black = const [0, 0, 0],
 }) => utf8.encode(
@@ -33,16 +35,17 @@ Uint8List flossCrossFile({
           ],
           'crossIndexes': [
             {'tp': 'cr', 'fi': 1},
-            {'tp': kind, 'fi': 0, 'fis': ?corners},
+            {'tp': kind, 'fi': floss, 'fis': ?corners},
           ],
           'layers': [
-            {
-              'width': 3,
-              'height': 2,
-              'position': {'top': 0, 'left': 0},
-              'cross': cross,
-              'backstitch': backstitch,
-            },
+            for (var i = 0; i < layers; i++)
+              {
+                'width': 3,
+                'height': 2,
+                'position': {'top': 0, 'left': 0},
+                'cross': cross,
+                'backstitch': backstitch,
+              },
           ],
           'defaults': {'crossStrands': 2, 'bsStrands': 1},
           'cloth': {
@@ -66,21 +69,25 @@ void main() {
     expect((red.code, red.color), ('DMC 321', 0xc72b3b));
     expect((red.threads.single.strands, red.lineStrands), (2, 1));
     expect((chart.fabric.name, chart.fabric.color), ('aida', 0xf1eaed));
-    // The format isn't published, so the user should check the chart.
-    expect(opened.problems.single.kind, ProblemKind.untested);
+    expect(opened.problems, isEmpty);
   });
 
   test('counts what it can’t read', () {
-    String problems(Uint8List bytes) =>
-        '${openCharts(bytes).single.problems.skip(1)}';
+    String problems(Uint8List bytes) => '${openCharts(bytes).single.problems}';
     expect(
       problems(flossCrossFile(backstitch: [{}, {}, {}])),
-      '(3 × unknownStitch (backstitch))',
+      '[3 × unknownStitch (backstitch)]',
     );
-    expect(problems(flossCrossFile(kind: 'hf')), '(2 × unknownStitch (hf))');
+    // Probably a half stitch the other way, but no file has shown it yet.
+    expect(problems(flossCrossFile(kind: 'hc1')), '[2 × unknownStitch (hc1)]');
+    expect(
+      problems(flossCrossFile(kind: 'qt1', floss: 5)),
+      '[2 × unknownColor]',
+    );
+    expect(problems(flossCrossFile(kind: 'qf1')), '[2 × unknownStitch (qf1)]');
     expect(
       problems(flossCrossFile(cross: [0, 0, 0, 0, 0, 7])),
-      '(1 × unknownColor)',
+      '[1 × unknownColor]',
     );
   });
 
@@ -93,7 +100,70 @@ void main() {
       PartStitch.petite(Corner.topLeft, 2),
       PartStitch.petite(Corner.bottomLeft, 1),
     ]);
-    expect('${opened.problems.skip(1)}', '(2 × unknownColor)');
+    expect('${opened.problems}', '[2 × unknownColor]');
+  });
+
+  test('reads each kind of part stitch', () {
+    const half = PartStitch.half(slash: true, color: 2);
+    const small = PartStitch.quarter, most = PartStitch.threeQuarter;
+    for (final (kind, expected) in [
+      ('hc2', [const PartStitch.half(slash: true, color: 1)]),
+      ('bi1', [half, const PartStitch.half(slash: false, color: 1)]),
+      ('qt1', [most(bare: Corner.topRight, color: 1)]),
+      ('qt2', [most(bare: Corner.bottomRight, color: 1)]),
+      ('qt3', [most(bare: Corner.bottomLeft, color: 1)]),
+      ('qt4', [most(bare: Corner.topLeft, color: 1)]),
+      for (final (kind, corner) in const [
+        ('qf1', Corner.topRight),
+        ('qf2', Corner.bottomRight),
+        ('qf3', Corner.bottomLeft),
+        ('qf4', Corner.topLeft),
+      ])
+        (kind, [most(bare: corner, color: 2), small(corner, 1)]),
+    ]) {
+      final file = flossCrossFile(kind: kind, corners: [1, 0]);
+      final OpenedChart(:chart, :problems) = openCharts(file).single;
+      expect(chart.full, [2, 0, 0, 0, 0, 2], reason: kind);
+      expect(
+        [
+          for (final (i, part) in chart.parts.indexed)
+            if (chart.partCells[i] == 1) part,
+        ],
+        unorderedEquals(expected),
+        reason: kind,
+      );
+      expect(problems, isEmpty, reason: kind);
+    }
+  });
+
+  test('reads backstitch', () {
+    final file = flossCrossFile(
+      backstitch: [
+        {
+          'c': 1,
+          'p': [
+            [0, 0, 1.5, 2],
+            [2, 1, 9, 1],
+          ],
+        },
+        {
+          'c': 7,
+          'p': [
+            [0, 0, 1, 1],
+          ],
+        },
+      ],
+    );
+    final OpenedChart(:chart, :problems) = openCharts(file).single;
+    final line = chart.lines.single;
+    expect((line.x1, line.y1, line.x2, line.y2), (0, 0, 1.5, 2));
+    expect((line.color, line.kind), (2, LineKind.backstitch));
+    expect('$problems', '[1 × outside, 1 × unknownColor]');
+  });
+
+  test('says so if there are layers, which no real file has shown yet', () {
+    final opened = openCharts(flossCrossFile(layers: 2)).single;
+    expect('${opened.problems}', '[1 × untested (FlossCross)]');
   });
 
   test('reads colours with decimals, as newer versions write them', () {

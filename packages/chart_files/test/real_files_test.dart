@@ -220,34 +220,35 @@ void main() {
     }
   }, skip: skip);
 
-  test('FlossCross with every kind of stitch', () {
-    final opened = _open('fcjson test.fcjson');
-    final chart = opened.chart;
-    expect((chart.width, chart.height), (123, 123));
-    expect(chart.palette.first.color, 0x327b8c);
-    // 24 squares with four petites each. Those of the last thread are one line
-    // that someone drew.
-    expect(chart.parts, hasLength(4 * 24));
-    expect(chart.parts.where((stitch) => stitch.color == 20), hasLength(38));
+  test('FlossCross with every kind of stitch, also as OXS', () {
+    final a = _open('fcjson test.fcjson'), b = _open('icon-512_png.oxs');
+    for (final OpenedChart(:chart, :problems) in [a, b]) {
+      expect((chart.width, chart.height), (123, 123));
+      // The PDF shows a symbol in each corner that a stitch covers.
+      final kinds = <PartKind, int>{};
+      for (final stitch in chart.parts) {
+        kinds.update(stitch.kind, (n) => n + 1, ifAbsent: () => 1);
+      }
+      expect(kinds, {
+        PartKind.half: 17 + 2 * 62,
+        PartKind.threeQuarter: 28 + 27 + 17 + 18 + 72,
+        PartKind.quarter: 23 + 22 + 15 + 12,
+        PartKind.petite: 4 * 24,
+      });
+      expect(chart.lines, hasLength(5));
+      expect(problems, isEmpty);
+    }
+    expect(b.chart.full, a.chart.full);
+    // The two stitches of a square can be in any order.
+    List<String> parts(Chart chart) => [
+      for (final (i, stitch) in chart.parts.indexed)
+        '${chart.partCells[i]} $stitch',
+    ]..sort();
+    expect(parts(b.chart), parts(a.chart));
+    expect('${b.chart.lines}', '${a.chart.lines}');
     expect(
-      {
-        for (final problem in opened.problems)
-          if (problem.kind == ProblemKind.unknownStitch)
-            problem.detail: problem.count,
-      },
-      {
-        'bi1': 62,
-        'qt1': 28,
-        'qt2': 27,
-        'qt3': 17,
-        'qt4': 18,
-        'qf1': 23,
-        'qf2': 22,
-        'qf3': 15,
-        'qf4': 12,
-        'hc2': 17,
-        'backstitch': 5,
-      },
+      [for (final color in b.chart.palette) color.code],
+      [for (final color in a.chart.palette) color.code],
     );
   }, skip: skip);
 }

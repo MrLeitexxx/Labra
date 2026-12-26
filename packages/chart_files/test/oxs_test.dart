@@ -191,4 +191,44 @@ void main() {
       );
     }
   });
+
+  test('two colours in one square, as FlossCross writes them', () {
+    final opened = _open(
+      '<fullstitches>'
+      '<stitch x="0" y="0" palindex="1" palindex2="2" objecttype="bi1"/>'
+      '<stitch x="1" y="0" palindex="1" palindex2="2" objecttype="bi2"/>'
+      '</fullstitches><partstitches>'
+      '<partstitch x="2" y="0" palindex1="1" palindex2="2" direction="1" objecttype="qf1"/>'
+      '<partstitch x="3" y="0" palindex1="1" palindex2="2" direction="2" objecttype="qf4"/>'
+      '</partstitches>',
+    );
+    final Chart(:full, :parts, :partCells) = opened.chart;
+    expect(full, everyElement(0));
+    List<PartStitch> at(int cell) => [
+      for (final (i, stitch) in parts.indexed)
+        if (partCells[i] == cell) stitch,
+    ];
+    expect(
+      at(0),
+      unorderedEquals(const [
+        PartStitch.half(slash: true, color: 1),
+        PartStitch.half(slash: false, color: 2),
+      ]),
+    );
+    expect(
+      at(2),
+      unorderedEquals(const [
+        PartStitch.threeQuarter(bare: Corner.topRight, color: 1),
+        PartStitch.quarter(Corner.topRight, 2),
+      ]),
+    );
+    expect(
+      at(3),
+      unorderedEquals(const [
+        PartStitch.quarter(Corner.topLeft, 1),
+        PartStitch.threeQuarter(bare: Corner.topLeft, color: 2),
+      ]),
+    );
+    expect('${opened.problems}', '[1 × unknownStitch (bi2)]');
+  });
 }
