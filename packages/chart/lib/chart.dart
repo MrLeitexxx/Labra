@@ -7,6 +7,7 @@ export 'src/corrections.dart';
 export 'src/finder.dart';
 export 'src/history.dart';
 export 'src/marks.dart';
+export 'src/pairs.dart';
 export 'src/palette.dart';
 export 'src/progress.dart';
 export 'src/shapes.dart';

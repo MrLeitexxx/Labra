@@ -6,6 +6,7 @@ import 'package:xml/xml.dart' show XmlException;
 import 'package:xml/xml_events.dart';
 
 import 'opened_chart.dart';
+import 'oxs_writer.dart';
 
 /// Reads an OXS file, an open format that many programs write.
 ///
@@ -61,6 +62,7 @@ class _OxsReader {
     Chart.checkSize(width, height);
 
     final isFlossCross = properties['software'] == 'FlossCross';
+    final isOwn = properties['software'] == oxsSoftware;
 
     final numbers = <String, int>{};
     final palette = <ChartColor>[];
@@ -97,6 +99,7 @@ class _OxsReader {
 
     final full = Uint16List(width * height);
     final parts = <int, List<PartStitch>>{};
+    final unclear = <int>{};
     final lines = <LineStitch>[];
     final ornaments = <Ornament>[];
     final fullDone = <int>[], lineDone = <int>[], ornamentDone = <int>[];
@@ -164,8 +167,11 @@ class _OxsReader {
               item,
             );
           }
-          if (left != 0 && right != 0 && !leftIsSmall && !rightIsSmall) {
+          // FlossCross has other names for two of the same size.
+          final isClear = isOwn || leftIsSmall || rightIsSmall;
+          if (left != 0 && right != 0 && !isClear) {
             problems.add(ProblemKind.unclearPart);
+            unclear.add(cell);
           }
         case '3' || '4':
           addPart(
@@ -282,6 +288,7 @@ class _OxsReader {
       parts: parts,
       lines: lines,
       ornaments: ornaments,
+      unclear: unclear,
     );
     final marks = Marks(chart)
       ..put(fullDone, Mark.done)

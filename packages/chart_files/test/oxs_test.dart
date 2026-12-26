@@ -68,6 +68,15 @@ void main() {
     expect((c.ownCorner, d.ownCorner), (Corner.topLeft, Corner.bottomRight));
     expect(opened.problems.single.kind, ProblemKind.unclearPart);
     expect(opened.problems.single.count, 2);
+    expect(chart.unclear, {1, 2});
+    final project = LabraProject(
+      id: 'a',
+      title: '',
+      marks: PairStyle.darkLarge.applyTo(MarkHistory(opened.marks)).marks,
+    );
+    final saved = LabraProject.decode(project.encode()).chart;
+    expect(saved.unclear, {1, 2});
+    expect(PairStyle.of(saved), PairStyle.darkLarge);
   });
 
   test('all other kinds of stitches', () {

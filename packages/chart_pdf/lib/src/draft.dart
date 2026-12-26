@@ -245,6 +245,11 @@ class PdfDraft {
               LineStitch(x1, y1, x2, y2, lineColors[look]),
         ],
         ornaments: ornaments,
+        unclear: {
+          if (!isCornerSure)
+            for (final MapEntry(key: cell, value: at) in corners.entries)
+              if (at.keys.any((c) => !sureCorners.containsKey((cell, c)))) cell,
+        },
       ),
       problems: [
         ...problems,

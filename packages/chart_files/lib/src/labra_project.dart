@@ -401,6 +401,7 @@ Map<String, Object?> _chartToJson(Chart chart) => {
     for (final item in chart.ornaments)
       [item.x, item.y, item.kind.name, item.color, ?item.millimetres],
   ],
+  if (chart.unclear.isNotEmpty) 'unclear': [...chart.unclear],
 };
 
 List<Object> _threadsToJson(List<Thread> threads) => [
@@ -522,6 +523,11 @@ Chart _readChart(JsonObject o) {
         _ => throw FormatException('Bad ornament', item),
       },
     ),
+    // Older versions didn't write this, and it only offers a choice.
+    unclear: switch (o.map['unclear']) {
+      final List<Object?> cells => {...cells.whereType<int>()},
+      _ => const {},
+    },
   );
 }
 

@@ -82,6 +82,7 @@ Positions count from the top left corner of the chart. One unit is one square, s
 | `parts` | `[column, row, kind, corners, colour]`. A square can have several. Kinds: `quarter`, `half`, `threeQuarter`, `petite`. Corners are those that the stitch covers |
 | `lines` | `[x1, y1, x2, y2, kind, colour]`. Kinds: `backstitch`, and `straight` for one long stitch |
 | `ornaments` | `[x, y, kind, colour, size in mm]`. Kinds: `knot`, `bead`, `button`, `sequin`. The size is optional |
+| `unclear` | Optional. The squares, counted row by row from 0, that have two colours without the file saying if one of them is only a quarter stitch. The app lets the user choose for all of them |
 
 The largest chart has 16,777,216 squares, and 1,048,576 stitches of the other kinds. A line counts once more for every square of its length.
 
