@@ -75,9 +75,10 @@ import 'thread_picker.dart';
     notes.add(texts.halvesNote);
   }
   final symbols = draft.symbols.where((s) => s.count > 0);
-  if (symbols.any((s) => s.path == null) &&
-      symbols.any((s) => s.path != null)) {
-    notes.add(texts.ownSymbols);
+  final without = symbols.where((s) => s.path == null).length;
+  // A chart with only colours has none, so there is nothing to explain.
+  if (without > 0 && without < symbols.length) {
+    notes.add(texts.someOwnSymbols(without));
   }
   notes.add(texts.pdfNote);
   return (leftOut: leftOut, notes: notes);

@@ -40,6 +40,7 @@
   "problemUntested": "Labra non è stata provata con file veri di {program}. Confronta lo schema con l’originale prima di iniziare.",
   "problemUntestedOxs": "Labra non è stata provata abbastanza con i file di {program}. Confronta lo schema con l’originale prima di iniziare. Se qualcosa è sbagliato, salvalo lì come OXS e apri quel file qui.",
   "ownSymbols": "Labra non può usare i simboli di questo file, quindi ne ha scelti di suoi. Possono essere diversi da quelli del tuo schema stampato.",
+  "someOwnSymbols": "{count, plural, one{Labra non ha trovato il simbolo di {count} colore, quindi ne ha scelto uno.} other{Labra non ha trovato i simboli di {count} colori, quindi ne ha scelti alcuni.}} Lo schema stampato può essere diverso.",
   "readingPdf": "Lettura del PDF…",
   "readingPdfLong": "Per uno schema grande può volerci un po’.",
   "damagedPdf": "Questo PDF è danneggiato, oppure è fatto in un modo che Labra non può leggere. Copialo o scaricalo di nuovo.",

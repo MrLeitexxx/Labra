@@ -159,6 +159,14 @@
     }
   },
   "ownSymbols": "Labra can’t use the symbols of this file, so it chose its own. They may differ from your printed chart.",
+  "someOwnSymbols": "{count, plural, one{Labra found no symbol for {count} colour, so it chose one.} other{Labra found no symbol for {count} colours, so it chose some.}} Your printed chart may look different there.",
+  "@someOwnSymbols": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "readingPdf": "Reading the PDF…",
   "readingPdfLong": "This can take a while for a large pattern.",
   "damagedPdf": "This PDF is damaged, or made in a way that Labra can’t read. Copy or download it again.",

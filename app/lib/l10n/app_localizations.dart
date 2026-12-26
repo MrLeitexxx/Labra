@@ -335,6 +335,12 @@ abstract class AppLocalizations {
   /// **'Labra can’t use the symbols of this file, so it chose its own. They may differ from your printed chart.'**
   String get ownSymbols;
 
+  /// No description provided for @someOwnSymbols.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Labra found no symbol for {count} colour, so it chose one.} other{Labra found no symbol for {count} colours, so it chose some.}} Your printed chart may look different there.'**
+  String someOwnSymbols(int count);
+
   /// No description provided for @readingPdf.
   ///
   /// In en, this message translates to:

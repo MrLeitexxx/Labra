@@ -199,6 +199,19 @@ class AppLocalizationsIt extends AppLocalizations {
       'Labra non può usare i simboli di questo file, quindi ne ha scelti di suoi. Possono essere diversi da quelli del tuo schema stampato.';
 
   @override
+  String someOwnSymbols(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Labra non ha trovato i simboli di $count colori, quindi ne ha scelti alcuni.',
+      one:
+          'Labra non ha trovato il simbolo di $count colore, quindi ne ha scelto uno.',
+    );
+    return '$_temp0 Lo schema stampato può essere diverso.';
+  }
+
+  @override
   String get readingPdf => 'Lettura del PDF…';
 
   @override

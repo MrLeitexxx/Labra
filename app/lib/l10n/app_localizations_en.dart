@@ -200,6 +200,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'Labra can’t use the symbols of this file, so it chose its own. They may differ from your printed chart.';
 
   @override
+  String someOwnSymbols(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Labra found no symbol for $count colours, so it chose some.',
+      one: 'Labra found no symbol for $count colour, so it chose one.',
+    );
+    return '$_temp0 Your printed chart may look different there.';
+  }
+
+  @override
   String get readingPdf => 'Reading the PDF…';
 
   @override
