@@ -36,7 +36,6 @@ void main() {
   test('keeps projects, and lists the last used first', () async {
     expect(await store.list(), isEmpty);
     await create('a', source: 'x');
-    await Future<void>.delayed(const Duration(milliseconds: 1100));
     await create('b', title: 'Ship');
     expect(
       [for (final info in await store.list()) info.title],
@@ -54,6 +53,15 @@ void main() {
     expect(a.done, 2);
     expect(a.total, 26);
     expect(a.source, 'x');
+  });
+
+  test('knows when a project was used, also from the first versions', () async {
+    await create('a');
+    file('a', 'info.json').writeAsStringSync(
+      '{"title": "Boat", "done": 0, "total": 26, "opened": 1782475200}',
+    );
+    final [info] = await store.list();
+    expect(info.opened.toUtc(), DateTime.utc(2026, 6, 26, 12));
   });
 
   test('everything is there again, also undo and what was on screen', () async {

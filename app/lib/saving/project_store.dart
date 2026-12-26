@@ -35,7 +35,11 @@ class ProjectInfo {
         title: title,
         done: done,
         total: total,
-        opened: DateTime.fromMillisecondsSinceEpoch(opened * 1000),
+        // The first versions saved whole seconds, and two projects can be used
+        // in the same one.
+        opened: DateTime.fromMillisecondsSinceEpoch(
+          opened < 100000000000 ? opened * 1000 : opened,
+        ),
         source: json['source'] as String?,
       ),
     _ => throw FormatException('Bad info', json),
@@ -55,7 +59,7 @@ class ProjectInfo {
     'title': title,
     'done': done,
     'total': total,
-    'opened': opened.millisecondsSinceEpoch ~/ 1000,
+    'opened': opened.millisecondsSinceEpoch,
     'source': ?source,
   };
 }
