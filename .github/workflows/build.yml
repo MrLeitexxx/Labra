@@ -34,8 +34,10 @@ jobs:
       - run: dart test
         working-directory: packages/chart_pdf
       # From the app's folder, or the tests can't find the app's assets.
-      - run: flutter test
+      - run: flutter test --file-reporter json:tests.json
         working-directory: app
+      - if: failure()
+        run: test ! -f app/tests.json || python3 tool/failed_tests.py app/tests.json
 
   build:
     name: ${{ matrix.target }}
