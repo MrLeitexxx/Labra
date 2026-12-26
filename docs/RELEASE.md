@@ -57,7 +57,7 @@ Google is introducing [developer verification](https://developer.android.com/dev
 - [x] Make the release key.
 - [x] The installer was tested: install, double-click, update while Labra runs, and uninstall.
 - [ ] Back up the two key files.
-- [ ] Search the trademark registers for the name: [TMview](https://www.tmdn.org/tmview/) covers Europe and many other countries, and the [USPTO](https://tmsearch.uspto.gov/) the United States. A web search on 26 December 2026 found no software called Labra, but doesn't cover the registers.
+- [ ] Search the trademark registers for the name: [TMview](https://www.tmdn.org/tmview/) covers Europe and many other countries, and the [USPTO](https://tmsearch.uspto.gov/) the United States.
 - [ ] Register the app for developer verification.
 - [ ] A few stitchers have tried it with their own patterns ([how](TESTING.md)).
 - [ ] Someone who uses a screen reader has tried it.
