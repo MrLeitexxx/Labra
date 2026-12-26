@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:chart/chart.dart';
 import 'package:chart_files/chart_files.dart';
 
+import 'chart_place.dart';
 import 'thread_list.dart' show ListKind;
 
 /// A chart from a PDF. A PDF only says what to draw where, so some of what it
@@ -14,7 +15,7 @@ class PdfDraft {
     required this.width,
     required this.height,
     required this.fabric,
-    required this.pages,
+    required this.places,
     required this.symbols,
     required this.full,
     required this.corners,
@@ -34,8 +35,8 @@ class PdfDraft {
   final int width, height;
   final Fabric fabric;
 
-  /// The pages with the chart, counted from 0.
-  final List<int> pages;
+  /// Where the chart is in the PDF.
+  final List<ChartPlace> places;
 
   final List<DraftSymbol> symbols;
 

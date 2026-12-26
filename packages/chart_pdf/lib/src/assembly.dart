@@ -5,12 +5,14 @@ import 'package:chart/chart.dart' hide Area;
 import 'package:chart_files/chart_files.dart';
 
 import 'cells.dart';
+import 'chart_place.dart';
 import 'draft.dart';
 import 'grid.dart';
 import 'joining.dart';
 import 'lines.dart';
 import 'pdf_file.dart';
 import 'pdf_page.dart';
+import 'picture_cells.dart';
 import 'pictures.dart';
 import 'place.dart';
 import 'same_looks.dart';
@@ -36,8 +38,73 @@ List<PdfDraft> readDrafts(PdfFile file) {
   ];
 }
 
+/// Reads the chart at [places], which the user has shown. Null if there are no
+/// stitches.
+PdfDraft? readShownDraft(
+  PdfFile file,
+  List<ChartPlace> places, {
+  bool fromPicture = false,
+}) {
+  final pages = [for (var i = 0; i < file.pageCount; i++) file.read(i)];
+  final grids = findAllGrids(pages);
+  for (final page in {for (final place in places) place.page}) {
+    grids[page] = [
+      for (final place in places)
+        if (place.page == page) place.grid,
+    ];
+  }
+  final group = PageGroup(0)
+    ..parts.addAll([
+      for (final shown in places)
+        ChartPart(pages[shown.page], shown.grid, shown.place),
+    ]);
+  final reader = ThreadListReader(file, pages, grids);
+  if (!fromPicture) {
+    final assembly = _Assembly(file, pages, reader, group, [group]);
+    final CellMap(:whole, :squares, :looks) = assembly.cells;
+    // A picture of the whole chart gives a few squares at the most, such as
+    // where something was added on top of it.
+    if (whole.isNotEmpty &&
+        looks.length < 400 &&
+        !_isMostlyPicture(group.parts, whole.length)) {
+      return assembly.draft();
+    }
+  }
+  final assembly = _Assembly(file, pages, reader, group, [
+    group,
+  ], isPicture: true);
+  return assembly.cells.whole.isEmpty ? null : assembly.draft();
+}
+
+/// Whether a picture is behind the most of the chart, and has more of it than
+/// the [found] squares.
+bool _isMostlyPicture(List<ChartPart> parts, int found) {
+  var all = 0, covered = 0;
+  for (final ChartPart(:page, :grid) in parts) {
+    all += grid.count;
+    for (final mark in page.marks) {
+      if (mark.kind != MarkKind.picture) continue;
+      if (mark.width < grid.pitch * 8 || mark.height < grid.pitch * 8) continue;
+      final w = min(mark.right, grid.right) - max(mark.left, grid.left);
+      final h = min(mark.bottom, grid.bottom) - max(mark.top, grid.top);
+      if (w > 0 && h > 0) covered += w * h ~/ (grid.pitchX * grid.pitchY);
+    }
+  }
+  return covered > all * .5 && found < all * .1;
+}
+
 class _Assembly {
-  _Assembly(this.file, this.pages, this.reader, this.group, this.groups);
+  _Assembly(
+    this.file,
+    this.pages,
+    this.reader,
+    this.group,
+    this.groups, {
+    this.isPicture = false,
+  });
+
+  /// Whether to look at the page instead of what the PDF has on it.
+  final bool isPicture;
 
   final PdfFile file;
   final List<PdfPage> pages;
@@ -45,13 +112,15 @@ class _Assembly {
   final PageGroup group;
   final List<PageGroup> groups;
 
-  late final CellMap cells = readCells(group.parts, file.shapes);
+  late final CellMap cells = isPicture
+      ? readPictureCells(file, group.parts)
+      : readCells(group.parts, file.shapes);
 
   /// The threads as they are for the user, for each one in the list.
   final _threads = <ListedThread, DraftThread>{};
 
   PdfDraft draft() {
-    uniteLooks(cells, file);
+    if (!isPicture) uniteLooks(cells, file);
     final counts = <int, int>{};
     for (final look in [
       ...cells.whole.values,
@@ -140,7 +209,10 @@ class _Assembly {
       width: width,
       height: height,
       fabric: Fabric(countPerInch: _fabricCount ?? 14),
-      pages: {for (final part in group.parts) part.page.index}.toList()..sort(),
+      places: [
+        for (final ChartPart(:page, :grid, :place) in group.parts)
+          ChartPlace.of(page.index, grid, place),
+      ],
       symbols: symbols.values.toList(),
       full: full,
       corners: {
