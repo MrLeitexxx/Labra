@@ -18,6 +18,10 @@ abstract final class Journal {
   static Uint8List undo() => _line(['undo']);
   static Uint8List redo() => _line(['redo']);
 
+  /// Stitches that were marked as done from [from] up to before [to] were
+  /// stitched earlier. In seconds since 1970. See [Marks.forgetTimes].
+  static Uint8List earlier(int from, int to) => _line(['earlier', from, to]);
+
   static Uint8List _line(List<Object> json) {
     final text = utf8.encode(jsonEncode(json));
     return Uint8List.fromList([
@@ -88,6 +92,8 @@ abstract final class Journal {
           history.undo();
         case ['redo']:
           history.redo();
+        case ['earlier', final int from, final int to]:
+          history.marks.forgetTimes(from, to);
         default:
           return false;
       }
