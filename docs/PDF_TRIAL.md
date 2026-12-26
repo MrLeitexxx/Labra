@@ -2,6 +2,8 @@
 
 Done on 25 December 2026, with 13 PDFs from 9 sources. The question was how much of a chart Labra can read from a PDF.
 
+**This was the trial, before the app could open PDFs.** What it reads now is in the [roadmap](ROADMAP.md), under phase 5. One number below was wrong: Chart G has 2,329 full stitches, not 2,423.
+
 ## In brief
 
 - **Symbols: very good.** 11 of the 13 charts were read. Wherever we could compare, not one square was wrong.

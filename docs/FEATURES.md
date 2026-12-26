@@ -81,9 +81,10 @@ PDF matters most, because it is how most patterns are sold.
 | PDF with symbols as text, such as those made for Pattern Keeper | 1.0 | Read automatically |
 | PDF with symbols as drawings or small pictures | 1.0 | Symbols are matched by shape. You check the result |
 | PDF with coloured squares and a thread list | 1.0 | Squares are matched to the list by colour. You check the result |
-| Charts over several pages, with or without repeated rows | 1.0 | Joined into one chart. You can correct the order and overlap |
+| Charts over several pages, with or without repeated rows | 1.0 | Joined into one chart. If that goes wrong, you show where each page belongs |
 | Backstitch and part stitches in a PDF | 1.0 | Read where the PDF draws them as lines or small symbols. Otherwise you can add them by hand |
 | Scanned pages, photos and screenshots of charts | 1.1 | You place a grid over the picture and mark squares. Highlighting a colour needs symbol recognition, which won't always work |
+| PDF where the whole chart is one clear picture | 1.0 | You show the corners of the chart. The app counts the squares and reads their colours or symbols |
 | PDF with a password | 1.0 | Opens if you type the password |
 
 After every import, a check screen shows the size, the number of colours, the count for each thread compared with the PDF's own list, and anything that couldn't be read. **The app never leaves something out without saying so.**

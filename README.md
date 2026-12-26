@@ -4,7 +4,7 @@ Stitch from a cross stitch chart and mark what is done, on Windows and Android. 
 
 *Labra* is Maltese for needle.
 
-**Early version.** The app opens charts from Bizzilla, Pattern Maker, PCStitch and FlossCross, and OXS files. It highlights colours, shows backstitch on its own, and marks what is done. See the [roadmap](docs/ROADMAP.md) and the [feature list](docs/FEATURES.md).
+**Early version.** The app opens charts from Bizzilla, Pattern Maker, PCStitch and FlossCross, OXS files and PDF charts. It highlights colours, shows backstitch on its own, and marks what is done. See the [roadmap](docs/ROADMAP.md) and the [feature list](docs/FEATURES.md).
 
 ## Building
 
@@ -22,11 +22,13 @@ Before sending a change, run these from the main folder:
 dart format .
 flutter analyze
 dart test packages/chart packages/chart_files
-cd app
+cd packages/chart_pdf
+dart test
+cd ../../app
 flutter test
 ```
 
-To see screens with your own files without starting the app, or to measure the speed, read the start of `app/tool/look_test.dart` and `app/tool/speed.dart`.
+To see screens with your own files without starting the app, or to measure the speed, read the start of `app/tool/look_test.dart`, `app/tool/look_pdf_test.dart` and `app/tool/speed.dart`. The tools in `packages/chart_pdf/tool` show what Labra finds in a PDF. `open.dart` is the one to start with.
 
 ## Structure
 
@@ -35,6 +37,8 @@ To see screens with your own files without starting the app, or to measure the s
 | `app` | The app |
 | `packages/chart` | A chart, its stitches and what is done. No screen code |
 | `packages/chart_files` | Reads chart files, and reads and writes Labra's own projects |
+| `packages/chart_pdf` | Reads charts from PDFs, with Google's PDFium |
+| `data/threads` | Thread lists of DMC, Anchor and Madeira |
 | `branding` | Icon. `python branding/render.py` makes all sizes |
 | `docs` | Roadmap, feature list, [project file format](docs/LABRA_FORMAT.md), [PDF trial](docs/PDF_TRIAL.md) and notes on the test files |
 | `tool/pdf_trial` | The trial with PDFs. Not part of the app |

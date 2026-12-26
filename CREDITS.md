@@ -8,6 +8,12 @@ The symbols on charts are those of [Bizzilla](https://github.com/MrLeitexxx/Bizz
 
 DMC, Anchor and other brands are trademarks of their owners, who have no connection with this project. The colours shown on screen are approximations, not official values.
 
+The lists of numbers, names and colours come from [Embroiderly](https://github.com/embroidery-space/embroiderly) by Nazar Antoniuk (GPL 3), and from Bizzilla, which has some of them from Cstitch by Simon Norberg.
+
+## Reading PDFs
+
+[PDFium](https://pdfium.googlesource.com/pdfium/) by Google and others, under the Apache License 2.0 and the BSD licence, through the package [pdfium_dart](https://pub.dev/packages/pdfium_dart) by Takashi Kawasaki (MIT). What the drawings mean as a chart is worked out by Labra's own code.
+
 ## File formats
 
 Labra's readers are its own, but they build on what these projects found out:

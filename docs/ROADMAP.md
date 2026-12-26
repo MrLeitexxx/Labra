@@ -18,7 +18,7 @@ Written 25 December 2026. What the app does is in [FEATURES.md](FEATURES.md).
 | ◐ 2. Seeing the chart | L | Zoom, highlight a colour, backstitch on its own |
 | ◐ 3. Marking | L | Mark, undo, park and save. **First usable version** |
 | ◐ 4. More pattern files | M | Pattern Maker, PCStitch, FlossCross |
-| ☐ 5. PDF | XL | Bought patterns open too |
+| ◐ 5. PDF | XL | Bought patterns open too |
 | ☐ 6. Threads, progress, projects | M | Thread list, statistics, all projects in one place |
 | ☐ 7. Backup | M | Google Drive and project files |
 | ☐ 8. Completeness | M | Help, Italian, accessibility |
@@ -54,7 +54,8 @@ Labra/
 ├─ app/                 Screens, touch, dialogs
 ├─ packages/
 │  ├─ chart/            Chart, stitches, marks, counting. No screen code
-│  └─ chart_files/      One reader for each file type
+│  ├─ chart_files/      One reader for each file type
+│  └─ chart_pdf/        Charts from PDFs
 ├─ docs/
 └─ test_files/          Patterns to test with. Git ignores them
 ```
@@ -171,21 +172,39 @@ Not read yet: specialty stitches and curved lines of Pattern Maker, which the ch
 
 ### Phase 5: PDF
 
-In steps, each useful by itself:
-
-1. PDFs from Bizzilla and others with symbols as text.
-2. Several pages joined, with repeated rows removed.
-3. Thread lists in different layouts.
-4. Symbols as drawings or pictures, and coloured squares.
-5. Backstitch and part stitches.
-6. A guided import for anything the app can't work out: show it the chart, the size, the page order and the thread list.
+- ☑ PDFs with symbols as text
+- ☑ Several pages joined, with repeated rows removed, also if they are printed sideways or count from the middle
+- ☑ Thread lists in different layouts, also blends, and lists that show the symbols in another font or size
+- ☑ Symbols as drawings or pictures, and coloured squares
+- ☑ Backstitch, part stitches, half stitches and French knots. A separate backstitch chart is laid over the crosses
+- ☑ PDFs with a password
+- ☑ The check screen compares each thread with the count that the PDF prints, marks every doubt, and lets you correct threads and kinds of stitch
+- ☑ A guided import for anything the app can't find: show the pages and corners of the chart. It counts the squares, and you can correct the numbers and the order of the pages
+- ☐ You've opened some of your own PDFs
 
 **Finished when** at least eight of the ten trial PDFs open with the right counts, and the other two can be opened with the guided import.
+
+What was compared:
+
+| | Result |
+|---|---|
+| The 13 PDFs of the [trial](PDF_TRIAL.md) | 12 open by themselves. Chart I is one picture, and opens with the guided import: 100 × 80 squares and its ten colours |
+| Charts that also exist as a chart file, 50 PDFs | In 49, every full stitch is at the right place with the right thread. The other one is Piggies in black and white, where the PDF itself has no symbol for 160 squares. The app says which thread is missing |
+| Their part stitches, 19 PDFs | Right in 18. In FlossCross's test chart, 96 of 471 are different, because petite stitches in two colours look the same as a ¾ and a ¼ |
+| Their backstitch, 25 PDFs | Complete in 19. In five others, 1 to 8 steps are missing or a little off, of 548 to 2,204. In the last one, 68 of 652 are missing, and specialty stitches are read as backstitch |
+| Damaged PDFs | One made-up PDF, cut off or changed in 60 ways. All give a chart or a message |
+
+Largest so far: 480 × 270 squares with 294 threads, on 80 pages.
+
+What a PDF often doesn't say, so that the app asks or tells you: whether a small symbol is a ¾ or a ¼ stitch, in which direction half stitches go, and which thread a line has if the list doesn't show it.
+
+Still hard: lists with a second kind of thread for the same symbol, such as metallic thread or pearl cotton. Some of their threads stay open, and you choose them on the check screen. Drawing missing stitches by hand isn't possible yet.
 
 ### Phase 6: threads, progress and projects
 
 - Thread list, skein estimate, and replacing a thread.
-- A complete DMC list. Bizzilla's list has none of the newer 01–35 colours.
+- ☑ A complete DMC list, with the newer colours 01–35, and lists of Anchor and Madeira. Done in phase 5, because PDFs need them.
+- Adding and correcting single stitches, for charts that the app can't read completely.
 - Today, total, calendar and expected finish date.
 - Projects with picture, status and progress.
 
