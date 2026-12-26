@@ -214,19 +214,26 @@ class LabraProject {
   Chart get chart => marks.chart;
   OpenedChart get opened => OpenedChart(chart, marks: marks, name: title);
 
+  /// Whether [other] has the same chart with the same marks. What the user can
+  /// type again, such as the title, may differ.
+  bool hasSameWork(LabraProject other) =>
+      _sameJson(marks.toRuns(), other.marks.toRuns()) &&
+      _sameJson(_chartToJson(chart), _chartToJson(other.chart));
+
   /// The same with another [id], for a second project from the same file, or
-  /// with another [title].
-  LabraProject copyWith({String? id, String? title}) => LabraProject(
-    id: id ?? this.id,
-    title: title ?? this.title,
-    marks: marks,
-    history: history,
-    details: details,
-    revision: revision,
-    original: original,
-    extra: extra,
-    otherFiles: otherFiles,
-  );
+  /// with another [title] or [revision].
+  LabraProject copyWith({String? id, String? title, int? revision}) =>
+      LabraProject(
+        id: id ?? this.id,
+        title: title ?? this.title,
+        marks: marks,
+        history: history,
+        details: details,
+        revision: revision ?? this.revision,
+        original: original,
+        extra: extra,
+        otherFiles: otherFiles,
+      );
 
   Uint8List encode() {
     final (undo, redo) = history.steps;
@@ -325,6 +332,15 @@ MarkHistory? _readHistory(Marks marks, Uint8List bytes) {
   } on FormatException {
     return null;
   }
+}
+
+bool _sameJson(Object a, Object b) {
+  final first = encodeJson(a), second = encodeJson(b);
+  if (first.length != second.length) return false;
+  for (var i = 0; i < first.length; i++) {
+    if (first[i] != second[i]) return false;
+  }
+  return true;
 }
 
 const _manifestFile = 'manifest.json';

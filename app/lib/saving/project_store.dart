@@ -71,6 +71,35 @@ class ProjectInfo {
   };
 }
 
+/// How far a project is, to choose between two copies of it.
+class ProjectState {
+  const ProjectState({required this.done, required this.total, this.marked});
+
+  factory ProjectState._of(LabraProject project) {
+    final info = ProjectStore._infoFor(
+      project.id,
+      project.title,
+      project.marks,
+      project.details,
+      DateTime.now(),
+      null,
+    );
+    return ProjectState(
+      done: info.done,
+      total: info.total,
+      marked: project.marks.lastChange,
+    );
+  }
+
+  final int done, total;
+
+  /// When something was last marked. Null if that is unknown.
+  final DateTime? marked;
+}
+
+/// A complete project file, with what a list of backups shows about it.
+typedef ProjectCopy = ({Uint8List bytes, String title, int done, int total});
+
 /// Another window of the app has this project open.
 class ProjectInUseException implements Exception {
   const ProjectInUseException();
@@ -84,6 +113,7 @@ class ProjectInUseException implements Exception {
 /// - `copies`, earlier project files, in case that one gets damaged
 /// - `info.json`, `view.json` and `picture.png`, which can be missing without
 ///   harm
+/// - `replaced.labra`, the project before the user took another copy instead
 class ProjectStore {
   ProjectStore(this.folder);
 
@@ -95,6 +125,20 @@ class ProjectStore {
 
   /// Those that are still being saved after the user left them.
   final _closing = <String, Future<void>>{};
+
+  /// Those that the user has open.
+  final _open = <SavedProject>{};
+
+  /// Called when a project has something new to back up. While a project is
+  /// open that only happens with [tellChanges], since every stitch is new.
+  void Function(String id)? onChanged;
+
+  /// Calls [onChanged] for the open projects with something new.
+  void tellChanges() {
+    for (final project in _open) {
+      project._tellChanges();
+    }
+  }
 
   /// Ends when everything is saved.
   Future<void> finish() =>
@@ -116,18 +160,20 @@ class ProjectStore {
           !await Directory('${item.path}/$_copies').exists()) {
         continue;
       }
-      result.add(await _infoOf(id));
+      result.add((await _infoOf(id))!);
     }
     return result..sort((a, b) => b.opened.compareTo(a.opened));
   }
 
-  Future<ProjectInfo> _infoOf(String id) async {
+  /// Null if there is no list entry and it may not open the project for that.
+  Future<ProjectInfo?> _infoOf(String id, {bool mayOpen = true}) async {
     final file = File('${_pathOf(id)}/$_infoFile');
     try {
       return ProjectInfo._read(id, jsonDecode(await file.readAsString()));
     } on Exception {
       // Everything in it is in the project too.
     }
+    if (!mayOpen) return null;
     try {
       final project = await open(id);
       final info = project.info;
@@ -163,7 +209,70 @@ class ProjectStore {
       )._toJson(),
     );
     await temporary.rename(target);
+    onChanged?.call(project.id);
   }
+
+  /// How the project [id] and the project file [other] differ. Null if they
+  /// have the same chart with the same marks.
+  Future<({ProjectState here, ProjectState there})?> compare(
+    String id,
+    Uint8List other,
+  ) async {
+    await _closing[id];
+    return _compareInBackground(_pathOf(id), other);
+  }
+
+  /// Puts [project] in place of the one with the same ID.
+  Future<void> replace(LabraProject project) async {
+    final id = project.id, path = _pathOf(id);
+    await _closing[id];
+    await _pictures[id];
+    final lock = _lock(path);
+    try {
+      final source = (await _infoOf(id, mayOpen: false))?.source;
+      await _replaceInBackground(path, project);
+      await _writeJson(
+        '$path/$_infoFile',
+        _infoFor(
+          id,
+          project.title,
+          project.marks,
+          project.details,
+          DateTime.now(),
+          source,
+        )._toJson(),
+      );
+    } finally {
+      _unlock(lock);
+    }
+    onChanged?.call(id);
+  }
+
+  /// The complete project as it is now, also while it's open, or null if it's
+  /// gone. This changes nothing, so that it's never in the way.
+  ///
+  /// Throws a [FormatException] if the project is damaged.
+  Future<ProjectCopy?> copyOf(String id) async {
+    final copy = _copyInBackground(_pathOf(id));
+    // Only [delete] has to know when it ends, not how.
+    final reading = _reading[id] = copy.then((_) {}, onError: (_) {});
+    try {
+      return await copy;
+    } finally {
+      if (_reading[id] == reading) _reading.remove(id)?.ignore();
+    }
+  }
+
+  final _reading = <String, Future<void>>{};
+
+  /// The projects with marks that never got into their project file, because
+  /// the app was stopped.
+  Future<List<String>> interrupted() async => [
+    for (final info in await list())
+      if (_journalsOf(_pathOf(info.id))
+          .any((journal) => journal.$2.lengthSync() > 0))
+        info.id,
+  ];
 
   static ProjectInfo _infoFor(
     String id,
@@ -228,6 +337,7 @@ class ProjectStore {
       // Many changes would take longer to read each time.
       if (content.changes > 300) unawaited(project.save());
       project._saveInfoSoon();
+      _open.add(project);
       return project;
     } catch (_) {
       _unlock(lock);
@@ -305,6 +415,7 @@ class ProjectStore {
     await _closing[id];
     // Windows doesn't let go of a folder while someone reads in it.
     await _pictures[id];
+    await _reading[id];
     // Not while another window has it.
     _unlock(_lock(_pathOf(id)));
     // Under another name first, so that a project never stays half deleted.
@@ -335,6 +446,7 @@ const _projectFile = 'project.labra';
 const _infoFile = 'info.json';
 const _viewFile = 'view.json';
 const _pictureFile = 'picture.png';
+const _replacedFile = 'replaced.labra';
 const _copies = 'copies';
 const _journal = 'journal.';
 
@@ -422,6 +534,73 @@ _Content _read(String path) {
     restoredFrom,
   );
 }
+
+/// The project with everything in its journals. Unlike [_read] this repairs
+/// nothing, so it can run while the project is open. The number is that of the
+/// next revision.
+(LabraProject, Uint8List?, int) _readOnly(String path) {
+  final bytes = File('$path/$_projectFile').readAsBytesSync();
+  final project = LabraProject.decode(bytes);
+  var changes = 0, last = project.revision;
+  for (final (number, journal) in _journalsOf(path)) {
+    if (number < project.revision) continue;
+    changes += Journal.replay(journal.readAsBytesSync(), project.history).count;
+    last = number;
+  }
+  // Without changes, the file is complete as it is.
+  return (project, changes == 0 ? bytes : null, last + 1);
+}
+
+Future<ProjectCopy?> _copyInBackground(String path) => Isolate.run(() {
+  if (!File('$path/$_projectFile').existsSync()) return null;
+  final (project, bytes, revision) = _readOnly(path);
+  final ProjectState(:done, :total) = ProjectState._of(project);
+  return (
+    bytes: bytes ?? project.copyWith(revision: revision).encode(),
+    title: project.title,
+    done: done,
+    total: total,
+  );
+});
+
+Future<({ProjectState here, ProjectState there})?> _compareInBackground(
+  String path,
+  Uint8List other,
+) => Isolate.run(() {
+  final (here, _, _) = _readOnly(path);
+  final there = LabraProject.decode(other);
+  return here.hasSameWork(there)
+      ? null
+      : (here: ProjectState._of(here), there: ProjectState._of(there));
+});
+
+Future<void> _replaceInBackground(String path, LabraProject next) =>
+    Isolate.run(() async {
+      var revision = next.revision;
+      try {
+        final (old, bytes, after) = _readOnly(path);
+        await writeSafely('$path/$_replacedFile', bytes ?? old.encode());
+        if (after > revision) revision = after;
+      } on NewerFileException {
+        rethrow;
+      } on FormatException {
+        // It can't be worth keeping, but its journals must not count.
+      }
+      final journals = _journalsOf(path);
+      if (journals.isNotEmpty && journals.last.$1 >= revision) {
+        revision = journals.last.$1 + 1;
+      }
+      final picture = File('$path/$_pictureFile');
+      if (picture.existsSync()) picture.deleteSync();
+      await writeSafely(
+        '$path/$_projectFile',
+        next.copyWith(revision: revision).encode(),
+      );
+      // They belong to the old one, and don't count since they are older.
+      for (final (_, journal) in journals) {
+        journal.deleteSync();
+      }
+    });
 
 String _nameOf(FileSystemEntity file) => file.uri.pathSegments.last;
 
@@ -515,7 +694,8 @@ class SavedProject {
       restoredFrom = content.restoredFrom,
       _revision = content.revision,
       _length = content.journalLength,
-      _hasChanges = content.changes > 0;
+      _hasChanges = content.changes > 0,
+      _isNew = content.changes > 0;
 
   final ProjectStore _store;
   final String id, _path;
@@ -530,7 +710,7 @@ class SavedProject {
   set details(ProjectDetails details) {
     if (details == _details) return;
     _details = details;
-    _hasChanges = true;
+    _hasChanges = _isNew = true;
     _saveInfoSoon();
     save();
   }
@@ -563,6 +743,9 @@ class SavedProject {
   /// Whether the project file lacks any.
   bool _hasChanges;
 
+  /// Whether there is anything that [ProjectStore.onChanged] doesn't know of.
+  bool _isNew;
+
   /// Whether the project file still has the chart from before a correction. The
   /// marks belong to the new one, so until that is saved, none of them can go
   /// to a journal.
@@ -586,7 +769,7 @@ class SavedProject {
   /// saved even if the app is stopped. Returns whether that worked. If not, it
   /// tries again with the next change.
   bool record(Uint8List line) {
-    _hasChanges = true;
+    _hasChanges = _isNew = true;
     _saveInfoSoon();
     // Someone who stitches has begun, and isn't pausing any more.
     if (details.status case ProjectStatus.planned || ProjectStatus.paused) {
@@ -602,7 +785,7 @@ class SavedProject {
   Future<bool> changeChart(MarkHistory history) async {
     _history = history;
     _hasOldChart = true;
-    _hasChanges = true;
+    _hasChanges = _isNew = true;
     _waiting.clear();
     _closeJournal();
     _saveInfoSoon();
@@ -748,6 +931,7 @@ class SavedProject {
     await _saving;
     await _renameInBackground(_path, title);
     _title = title;
+    _isNew = true;
   }
 
   void _saveInfoSoon() =>
@@ -784,6 +968,12 @@ class SavedProject {
         }
       });
 
+  void _tellChanges() {
+    if (!_isNew) return;
+    _isNew = false;
+    _store.onChanged?.call(id);
+  }
+
   /// Writes everything that otherwise waits a moment, because the user goes to
   /// another app and may not come back.
   Future<void> saveNow() async {
@@ -807,6 +997,8 @@ class SavedProject {
       if (_hasChanges) await _flushFile('$_path/$_journal$_revision');
       _closeJournal();
       ProjectStore._unlock(_lock);
+      _store._open.remove(this);
+      _tellChanges();
       if (_store._closing[id] == closing) _store._closing.remove(id);
     }();
     _infoTimer?.cancel();

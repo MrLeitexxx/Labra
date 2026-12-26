@@ -159,6 +159,17 @@ class Marks {
     return result;
   }
 
+  /// When the user last marked something, or null if that is unknown.
+  DateTime? get lastChange {
+    var last = 0;
+    for (final time in _changed) {
+      if (time > last) last = time;
+    }
+    return last == 0
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(last * 1000, isUtc: true);
+  }
+
   /// A copy of all marks and times, to save them while the user goes on.
   (Uint8List marks, Uint32List times) copy() =>
       (Uint8List.fromList(_marks), Uint32List.fromList(_changed));

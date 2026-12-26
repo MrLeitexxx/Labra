@@ -1,6 +1,8 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:archive/archive.dart';
 import 'package:chart/chart.dart';
 import 'package:chart_files/chart_files.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -382,6 +384,113 @@ void main() {
     await project.close();
     final copy = LabraProject.decode(await store.export('a'));
     expect(copy.details.countPerInch, 18);
+  });
+
+  test(
+    'tells how two copies differ, and puts one in place of the other',
+    () async {
+      await create('a', source: 'x');
+      var project = await store.open('a');
+      mark(project, 0);
+      await project.close();
+      final copy = await store.export('a');
+      expect(await store.compare('a', copy), isNull);
+
+      project = await store.open('a');
+      mark(project, 1);
+      mark(project, 2);
+      // Also what isn't in the project file yet.
+      final (:here, :there) = (await store.compare('a', copy))!;
+      expect((here.done, there.done, there.total), (3, 1, 26));
+      expect(there.marked, now);
+      if (Platform.isWindows) {
+        await expectLater(
+          ProjectStore(folder.path).replace(LabraProject.decode(copy)),
+          throwsA(isA<ProjectInUseException>()),
+        );
+      }
+      await project.close();
+      await store.finish();
+      expect(await store.pictureOf('a'), isNotNull);
+
+      // As if the app was stopped with something in the journal.
+      final revision = LabraProject.decode(
+        file('a', 'project.labra').readAsBytesSync(),
+      ).revision;
+      final history = LabraProject.decode(copy).history;
+      file(
+        'a',
+        'journal.$revision',
+      ).writeAsBytesSync(Journal.step(history.put([40], Mark.done, now)!));
+      await store.replace(LabraProject.decode(copy));
+      expect(file('a', 'picture.png').existsSync(), isFalse);
+      project = await store.open('a');
+      final marks = project.history.marks;
+      expect(
+        [
+          for (final number in [0, 1, 2, 40]) marks.isDone(number),
+        ],
+        [true, false, false, false],
+      );
+      expect(project.info.source, 'x');
+      mark(project, 3);
+      await project.close();
+      await store.finish();
+      final after = (await store.copyOf('a'))!;
+      expect((after.done, after.title), (2, 'Boat'));
+      // The other one isn't lost.
+      final replaced = LabraProject.decode(
+        file('a', 'replaced.labra').readAsBytesSync(),
+      );
+      expect(replaced.marks.isDone(2), isTrue);
+      expect(replaced.marks.isDone(40), isTrue);
+    },
+  );
+
+  test('never replaces a project from a newer version', () async {
+    await create('a');
+    final copy = LabraProject.decode(await store.export('a'));
+    final archive = ZipDecoder().decodeBytes(
+      file('a', 'project.labra').readAsBytesSync(),
+    );
+    final manifest = jsonDecode(
+      utf8.decode(archive.findFile('manifest.json')!.content),
+    ) as Map;
+    manifest['version'] = {'major': 99, 'minor': 0};
+    archive.add(ArchiveFile.string('manifest.json', jsonEncode(manifest)));
+    final newer = ZipEncoder().encodeBytes(archive);
+    file('a', 'project.labra').writeAsBytesSync(newer);
+    await expectLater(store.replace(copy), throwsA(isA<NewerFileException>()));
+    expect(file('a', 'project.labra').readAsBytesSync(), newer);
+  });
+
+  test('tells when there is something new to back up', () async {
+    final changed = <String>[];
+    store.onChanged = changed.add;
+    await create('a');
+    expect(changed, ['a']);
+    var project = await store.open('a');
+    store.tellChanges();
+    mark(project, 0);
+    expect(changed, hasLength(1));
+    store
+      ..tellChanges()
+      ..tellChanges();
+    expect(changed, hasLength(2));
+    expect((await store.copyOf('a'))!.done, 1);
+    await project.close();
+    await store.finish();
+    expect(changed, hasLength(2));
+    project = await store.open('a');
+    mark(project, 1);
+    await project.close();
+    await store.finish();
+    await store.rename('a', 'Ship');
+    await store.finish();
+    expect(changed, hasLength(4));
+    await store.delete('a');
+    expect(await store.copyOf('a'), isNull);
+    expect(changed, hasLength(4));
   });
 
   test('two windows can’t change the same project', () async {
