@@ -1,0 +1,312 @@
+import 'dart:math';
+
+import 'cells.dart';
+import 'pdf_file.dart';
+import 'pdf_page.dart';
+
+/// What a symbol looks like, so that it can be compared with another one that
+/// was drawn in another way or size.
+class SymbolPicture {
+  SymbolPicture._(this.ink, this.aspect);
+
+  static const side = 20;
+
+  /// How dark each point is, from 0 to 1. The symbol fills the whole square.
+  final List<double> ink;
+
+  /// Its width, compared with its height.
+  final double aspect;
+
+  /// The symbol in the middle of [pixels], or null if there is nothing.
+  /// [isSquare] is for a square of a chart, where lines along the edge don't
+  /// belong to the symbol. [isWhole] takes all of the picture instead of only
+  /// the symbol.
+  static SymbolPicture? of(
+    Pixels pixels, {
+    bool isSquare = false,
+    bool isWhole = false,
+  }) {
+    final darkness = inkOf(pixels);
+    final Pixels(:width, :height) = pixels;
+    if (isSquare) _removeEdgeLines(darkness, width, height);
+    var left = width, top = height, right = -1, bottom = -1;
+    for (var y = 0; y < height; y++) {
+      for (var x = 0; x < width; x++) {
+        if (darkness[y * width + x] < .4) continue;
+        left = min(left, x);
+        right = max(right, x);
+        top = min(top, y);
+        bottom = max(bottom, y);
+      }
+    }
+    if (right < left) return null;
+    if (isWhole) {
+      left = top = 0;
+      right = width - 1;
+      bottom = height - 1;
+    } else if (_insideFrame(darkness, width, height) case final inside?) {
+      (left, top, right, bottom) = inside;
+    }
+    final w = right - left + 1, h = bottom - top + 1;
+    final ink = List.filled(side * side, .0);
+    for (var y = 0; y < side; y++) {
+      for (var x = 0; x < side; x++) {
+        // The average of what falls in this point.
+        final x0 = left + x * w / side, x1 = left + (x + 1) * w / side;
+        final y0 = top + y * h / side, y1 = top + (y + 1) * h / side;
+        var sum = .0, n = 0;
+        for (var v = y0.floor(); v < max(y1.ceil(), y0.floor() + 1); v++) {
+          for (var u = x0.floor(); u < max(x1.ceil(), x0.floor() + 1); u++) {
+            if (u >= width || v >= height) continue;
+            sum += darkness[v * width + u];
+            n++;
+          }
+        }
+        ink[y * side + x] = n == 0 ? 0 : sum / n;
+      }
+    }
+    return SymbolPicture._(_soft(ink), w / h);
+  }
+
+  static void _removeEdgeLines(List<double> darkness, int width, int height) {
+    void clear(int count, int size, int Function(int depth, int i) at) {
+      int? last;
+      for (var depth = 0; depth < count; depth++) {
+        var n = 0;
+        for (var i = 0; i < size; i++) {
+          if (darkness[at(depth, i)] > .15) n++;
+        }
+        if (n > size * .8) last = depth;
+      }
+      if (last == null) return;
+      for (var depth = 0; depth <= last; depth++) {
+        for (var i = 0; i < size; i++) {
+          darkness[at(depth, i)] = 0;
+        }
+      }
+    }
+
+    final rows = (height * .12).round(), columns = (width * .12).round();
+    clear(rows, width, (d, i) => d * width + i);
+    clear(rows, width, (d, i) => (height - 1 - d) * width + i);
+    clear(columns, height, (d, i) => i * width + d);
+    clear(columns, height, (d, i) => i * width + width - 1 - d);
+  }
+
+  /// The symbol in a drawn square, without that square. Null if there is no
+  /// square, or if it is empty and so is the symbol itself.
+  static (int, int, int, int)? _insideFrame(
+    List<double> darkness,
+    int width,
+    int height,
+  ) {
+    bool isRowDark(int y) {
+      var n = 0;
+      for (var x = 0; x < width; x++) {
+        if (darkness[y * width + x] > .4) n++;
+      }
+      return n > width * .78;
+    }
+
+    bool isColumnDark(int x) {
+      var n = 0;
+      for (var y = 0; y < height; y++) {
+        if (darkness[y * width + x] > .4) n++;
+      }
+      return n > height * .78;
+    }
+
+    int? last(int count, int from, int step, bool Function(int) isDark) {
+      int? found;
+      for (var i = 0; i < count; i++) {
+        if (isDark(from + i * step)) found = from + i * step;
+      }
+      return found;
+    }
+
+    final top = last(height ~/ 5, 0, 1, isRowDark);
+    final bottom = last(height ~/ 5, height - 1, -1, isRowDark);
+    final left = last(width ~/ 5, 0, 1, isColumnDark);
+    final right = last(width ~/ 5, width - 1, -1, isColumnDark);
+    if (top == null || bottom == null || left == null || right == null) {
+      return null;
+    }
+    var l = width, t = height, r = -1, b = -1;
+    for (var y = top + 2; y < bottom - 1; y++) {
+      for (var x = left + 2; x < right - 1; x++) {
+        if (darkness[y * width + x] < .4) continue;
+        l = min(l, x);
+        r = max(r, x);
+        t = min(t, y);
+        b = max(b, y);
+      }
+    }
+    // A black square isn't a frame.
+    if (r < l || l == left + 2 && r == right - 2) return null;
+    return (l, t, r, b);
+  }
+
+  /// A little blurred, so that a small shift doesn't matter.
+  static List<double> _soft(List<double> ink) => [
+    for (var y = 0; y < side; y++)
+      for (var x = 0; x < side; x++)
+        () {
+          var sum = .0, weight = .0;
+          for (var dy = -1; dy <= 1; dy++) {
+            for (var dx = -1; dx <= 1; dx++) {
+              final u = x + dx, v = y + dy;
+              final k = dx == 0 && dy == 0
+                  ? 4.0
+                  : (dx == 0 || dy == 0 ? 2.0 : 1.0);
+              weight += k;
+              if (u < 0 || v < 0 || u >= side || v >= side) continue;
+              sum += ink[v * side + u] * k;
+            }
+          }
+          return sum / weight;
+        }(),
+  ];
+
+  /// How much ink there is.
+  late final double amount = ink.fold(0, (a, b) => a + b);
+
+  /// Whether it is only a block of colour.
+  bool get isSolid => amount > side * side * .88;
+
+  /// The best [likeness] if one of them is moved a little.
+  double likenessMoved(SymbolPicture other) {
+    // Comparing takes time, and most are clearly different.
+    if (min(amount, other.amount) < max(amount, other.amount) * .6) return 0;
+    if (likeness(other) < .35) return 0;
+    var best = .0;
+    for (var dy = -1; dy <= 1; dy++) {
+      for (var dx = -1; dx <= 1; dx++) {
+        var both = .0, either = .0;
+        for (var y = 1; y < side - 1; y++) {
+          for (var x = 1; x < side - 1; x++) {
+            final a = ink[y * side + x];
+            final b = other.ink[(y + dy) * side + x + dx];
+            both += min(a, b);
+            either += max(a, b);
+          }
+        }
+        if (either > 0) best = max(best, both / either);
+      }
+    }
+    return best;
+  }
+
+  /// From 0 for nothing in common to 1 for the same.
+  double likeness(SymbolPicture other) {
+    var both = .0, either = .0;
+    for (var i = 0; i < ink.length; i++) {
+      both += min(ink[i], other.ink[i]);
+      either += max(ink[i], other.ink[i]);
+    }
+    if (either == 0) return 0;
+    final ratio = aspect > other.aspect
+        ? other.aspect / aspect
+        : aspect / other.aspect;
+    // A dash and a block fill their square in the same way.
+    return both / either * min(1, ratio + .15);
+  }
+}
+
+/// How much each point differs from the background, which is the colour that
+/// most of the edge has. From 0 to 1.
+List<double> inkOf(Pixels pixels) {
+  final Pixels(:width, :height, :colors) = pixels;
+  final edge = <int, int>{};
+  void count(int x, int y) {
+    // Nearly the same colours count as one.
+    final color = pixels.at(x, y) & 0xf8f8f8;
+    edge[color] = (edge[color] ?? 0) + 1;
+  }
+
+  for (var x = 0; x < width; x++) {
+    count(x, 0);
+    count(x, height - 1);
+  }
+  for (var y = 1; y < height - 1; y++) {
+    count(0, y);
+    count(width - 1, y);
+  }
+  final paper = edge.entries.reduce((a, b) => b.value > a.value ? b : a).key;
+  int difference(int color) => [
+    ((color >> 16) - (paper >> 16)).abs(),
+    ((color >> 8 & 0xff) - (paper >> 8 & 0xff)).abs(),
+    ((color & 0xff) - (paper & 0xff)).abs(),
+  ].reduce(max);
+
+  final values = [for (final color in colors) difference(color)];
+  final most = max(48, values.fold(0, max));
+  return [for (final value in values) value / most];
+}
+
+/// Draws all [areas], each about [size] pixels at its longest side, with a
+/// narrow edge around it. With a negative [edge] it is a little less than the
+/// area, such as a square without its lines.
+Map<Area, Pixels> drawAreas(
+  PdfFile file,
+  Iterable<Area> areas,
+  int size, {
+  double edge = .06,
+}) {
+  // Drawing takes about as long for a small piece as for a whole page. So
+  // pieces of about the same size on one page are cut out of one picture.
+  final groups = <(int page, int step), List<Area>>{};
+  for (final area in areas.toSet()) {
+    final step = (log(size / max(area.size, .5)) / _step).round();
+    (groups[(area.page, step)] ??= []).add(area);
+  }
+  final result = <Area, Pixels>{};
+  for (final MapEntry(key: (page, step), value: group) in groups.entries) {
+    final scale = exp(step * _step);
+    (int, int, int, int) boxOf(Area area) {
+      final more = area.size * edge;
+      return (
+        ((area.left - more) * scale).floor(),
+        ((area.top - more) * scale).floor(),
+        ((area.right + more) * scale).ceil(),
+        ((area.bottom + more) * scale).ceil(),
+      );
+    }
+
+    group.sort((a, b) => a.top.compareTo(b.top));
+    for (var i = 0; i < group.length;) {
+      var (left, top, right, bottom) = boxOf(group[i]);
+      var j = i + 1;
+      for (; j < group.length; j++) {
+        final (l, t, r, b) = boxOf(group[j]);
+        final all = (min(left, l), min(top, t), max(right, r), max(bottom, b));
+        if ((all.$3 - all.$1) * (all.$4 - all.$2) > _mostPixels) break;
+        (left, top, right, bottom) = all;
+      }
+      final picture = file.draw(
+        page,
+        left / scale,
+        top / scale,
+        right - left,
+        bottom - top,
+        scale,
+      );
+      for (final area in group.getRange(i, j)) {
+        final (l, t, r, b) = boxOf(area);
+        final piece = picture.cut(l - left, t - top, r - l, b - t);
+        result[area] = area.isTurned ? _upright(piece) : piece;
+      }
+      i = j;
+    }
+  }
+  return result;
+}
+
+const _step = .4, _mostPixels = 6000000;
+
+Pixels _upright(Pixels pixels) {
+  final Pixels(:width, :height) = pixels;
+  return Pixels(height, width, [
+    for (var y = 0; y < width; y++)
+      for (var x = 0; x < height; x++) pixels.at(y, height - 1 - x),
+  ]);
+}

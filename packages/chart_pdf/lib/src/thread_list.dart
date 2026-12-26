@@ -1,0 +1,1038 @@
+import 'dart:math';
+
+import 'package:chart/chart.dart' hide Area;
+
+import 'cells.dart';
+import 'grid.dart';
+import 'pdf_file.dart';
+import 'pdf_page.dart';
+import 'pictures.dart';
+import 'words.dart';
+
+/// What a part of a thread list is about.
+enum ListKind { stitches, quarters, halves, knots, beads, lines }
+
+/// A thread number, or several for a blend.
+class CodeWord {
+  CodeWord(this.words, this.brand, this.codes);
+
+  final List<Word> words;
+
+  /// Empty if it doesn't say.
+  final String brand;
+  final List<String> codes;
+
+  int get page => words.first.page;
+  double get left => words.first.left;
+  double get right => words.last.right;
+  double get x => (left + right) / 2;
+  double get y => words.last.y;
+}
+
+/// A line of the thread list in a PDF.
+class ListedThread {
+  ListedThread(this.codes, {required this.brand});
+
+  /// More than one for a blend.
+  final List<CodeWord> codes;
+  final ThreadBrand? brand;
+
+  /// The look of the squares with this thread, or null if none was found.
+  int? look;
+  ListKind kind = ListKind.stitches;
+  int? strands;
+
+  /// How many stitches the list says there are.
+  int? printed;
+  String name = '';
+
+  /// How the list shows a line of this thread.
+  LineLook? line;
+
+  /// Whether there is anything next to it that could be a symbol.
+  bool hasSymbol = false;
+
+  int get page => codes.first.page;
+  double get y => codes.map((c) => c.y).reduce((a, b) => a + b) / codes.length;
+
+  Iterable<(String brand, String code)> get threads => [
+    for (final word in codes)
+      for (final code in word.codes)
+        (word.brand.isEmpty ? brand?.label ?? '' : word.brand, code),
+  ];
+}
+
+/// How a line is drawn. The width is in points.
+class LineLook {
+  const LineLook(this.colors, this.width, this.dash);
+
+  /// More than one if a narrow line is on top of a wide one.
+  final List<int> colors;
+  final double width;
+  final String dash;
+
+  String get key =>
+      '${colors.map((c) => c.toRadixString(16)).join('/')} '
+      '${dash.isEmpty ? '' : 'dashed'}';
+}
+
+final _codePattern = RegExp(
+  r'^(?:([A-Za-z]{3,8})[-:.]?)?((?:B5200|BLANC|WHITE|ECRU|[ES]?\d{1,5}[A-Z]?)'
+  r'(?:[+/&](?:B5200|BLANC|WHITE|ECRU|\d{1,5}))*)$',
+  caseSensitive: false,
+);
+
+/// Reads the thread lists of a PDF.
+class ThreadListReader {
+  ThreadListReader(this.file, this.pages, this.grids);
+
+  final PdfFile file;
+  final List<PdfPage> pages;
+
+  /// The charts on each page. What is in them isn't in a list.
+  final List<List<Grid>> grids;
+
+  late final List<List<Word>> words = [
+    for (final (i, page) in pages.indexed)
+      wordsOf(page, (m) => _isInChart(i, m.x, m.y)),
+  ];
+
+  bool _isInChart(int page, double x, double y) =>
+      grids[page].any((grid) => grid.has(x, y));
+
+  /// Finds the threads of [cells], which has [counts] squares of each look.
+  List<ListedThread> read(CellMap cells, Map<int, int> counts) {
+    final all = _codeColumns;
+    final known = _knownSymbols(cells, all);
+    final columns = [
+      for (final column in all)
+        if (_isList(column, known)) column,
+    ];
+    if (columns.isEmpty) return const [];
+    final symbols = _symbols(cells, counts, columns, known);
+    final threads = _rows(columns, symbols);
+    _kinds(threads);
+    _details(threads, counts);
+    return threads;
+  }
+
+  // ---------------------------------------------------------------- numbers
+
+  /// Thread numbers below each other, and other numbers that could be some.
+  late final List<_Column> _codeColumns = _findColumns();
+
+  /// What could be a symbol in a list, for looking at what goes wrong.
+  List<Area> get candidateAreas => [
+    for (final c in _merged(
+      _candidates([
+        for (final c in _codeColumns)
+          if (c.words.length > 3) c,
+      ]),
+    ))
+      c.part,
+  ];
+
+  /// The columns with numbers, for looking at what goes wrong.
+  Iterable<String> describeColumns() => [
+    for (final c in _codeColumns)
+      'page ${c.page + 1} at ${c.words.first.left.round()}, '
+          '${c.brand.label} ${c.share.toStringAsFixed(2)} '
+          '${c.isNamed ? 'named ' : ''}${c.score.toStringAsFixed(2)}: '
+          '${c.words.map((w) => w.codes.join('+')).join(' ')}',
+  ];
+
+  /// Whether these are the numbers of a thread list.
+  bool _isList(_Column column, Set<_ListedSymbol> known) {
+    final words = column.words;
+    // One of the symbols of the chart right before it is the best sign.
+    final hits = words
+        .where(
+          (w) => known.any(
+            (s) =>
+                s.page == column.page &&
+                (s.area.y - w.y).abs() < 5 &&
+                s.area.right < w.left + 1 &&
+                s.area.right > w.left - 60,
+          ),
+        )
+        .length;
+    column.score += hits / words.length;
+    if (hits * 2 < words.length) {
+      if (!column.isNamed && column.words.length < 3) return false;
+      if (column.share < (column.isNamed ? .4 : .75)) return false;
+    }
+    return column.score >= .8;
+  }
+
+  List<_Column> _findColumns() {
+    final result = <_Column>[];
+    for (final (index, words) in words.indexed) {
+      final found = <CodeWord>[];
+      for (final (i, word) in words.indexed) {
+        final match = _codePattern.firstMatch(word.text);
+        if (match == null) continue;
+        var brand = match[1] ?? '';
+        final before = i > 0 ? words[i - 1] : null;
+        final isNext =
+            before != null &&
+            (before.baseline - word.baseline).abs() < 1 &&
+            word.left - before.right < word.size * 3;
+        if (brand.isEmpty && isNext && ThreadBrand.named(before.text) != null) {
+          brand = before.text;
+        }
+        if (brand.isNotEmpty && ThreadBrand.named(brand) == null) {
+          // Such as "count41" or "KRE-002".
+          if (!word.text.contains('-') || brand.length > 4) continue;
+        }
+        final codes = match[2]!.split(RegExp('[+/&]'));
+        final isName = !codes.any((c) => c.contains(RegExp(r'\d')));
+        // "White" is also part of a name.
+        if (isName && brand.isEmpty && word.text != word.text.toUpperCase()) {
+          if (isNext && word.left - before.right < word.size) continue;
+        }
+        if (_isSize(words, i)) continue;
+        // "DMC-3346 DMC-3347" and "DMC-3346 & DMC-3347" are blends.
+        final last = found.lastOrNull;
+        final isBlend = isNext && RegExp(r'^[&+/]$').hasMatch(before.text);
+        if (last != null &&
+            isNext &&
+            word.left - before.right < word.size &&
+            (isBlend && i > 1 && last.words.last == words[i - 2] ||
+                match[1] != null &&
+                    last.brand.isNotEmpty &&
+                    last.words.last == before)) {
+          found.last = CodeWord(
+            [...last.words, word],
+            last.brand,
+            [...last.codes, ...codes],
+          );
+          continue;
+        }
+        found.add(CodeWord([word], brand, codes));
+      }
+      // In one column if they start, end or are centred at the same place.
+      final columns = <List<CodeWord>>[];
+      for (final word in found) {
+        final own = [
+          for (final c in columns)
+            if (c.any((o) => _isBelow(o, word))) c,
+        ];
+        if (own.isEmpty) {
+          columns.add([word]);
+          continue;
+        }
+        for (final other in own.skip(1)) {
+          own.first.addAll(other);
+          columns.remove(other);
+        }
+        own.first.add(word);
+      }
+      columns.forEach(_sortByRow);
+      columns.expand(_withoutGaps).toList().asMap().forEach((_, column) {
+        final judged = _judge(index, column);
+        if (judged != null) result.add(judged);
+      });
+    }
+    return result;
+  }
+
+  /// Whether word [i] is a part of a text such as "84 x 84 stitches" or "in 12
+  /// colours".
+  static bool _isSize(List<Word> words, int i) {
+    final word = words[i];
+    String at(int step) {
+      if (i + step < 0 || i + step >= words.length) return '';
+      final other = words[i + step];
+      final isNear =
+          (other.baseline - word.baseline).abs() < 1 &&
+          (other.left - word.right).abs() < word.size * 6;
+      return isNear ? other.text.toLowerCase() : '';
+    }
+
+    bool isTimes(String text) => const {'x', '×', '*'}.contains(text);
+    bool isNumber(String text) => int.tryParse(text) != null;
+    return isTimes(at(1)) && isNumber(at(2)) ||
+        isTimes(at(-1)) && i > 1 && isNumber(at(-2)) ||
+        RegExp(r'^(stitch(es)?|colou?rs?|count|ct\.?)$').hasMatch(at(1));
+  }
+
+  static bool _isBelow(CodeWord a, CodeWord b) =>
+      (a.words.first.size - b.words.first.size).abs() < 1 &&
+      ((a.left - b.left).abs() < 2 ||
+          (a.right - b.right).abs() < 2 ||
+          (a.x - b.x).abs() < 1.5);
+
+  static void _sortByRow(List<CodeWord> words) =>
+      words.sort((a, b) => a.y.compareTo(b.y));
+
+  /// Numbers far below the others belong to something else, such as a
+  /// copyright.
+  static Iterable<List<CodeWord>> _withoutGaps(List<CodeWord> words) sync* {
+    var part = [words.first];
+    for (final word in words.skip(1)) {
+      if (word.y - part.last.y > word.words.first.size * 8) {
+        yield part;
+        part = [];
+      }
+      part.add(word);
+    }
+    yield part;
+  }
+
+  /// Whether these are thread numbers, and of which brand.
+  _Column? _judge(int page, List<CodeWord> words) {
+    final top = words.map((w) => w.y).reduce(min);
+    final left = words.map((w) => w.left).reduce(min);
+    final right = words.map((w) => w.right).reduce(max);
+    ThreadBrand? named;
+    var score = .0;
+    for (final w in words) {
+      named ??= ThreadBrand.named(w.brand);
+    }
+    if (words.where((w) => w.brand.isNotEmpty).length * 2 > words.length) {
+      score += 1;
+    }
+    final near = [
+      for (final w in this.words[page])
+        if (w.y < top + 40 && w.y > top - 45) w,
+    ];
+    for (final w in near) {
+      if (w.y > top - 2) continue;
+      if (w.right < left - 12 || w.left > right + 12) continue;
+      final text = w.text.toLowerCase();
+      final brand = ThreadBrand.named(text);
+      if (brand != null) {
+        named ??= brand;
+        score += .6;
+      }
+      if (RegExp(r'^(number|num|no\.?|code|floss|n°)$').hasMatch(text)) {
+        score += .3;
+      }
+      if (RegExp(
+        '^(count|stitches|skeins?|strands?|qty|full|half|quarter|length)',
+      ).hasMatch(text)) {
+        // Not in a sentence, such as "use 2 strands".
+        final isAlone = !near.any(
+          (o) =>
+              o != w &&
+              (o.baseline - w.baseline).abs() < 1 &&
+              o.left < w.right + w.size * .6 &&
+              o.right > w.left - w.size * .6 &&
+              !RegExp(r'^\W*$').hasMatch(o.text),
+        );
+        if (isAlone) score -= 1.5;
+      }
+    }
+    final codes = [for (final w in words) ...w.codes];
+    double known(ThreadBrand brand) =>
+        codes.where((c) => brand.find(c) != null).length / codes.length;
+    final brand =
+        named ??
+        ThreadBrand.values.reduce(
+          (a, b) => known(b) > known(a) + (a.index == 0 ? .1 : 0) ? b : a,
+        );
+    final share = known(brand);
+    score += share + (brand == ThreadBrand.dmc ? .2 : 0);
+    // Numbers of a chart or a page are known threads now and then.
+    final distinct = codes.map((c) => c.toLowerCase()).toSet().length;
+    // The number of strands of each thread, for example.
+    if (codes.length > 3 && distinct < codes.length * .5) return null;
+    if (share == 0 || _isCounting(words)) return null;
+    // "DMC" can be above the whole list instead of above the numbers.
+    if (named == null &&
+        this.words[page].any(
+          (w) => w.y < top && ThreadBrand.named(w.text) == brand,
+        )) {
+      score += .3;
+    }
+    return _Column(
+      page,
+      words,
+      brand,
+      score,
+      share: share,
+      isNamed: words.any((w) => w.brand.isNotEmpty),
+    );
+  }
+
+  /// Such as 10, 20, 30: the numbers of the rows of a chart.
+  static bool _isCounting(List<CodeWord> words) {
+    if (words.length < 3) return false;
+    final values = [
+      for (final w in [...words]..sort((a, b) => a.y.compareTo(b.y)))
+        int.tryParse(w.codes.first),
+    ];
+    final steps = <int>[
+      for (var i = 1; i < values.length; i++)
+        (values[i] ?? 0) - (values[i - 1] ?? 0),
+    ];
+    final same = steps.where((s) => s == steps.first).length;
+    return steps.first != 0 && same >= steps.length * .8;
+  }
+
+  // ---------------------------------------------------------------- symbols
+
+  /// The smallest box that a point is in, other than [not].
+  static Box? _boxUnder(PdfPage page, double x, double y, [Box? not]) {
+    Box? best;
+    for (final b in page.boxes) {
+      if (b == not || b.width > 45 || b.height > 45) continue;
+      if (x < b.left || x > b.right || y < b.top || y > b.bottom) continue;
+      if (not != null && b.width * b.height <= not.width * not.height) continue;
+      if (best == null || b.width * b.height < best.width * best.height) {
+        best = b;
+      }
+    }
+    return best;
+  }
+
+  /// The inside of the box that a symbol is in, or null if there is none.
+  Area? _insideBox(int page, double x, double y, double width, {Box? not}) {
+    final box = _boxUnder(pages[page], x, y, not);
+    if (box == null || box.width < width * .7) return null;
+    final edge = box.width * .06;
+    return Area(
+      page,
+      box.left + edge,
+      box.top + edge,
+      box.right - edge,
+      box.bottom - edge,
+    );
+  }
+
+  /// What stands before the numbers in [columns] and could be a symbol.
+  List<_ListedSymbol> _candidates(List<_Column> columns) {
+    final candidates = <_ListedSymbol>[];
+    for (final (index, page) in pages.indexed) {
+      final own = columns.where((c) => c.page == index);
+      if (own.isEmpty) continue;
+      // Only what is in one row with a thread number.
+      bool isInRow(double y, double right) => own.any(
+        (c) => c.words.any(
+          (w) =>
+              (w.y - y).abs() < 9 && w.left > right - 2 && w.left < right + 260,
+        ),
+      );
+      final alone = {
+        for (final word in words[index])
+          if (word.marks.length == 1) word.marks.single,
+      };
+      for (final m in page.marks) {
+        if (m.kind == MarkKind.char && !alone.contains(m)) continue;
+        if (max(m.width, m.height) > 32 || max(m.width, m.height) < 1) continue;
+        if (_isInChart(index, m.x, m.y) || !isInRow(m.y, m.right)) continue;
+        candidates.add(
+          _ListedSymbol(
+            index,
+            Area(index, m.left, m.top, m.right, m.bottom),
+            shape: m.shape,
+            color: m.color,
+            part: _insideBox(index, m.x, m.y, m.width),
+          ),
+        );
+      }
+      for (final b in page.boxes) {
+        if (max(b.width, b.height) > 45 || min(b.width, b.height) < 1) continue;
+        if (_isInChart(index, b.x, b.y) || !isInRow(b.y, b.right)) continue;
+        final under = _boxUnder(page, b.x, b.y, b);
+        if (b.color == (under?.color ?? 0xffffff)) continue;
+        // The background of a symbol.
+        final inside = [
+          for (final m in page.marks)
+            if (m.kind != MarkKind.stroke &&
+                m.x > b.left &&
+                m.x < b.right &&
+                m.y > b.top &&
+                m.y < b.bottom)
+              m,
+        ];
+        final hasBoxes = page.boxes.any(
+          (o) =>
+              o.color != b.color &&
+              o.width * o.height < b.width * b.height * .8 &&
+              o.left >= b.left - .1 &&
+              o.top >= b.top - .1 &&
+              o.right <= b.right + .1 &&
+              o.bottom <= b.bottom + .1,
+        );
+        if (inside.isNotEmpty || hasBoxes) {
+          // Some lists show four squares with the symbol as a sample.
+          if (inside.length > 3 && (b.width / b.height - 1).abs() < .2) {
+            candidates.add(
+              _ListedSymbol(
+                index,
+                Area(index, b.left, b.top, b.right, b.bottom),
+                part: Area(index, b.left, b.top, b.x, b.y),
+                isSample: true,
+              ),
+            );
+          }
+          continue;
+        }
+        candidates.add(
+          _ListedSymbol(
+            index,
+            Area(index, b.left, b.top, b.right, b.bottom),
+            color: b.color,
+            part: under == null
+                ? null
+                : _insideBox(index, b.x, b.y, b.width, not: b),
+          ),
+        );
+      }
+    }
+
+    return candidates;
+  }
+
+  /// The letters, shapes and colours of the chart that are in a list too.
+  Set<_ListedSymbol> _knownSymbols(CellMap cells, List<_Column> columns) {
+    final byShape = <int, Look>{
+      for (final look in cells.looks)
+        if (look.shapes.length == 1) look.shapes.single: look,
+    };
+    final byFill = <int, Look>{
+      for (final look in cells.looks)
+        if (look.fill != null) look.fill!: look,
+    };
+    final known = <_ListedSymbol>{};
+    for (final c in _candidates(columns)) {
+      final look = c.shape == null ? byFill[c.color] : byShape[c.shape];
+      if (look != null) known.add(c..look = look.id);
+    }
+    // What stands before many threads is decoration, such as a frame.
+    final uses = <(int look, int page), int>{};
+    for (final s in known) {
+      uses[(s.look, s.page)] = (uses[(s.look, s.page)] ?? 0) + 1;
+    }
+    known.removeWhere((s) => uses[(s.look, s.page)]! > 4);
+    return known;
+  }
+
+  /// Where the lists show the symbols of the chart: those in [known], and what
+  /// looks the same as the others.
+  List<_ListedSymbol> _symbols(
+    CellMap cells,
+    Map<int, int> counts,
+    List<_Column> columns,
+    Set<_ListedSymbol> known,
+  ) {
+    final places = [
+      for (final s in known)
+        if (columns.any((c) => c.page == s.page)) s,
+    ];
+    final matched = {for (final s in places) s.look};
+    final taken = <_ListedSymbol>{};
+    final open = [
+      for (final look in cells.looks)
+        if (!matched.contains(look.id) &&
+            look.samples.isNotEmpty &&
+            (counts[look.id] ?? 0) > 0)
+          look,
+    ];
+    if (open.isEmpty) return places;
+    final free = _merged([
+      for (final c in _candidates(columns))
+        if (!places.any(
+          (s) =>
+              s.page == c.page &&
+              s.area.left < c.area.right &&
+              s.area.right > c.area.left &&
+              s.area.top < c.area.bottom &&
+              s.area.bottom > c.area.top,
+        ))
+          c,
+    ]);
+    final squares = {for (final look in open) ..._some(look.squares)};
+    final drawn = {
+      ...drawAreas(file, [
+        for (final look in open) look.samples.first,
+        for (final c in free) c.part,
+      ], 48),
+      ...drawAreas(file, squares, 48, edge: -.09),
+    };
+    final pictures = {
+      for (final MapEntry(:key, :value) in drawn.entries)
+        key: SymbolPicture.of(value, isSquare: squares.contains(key)),
+    };
+    final behind = {
+      for (final c in free)
+        c: _boxUnder(pages[c.page], c.part.x, c.part.y)?.color ?? 0xffffff,
+    };
+    final pairs = <(double, Look, _ListedSymbol)>[];
+    for (final look in open) {
+      final background = look.background;
+      final own = [
+        for (final area in [look.samples.first, ..._some(look.squares)])
+          ?pictures[area],
+      ];
+      for (final c in free) {
+        final there = pictures[c.part];
+        if (there == null) continue;
+        // A sample of the colour of the thread.
+        if (there.isSolid && !_isLike(c.color ?? 0, look.ink)) continue;
+        var best = own.fold(.0, (best, p) => max(best, p.likeness(there)));
+        if (best < .5) continue;
+        final color = behind[c]!;
+        if (color != 0xffffff && background != 0xffffff) {
+          best += _isLike(color, background) ? .2 : -.2;
+        }
+        if (best > .62) pairs.add((best, look, c));
+      }
+    }
+    pairs.sort((a, b) => b.$1.compareTo(a.$1));
+    final usedLooks = <int, double>{};
+    final usedOn = <(int look, int page)>{};
+    for (final isAgain in [false, true]) {
+      for (final (score, look, c) in pairs) {
+        if (taken.contains(c)) continue;
+        final used = usedLooks[look.id];
+        if (used != null) {
+          // The same list can be there twice, on two pages.
+          if (!isAgain || score < used - .05) continue;
+          if (usedOn.contains((look.id, c.page))) continue;
+        }
+        usedLooks[look.id] ??= score;
+        usedOn.add((look.id, c.page));
+        taken.add(c);
+        places.add(c..look = look.id);
+      }
+    }
+
+    // The colour behind it, if there is only one left with that colour.
+    final byColor = <int, List<Look>>{};
+    for (final look in open) {
+      if (usedLooks.containsKey(look.id) || look.background == 0xffffff) {
+        continue;
+      }
+      (byColor[look.background] ??= []).add(look);
+    }
+    byColor.forEach((color, looks) {
+      if (looks.length > 1) return;
+      final same = [
+        for (final c in free)
+          if (!taken.contains(c) && _isLike(behind[c]!, color)) c,
+      ];
+      if (same.length != 1 || !taken.add(same.single)) return;
+      places.add(same.single..look = looks.single.id);
+    });
+    return places;
+  }
+
+  /// Not all, because each takes time. Lines can run through some of them.
+  static Iterable<Area> _some(List<Area> areas) => {
+    for (var i = 0; i < 5; i++) areas[i * (areas.length - 1) ~/ 4],
+  };
+
+  static bool _isLike(int a, int b) =>
+      ((a >> 16) - (b >> 16)).abs() < 12 &&
+      ((a >> 8 & 0xff) - (b >> 8 & 0xff)).abs() < 12 &&
+      ((a & 0xff) - (b & 0xff)).abs() < 12;
+
+  /// Pieces that touch each other are one symbol.
+  static List<_ListedSymbol> _merged(List<_ListedSymbol> all) {
+    final result = <_ListedSymbol>[];
+    for (final c in all) {
+      final i = result.indexWhere((o) {
+        if (o.page != c.page || o.isSample || c.isSample) return false;
+        if (o.isInBox != c.isInBox) return false;
+        final room = o.isInBox ? .0 : 1.2;
+        return c.part.left < o.part.right + room &&
+            c.part.right > o.part.left - room &&
+            c.part.top < o.part.bottom + room &&
+            c.part.bottom > o.part.top - room;
+      });
+      if (i < 0) {
+        result.add(c);
+      } else {
+        final part = result[i].part.around(c.part);
+        result[i] = _ListedSymbol(
+          c.page,
+          part,
+          part: c.isInBox ? part : null,
+          color: c.color,
+        );
+      }
+    }
+    return [
+      for (final c in result)
+        c.isInBox && !c.isSample
+            ? _ListedSymbol(c.page, c.part, part: c.part, color: c.color)
+            : c,
+    ];
+  }
+
+  // ------------------------------------------------------------------- rows
+
+  List<ListedThread> _rows(List<_Column> columns, List<_ListedSymbol> symbols) {
+    final threads = <ListedThread>[];
+    for (var page = 0; page < pages.length; page++) {
+      final own = columns.where((c) => c.page == page).toList();
+      if (own.isEmpty) continue;
+      // Symbols below each other. Elsewhere in a text they mean nothing.
+      final symbolColumns = <List<_ListedSymbol>>[];
+      for (final s in symbols.where((s) => s.page == page)) {
+        final column = symbolColumns.where(
+          (c) => c.any((o) => (o.area.x - s.area.x).abs() < 3),
+        );
+        column.isEmpty ? symbolColumns.add([s]) : column.first.add(s);
+      }
+      symbolColumns.sort((a, b) => a.first.area.x.compareTo(b.first.area.x));
+
+      final used = <_Column>{};
+      final taken = <_ListedSymbol>{};
+      // The surest first: next to DMC numbers there can be those of Anchor.
+      own.sort((a, b) => b.score.compareTo(a.score));
+      for (final column in own) {
+        final x = column.words.map((w) => w.left).reduce(min);
+        // The symbols in the rows of this list. Others can be above or below.
+        final groups = [
+          for (final group in symbolColumns)
+            if (group.first.area.x < x && group.first.area.x > x - 320)
+              [
+                for (final s in group)
+                  if (!taken.contains(s) &&
+                      column.words.any((w) => (w.y - s.area.y).abs() < 7))
+                    s,
+              ],
+        ];
+        if (groups.isEmpty) continue;
+        final most = groups.map((g) => g.length).reduce(max);
+        if (most == 0) continue;
+        // The nearest, because there can be another list on the left.
+        final group = groups.lastWhere((g) => g.length >= most * .8);
+        used.add(column);
+        taken.addAll(group);
+        threads.addAll(_pair(column, group));
+      }
+      // Lists of lines have no symbols.
+      for (final column in own) {
+        if (used.contains(column)) continue;
+        final isBeside = own.any(
+          (o) =>
+              o != column &&
+              (used.contains(o) || o.score > column.score) &&
+              column.words.first.x > o.words.first.x &&
+              column.words
+                          .where(
+                            (w) => o.words.any((v) => (v.y - w.y).abs() < 4),
+                          )
+                          .length *
+                      2 >
+                  column.words.length,
+        );
+        if (!isBeside) threads.addAll(_pair(column, const []));
+      }
+    }
+    return threads;
+  }
+
+  /// Gives each number the symbol that is next to it.
+  List<ListedThread> _pair(_Column column, List<_ListedSymbol> symbols) {
+    final words = [...column.words]..sort((a, b) => a.y.compareTo(b.y));
+    final gaps = [
+      for (var i = 1; i < words.length; i++)
+        if (words[i].y - words[i - 1].y > 1) words[i].y - words[i - 1].y,
+    ]..sort();
+    final pitch = gaps.isEmpty ? 14.0 : gaps[gaps.length ~/ 3];
+    final bySymbol = <_ListedSymbol, List<CodeWord>>{};
+    final lonely = <CodeWord>[];
+    for (final word in words) {
+      _ListedSymbol? nearest;
+      for (final s in symbols) {
+        if (nearest == null ||
+            (s.area.y - word.y).abs() < (nearest.area.y - word.y).abs()) {
+          nearest = s;
+        }
+      }
+      if (nearest == null ||
+          (nearest.area.y - word.y).abs() > max(pitch * .72, 3)) {
+        lonely.add(word);
+      } else {
+        (bySymbol[nearest] ??= []).add(word);
+      }
+    }
+    return [
+      for (final MapEntry(key: symbol, value: words) in bySymbol.entries)
+        if (words.length == 2 && (words[0].y - words[1].y).abs() > 1 ||
+            words.length == 1)
+          ListedThread(words, brand: column.brand)
+            ..look = symbol.look
+            ..hasSymbol = true
+        else
+          for (final word in words)
+            ListedThread([word], brand: column.brand)
+              ..look = symbol.look
+              ..hasSymbol = true,
+      for (final word in lonely) ListedThread([word], brand: column.brand),
+    ];
+  }
+
+  // ---------------------------------------------------------------- details
+
+  static final _headings = [
+    (RegExp(r'french|knots?\b', caseSensitive: false), ListKind.knots),
+    (RegExp(r'\bbeads?\b', caseSensitive: false), ListKind.beads),
+    (RegExp(r'back\s?-?stitch|outline', caseSensitive: false), ListKind.lines),
+    (RegExp(r'quarter', caseSensitive: false), ListKind.quarters),
+    (RegExp(r'half', caseSensitive: false), ListKind.halves),
+    (
+      RegExp(r'cross\s?-?stitch|full\s?stitch|legend', caseSensitive: false),
+      ListKind.stitches,
+    ),
+  ];
+
+  /// Reads the headings above the parts of a list.
+  void _kinds(List<ListedThread> threads) {
+    final headings = <(int page, double x, double y, ListKind)>[];
+    for (final (page, words) in words.indexed) {
+      for (var i = 0; i < words.length;) {
+        var j = i + 1;
+        while (j < words.length &&
+            (words[j].baseline - words[i].baseline).abs() < 1 &&
+            words[j].left - words[j - 1].right < words[j].size) {
+          j++;
+        }
+        final text = words.sublist(i, j).map((w) => w.text).join(' ');
+        // A sentence isn't a heading.
+        if (text.length < 60) {
+          for (final (pattern, kind) in _headings) {
+            if (!pattern.hasMatch(text)) continue;
+            headings.add((page, words[i].left, words[i].y, kind));
+            break;
+          }
+        }
+        i = j;
+      }
+    }
+    for (final thread in threads) {
+      final x = thread.codes.first.left;
+      final above = [
+        for (final h in headings)
+          if (h.$1 == thread.page &&
+              h.$3 < thread.y - 2 &&
+              h.$2 < x + 40 &&
+              h.$2 > x - 230)
+            h,
+      ]..sort((a, b) => b.$3.compareTo(a.$3));
+      if (above.isNotEmpty) thread.kind = above.first.$4;
+    }
+  }
+
+  void _details(List<ListedThread> threads, Map<int, int> counts) {
+    final numbers = <ListedThread, List<(double x, int value)>>{};
+    for (final thread in threads) {
+      final code = thread.codes.last;
+      final row = [
+        for (final w in words[thread.page])
+          if ((w.y - code.y).abs() < 3 ||
+              thread.codes.length > 1 && (w.y - thread.y).abs() < 3)
+            w,
+      ]..sort((a, b) => a.left.compareTo(b.left));
+      thread.name = _nameAfter(code, row);
+      for (final w in row) {
+        final strands = RegExp(r'^[\[(]?(\d)[\])]?$').firstMatch(w.text);
+        if (strands == null || w.left > code.left && w.left < code.right) {
+          continue;
+        }
+        final isMarked = w.text.length == 3 || _isUnder(w, 'strand');
+        if (isMarked && (w.left - code.left).abs() < 160) {
+          final value = int.parse(strands[1]!);
+          if (value > 0 && value < 9) thread.strands ??= value;
+        }
+      }
+      thread.line = _lineBefore(thread);
+      numbers[thread] = [
+        for (final w in row)
+          if (!code.words.contains(w))
+            if (int.tryParse(
+                  w.text.replaceAll(RegExp("[()]|[,.'](?=\\d{3})"), ''),
+                )
+                case final value?)
+              (w.x, value),
+      ];
+    }
+    _printedCounts(threads, numbers, counts);
+    _matchByCount(threads, counts);
+  }
+
+  /// If the list says how many stitches there are of each thread, that also
+  /// tells which symbol belongs to the threads that are left.
+  static void _matchByCount(List<ListedThread> threads, Map<int, int> counts) {
+    final right = threads.where(
+      (t) => t.printed != null && t.printed == counts[t.look],
+    );
+    if (right.length < 3) return;
+    final matched = {for (final t in right) t.look};
+    final looks = <int, int>{}, rows = <int, List<ListedThread>>{};
+    counts.forEach((look, n) {
+      if (!matched.contains(look)) looks[n] = looks.containsKey(n) ? -1 : look;
+    });
+    for (final t in threads) {
+      if (t.printed == null || t.printed == counts[t.look]) continue;
+      // A low number can be the same by chance.
+      if (t.printed! > 9 || right.length > threads.length * .8) {
+        (rows[t.printed!] ??= []).add(t);
+      }
+    }
+    rows.forEach((n, rows) {
+      final look = looks[n];
+      if (look == null || look < 0 || rows.length > 1) return;
+      for (final t in threads) {
+        if (t.look == look) t.look = null;
+      }
+      rows.single.look = look;
+    });
+  }
+
+  bool _isUnder(Word word, String heading) => words[word.page].any(
+    (w) =>
+        w.y < word.y &&
+        w.right > word.left - 8 &&
+        w.left < word.right + 8 &&
+        w.text.toLowerCase().contains(heading),
+  );
+
+  static String _nameAfter(CodeWord code, List<Word> row) {
+    final parts = <String>[];
+    var end = code.right;
+    for (final w in row) {
+      if (w.left < code.right) continue;
+      if (w.left - end > w.size * (parts.isEmpty ? 14 : 1.2)) break;
+      end = w.right;
+      if (parts.isEmpty && !w.text.contains(RegExp(r'\p{L}', unicode: true))) {
+        continue;
+      }
+      parts.add(w.text);
+    }
+    return parts.join(' ');
+  }
+
+  /// The piece of line that a list shows for a thread.
+  LineLook? _lineBefore(ListedThread thread) {
+    final code = thread.codes.first;
+    final pieces = [
+      for (final s in pages[thread.page].strokes)
+        if ((s.y1 - s.y2).abs() < .5 &&
+            (s.y1 - code.y).abs() < 3.2 &&
+            (s.x1 - s.x2).abs() > 5 &&
+            (s.x1 - s.x2).abs() < 90 &&
+            min(s.x1, s.x2) > code.left - 160 &&
+            max(s.x1, s.x2) < code.left + 1)
+          s,
+    ];
+    if (pieces.isNotEmpty) {
+      // The nearest, if there is one of the thread before it in the same row.
+      final last = pieces.map((s) => max(s.x1, s.x2)).reduce(max);
+      return lookOfLine([
+        for (final s in pieces)
+          if (max(s.x1, s.x2) > last - 40) s,
+      ]);
+    }
+    for (final w in words[thread.page]) {
+      if ((w.y - code.y).abs() < 4 &&
+          w.right < code.left &&
+          w.right > code.left - 60 &&
+          RegExp(r'^[-–—_]+$').hasMatch(w.text)) {
+        return LineLook([w.marks.first.color], 1, '');
+      }
+    }
+    return null;
+  }
+
+  /// If the numbers of one column of the list are mostly those of the chart,
+  /// they are the number of stitches.
+  static void _printedCounts(
+    List<ListedThread> threads,
+    Map<ListedThread, List<(double, int)>> numbers,
+    Map<int, int> counts,
+  ) {
+    // How far they are from the thread number.
+    final offsets = <int, int>{};
+    double offsetOf(ListedThread thread, double x) =>
+        (x - thread.codes.last.x) / 12;
+    for (final thread in threads) {
+      final count = counts[thread.look];
+      if (count == null || thread.kind != ListKind.stitches) continue;
+      for (final (x, value) in numbers[thread]!) {
+        if (value != count) continue;
+        final key = offsetOf(thread, x).round();
+        offsets[key] = (offsets[key] ?? 0) + 1;
+      }
+    }
+    if (offsets.isEmpty) return;
+    final best = offsets.entries.reduce((a, b) => b.value > a.value ? b : a);
+    if (best.value < 2 && threads.length > 2) return;
+    for (final thread in threads) {
+      for (final (x, value) in numbers[thread]!) {
+        final isThere = (offsetOf(thread, x) - best.key).abs() < 1.6;
+        if (isThere && value < 1000000) thread.printed = value;
+      }
+    }
+  }
+}
+
+/// Lines on top of each other are one, such as a white one on a blue one.
+LineLook lookOfLine(List<Stroke> pieces) {
+  final byWidth = [...pieces]..sort((a, b) => b.width.compareTo(a.width));
+  final colors = <int>[];
+  for (final s in byWidth) {
+    if (!colors.contains(s.color)) colors.add(s.color);
+  }
+  return LineLook(colors, byWidth.first.width, byWidth.first.dash);
+}
+
+class _Column {
+  _Column(
+    this.page,
+    this.words,
+    this.brand,
+    this.score, {
+    required this.share,
+    required this.isNamed,
+  });
+
+  final int page;
+  final List<CodeWord> words;
+  final ThreadBrand brand;
+
+  /// How sure it is.
+  double score;
+
+  /// How many of the numbers are threads of the brand, from 0 to 1.
+  final double share;
+
+  /// The brand is written with the numbers.
+  final bool isNamed;
+}
+
+class _ListedSymbol {
+  _ListedSymbol(
+    this.page,
+    this.area, {
+    this.shape,
+    this.color,
+    Area? part,
+    this.isSample = false,
+  }) : part = part ?? area,
+       isInBox = part != null;
+
+  final int page;
+  final Area area;
+
+  /// What to compare with the symbols of the chart.
+  final Area part;
+  final int? shape, color;
+
+  /// It has a frame or a colour behind it.
+  final bool isInBox;
+
+  /// Shows some squares instead of a symbol.
+  final bool isSample;
+  int look = -1;
+}
+
+extension on Area {
+  double get x => (left + right) / 2;
+  double get y => (top + bottom) / 2;
+}

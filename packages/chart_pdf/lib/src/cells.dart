@@ -1,0 +1,576 @@
+import 'dart:math';
+
+import 'package:chart/chart.dart' show Corner;
+
+import 'grid.dart';
+import 'pdf_page.dart';
+import 'place.dart';
+import 'shape_book.dart';
+
+/// A chart on a page, or a part of one.
+class ChartPart {
+  const ChartPart(this.page, this.grid, this.place);
+
+  final PdfPage page;
+  final Grid grid;
+  final Place place;
+}
+
+/// Something in or between the squares.
+class _Sight {
+  _Sight(
+    this.part,
+    this.shape,
+    this.scale,
+    this.color,
+    this.isChar,
+    this.isDecoration,
+    this.cx,
+    this.cy,
+    this.width,
+    this.height,
+    this.area,
+    this.square,
+  );
+
+  final int part, shape;
+
+  /// How large it is drawn, in squares.
+  final double scale;
+  final int color;
+  final bool isChar;
+
+  /// Can only be a knot, because the symbols of this chart are letters.
+  bool isDecoration;
+
+  /// The middle, in squares of the whole chart.
+  final double cx, cy;
+  final double width, height;
+  final Area area;
+
+  /// The square that it is in.
+  final Area square;
+
+  /// Could be a knot or a bead.
+  bool get isRound => (width - height).abs() < .1 && width > .3;
+
+  int get column => cx.floor();
+  int get row => cy.floor();
+  double get x => cx - cx.floor();
+  double get y => cy - cy.floor();
+}
+
+/// A place on a page, in points.
+class Area {
+  const Area(
+    this.page,
+    this.left,
+    this.top,
+    this.right,
+    this.bottom, {
+    this.isTurned = false,
+  });
+
+  /// Counted from 0.
+  final int page;
+  final double left, top, right, bottom;
+
+  /// What is here lies on its side.
+  final bool isTurned;
+
+  double get size => max(right - left, bottom - top);
+
+  Area around(Area other) => Area(
+    page,
+    min(left, other.left),
+    min(top, other.top),
+    max(right, other.right),
+    max(bottom, other.bottom),
+    isTurned: isTurned,
+  );
+}
+
+/// How a square can look: a symbol, or only a colour.
+class Look {
+  Look(this.id, this.name, this.shapes, this.samples, {this.fill});
+
+  final int id;
+
+  /// The same for the same symbol in another chart of the PDF.
+  final String name;
+
+  /// The numbers of the shapes that it consists of.
+  final Set<int> shapes;
+
+  /// It is a letter of a font, so its shape is always the same.
+  bool isLetter = false;
+
+  /// Where to find it, the best first.
+  final List<Area> samples;
+
+  /// Some of the squares with it.
+  final squares = <Area>[];
+
+  /// The colour, if there is no symbol.
+  final int? fill;
+
+  /// Colours behind it, with how often.
+  final backgrounds = <int, int>{};
+
+  /// Colours that it is drawn in, with how often.
+  final inks = <int, int>{};
+
+  /// The colour that is most often behind it.
+  int get background => fill ?? _mostOf(backgrounds) ?? 0xffffff;
+
+  /// The colour that it is most often drawn in.
+  int get ink => _mostOf(inks) ?? 0;
+
+  static int? _mostOf(Map<int, int> colors) => colors.isEmpty
+      ? null
+      : colors.entries.reduce((a, b) => b.value > a.value ? b : a).key;
+}
+
+/// What is in the squares of one chart.
+class CellMap {
+  final looks = <Look>[];
+
+  /// The look of each square, by its column and row in the whole chart.
+  final whole = <(int, int), int>{};
+
+  /// Smaller symbols in the corners of a square.
+  final corners = <(int, int), Map<Corner, int>>{};
+
+  /// Symbols on the lines, such as French knots.
+  final between = <(double x, double y, int look)>[];
+
+  /// Where each square is on a page.
+  final squares = <(int, int), Area>{};
+
+  /// The colour of each square.
+  final fills = <(int, int), int>{};
+
+  /// Squares that are on two pages, and look different there.
+  int conflicts = 0;
+}
+
+extension on Grid {
+  Area squareAt(int page, int column, int row, bool isTurned) => Area(
+    page,
+    left + column * pitchX,
+    top + row * pitchY,
+    left + (column + 1) * pitchX,
+    top + (row + 1) * pitchY,
+    isTurned: isTurned,
+  );
+}
+
+/// Reads the squares of [parts], which belong to one chart.
+CellMap readCells(List<ChartPart> parts, ShapeBook shapes) =>
+    _CellReader(parts, shapes).read();
+
+class _CellReader {
+  _CellReader(this.parts, this.shapes);
+
+  final List<ChartPart> parts;
+  final ShapeBook shapes;
+  final result = CellMap();
+  final _looks = <String, int>{};
+
+  CellMap read() {
+    final all = <_Sight>[];
+    for (final (i, part) in parts.indexed) {
+      _fills(part);
+      all.addAll(_sights(i, part));
+    }
+    final (inside, between) = _apart(all);
+    final small = _smallShapes(inside);
+
+    // The next page can have the same knot again.
+    final knots = <(int, int, int)>{};
+    for (final sight in between) {
+      final x = (sight.cx * 2).round(), y = (sight.cy * 2).round();
+      if (knots.add((x, y, sight.shape))) {
+        result.between.add((x / 2, y / 2, _lookOf([sight])));
+      }
+    }
+    final cells = <(int part, int column, int row), List<_Sight>>{};
+    for (final sight in inside) {
+      (cells[(sight.part, sight.column, sight.row)] ??= []).add(sight);
+    }
+
+    final groups = <(int, int, int), (List<_Sight>, String)>{};
+    final counts = <String, int>{};
+    for (final MapEntry(:key, value: all) in cells.entries) {
+      final large = [
+        for (final s in _unique(all))
+          if (!_isSmall(s, small)) s,
+      ];
+      if (large.isEmpty) {
+        final corners = <Corner, int>{};
+        for (final s in all) {
+          corners[Corner.at(left: s.x < .5, top: s.y < .5)] = _lookOf([s]);
+        }
+        final (_, column, row) = key;
+        final before = result.corners[(column, row)];
+        if (before != null && '$before' != '$corners') result.conflicts++;
+        result.corners.putIfAbsent((column, row), () => corners);
+        continue;
+      }
+      final name = _nameOf(large);
+      groups[key] = (large, name);
+      counts[name] = (counts[name] ?? 0) + 1;
+    }
+
+    // Something small that is only sometimes in the square isn't a part of the
+    // symbol, such as the end of a line.
+    final common = {
+      for (final MapEntry(:key, :value) in counts.entries)
+        if (!key.contains('+') || value >= 4) key,
+    };
+    for (final MapEntry(key: (_, column, row), value: (group, name))
+        in groups.entries) {
+      var sights = group;
+      if (!common.contains(name) && group.length > 1) {
+        final byCount = [
+          for (final sight in group) (counts[_nameOf([sight])] ?? 0, sight),
+        ]..sort((a, b) => b.$1 - a.$1);
+        if (byCount.first.$1 >= 4) sights = [byCount.first.$2];
+      }
+      final look = _lookOf(sights);
+      final before = result.whole[(column, row)];
+      if (before != null) {
+        if (before != look) result.conflicts++;
+        continue;
+      }
+      result.whole[(column, row)] = look;
+      result.squares[(column, row)] = sights.first.square;
+    }
+
+    _colorsOnly();
+    for (final MapEntry(:key, :value) in result.whole.entries) {
+      final fill = result.fills[key] ?? 0xffffff;
+      final backgrounds = result.looks[value].backgrounds;
+      backgrounds[fill] = (backgrounds[fill] ?? 0) + 1;
+    }
+    return result;
+  }
+
+  /// The colours behind the symbols.
+  void _fills(ChartPart part) {
+    final ChartPart(:page, :grid, :place) = part;
+    // The colour at four points of each square, because some programs paint in
+    // strips of half a square.
+    final wide = grid.columns * 2;
+    final points = List<int?>.filled(wide * grid.rows * 2, null);
+    for (final box in page.boxes) {
+      final columns = box.width / grid.pitchX, rows = box.height / grid.pitchY;
+      if (columns < .4 || rows < .4) continue;
+      // The paper.
+      if (columns * rows > max(60, grid.count * .5)) continue;
+      final left = grid.columnAt(box.left) * 2, top = grid.rowAt(box.top) * 2;
+      final right = min(left + columns * 2, wide.toDouble());
+      final bottom = min(top + rows * 2, grid.rows * 2.0);
+      for (var y = max(0, (top - .4).ceil()); y + .4 < bottom; y++) {
+        for (var x = max(0, (left - .4).ceil()); x + .4 < right; x++) {
+          points[y * wide + x] = box.color;
+        }
+      }
+    }
+    int? fillOf(int c, int r) {
+      final at = r * 2 * wide + c * 2;
+      final color = points[at];
+      return color == points[at + 1] &&
+              color == points[at + wide] &&
+              color == points[at + wide + 1]
+          ? color
+          : null;
+    }
+
+    for (var c = 0; c < grid.columns; c++) {
+      for (var r = 0; r < grid.rows; r++) {
+        final (x, y) = place.of(grid, c + .5, r + .5);
+        final cell = (x.floor(), y.floor());
+        final fill = fillOf(c, r) ?? 0xffffff;
+        // Pages often repeat some squares of the page before, in grey. Empty
+        // squares aren't white there, and the others are lighter.
+        final before = result.fills[cell];
+        if (before == null) {
+          result.fills[cell] = fill;
+        } else if (before != fill) {
+          if (before == 0xffffff || fill == 0xffffff) {
+            result.fills[cell] = 0xffffff;
+          } else if (_vividness(fill) > _vividness(before)) {
+            result.fills[cell] = fill;
+          }
+        }
+      }
+    }
+  }
+
+  List<_Sight> _sights(int index, ChartPart part) {
+    final ChartPart(:page, :grid, :place) = part;
+    final found = <_Sight>[];
+    void add(
+      int shape,
+      double size,
+      int color,
+      double left,
+      double top,
+      double right,
+      double bottom, {
+      bool isChar = false,
+    }) {
+      final c = grid.columnAt((left + right) / 2);
+      final r = grid.rowAt((top + bottom) / 2);
+      if (c < 0 || r < 0 || c >= grid.columns || r >= grid.rows) return;
+      final (cx, cy) = place.of(grid, c, r);
+      final w = (right - left) / grid.pitchX, h = (bottom - top) / grid.pitchY;
+      found.add(
+        _Sight(
+          index,
+          shape,
+          size / grid.pitch,
+          color,
+          isChar,
+          false,
+          cx,
+          cy,
+          place.isTurned ? h : w,
+          place.isTurned ? w : h,
+          Area(page.index, left, top, right, bottom, isTurned: place.isTurned),
+          grid.squareAt(page.index, c.floor(), r.floor(), place.isTurned),
+        ),
+      );
+    }
+
+    final pitch = grid.pitch;
+    final strokes = <int, List<Stroke>>{};
+    for (final s in page.strokes) {
+      (strokes[s.path] ??= []).add(s);
+    }
+    for (final m in page.marks) {
+      final size = max(m.width, m.height) / pitch;
+      if (size > 1.3) continue;
+      switch (m.kind) {
+        case MarkKind.char:
+          break;
+        case MarkKind.picture:
+          if (size < .2) continue;
+        case MarkKind.fill:
+          // A larger one is the colour behind a part stitch.
+          if (size < .12 || size > .86) continue;
+        case MarkKind.stroke:
+          continue;
+      }
+      add(
+        m.shape,
+        m.size,
+        m.color,
+        m.left,
+        m.top,
+        m.right,
+        m.bottom,
+        isChar: m.kind == MarkKind.char,
+      );
+    }
+    for (final b in page.boxes) {
+      final w = b.width / pitch, h = b.height / pitch;
+      if (max(w, h) > .8 || max(w, h) < .12) continue;
+      final aspect = (w / h * 5).round();
+      final shape = shapes.named('box $aspect');
+      add(
+        shape,
+        max(b.width, b.height),
+        b.color,
+        b.left,
+        b.top,
+        b.right,
+        b.bottom,
+      );
+    }
+    // Symbols that are drawn with a pen. Lines from corner to corner, or to
+    // the middle of a side, are stitches.
+    for (final m in page.marks) {
+      if (m.kind != MarkKind.stroke) continue;
+      final size = max(m.width, m.height) / pitch;
+      if (size > .95 || size < .12) continue;
+      final pieces = strokes[m.path];
+      if (pieces != null &&
+          pieces.every(
+            (s) => _isOnLines(grid, s.x1, s.y1) && _isOnLines(grid, s.x2, s.y2),
+          )) {
+        continue;
+      }
+      add(m.shape, m.size, m.color, m.left, m.top, m.right, m.bottom);
+    }
+    // Charts with letters or pictures don't draw other symbols, so the rest is
+    // decoration.
+    final cells = <(int, int), int>{};
+    for (final s in found) {
+      final kind = s.isChar ? 1 : 2;
+      cells[(s.column, s.row)] = (cells[(s.column, s.row)] ?? 0) | kind;
+    }
+    final withChar = cells.values.where((kind) => kind & 1 != 0).length;
+    if (withChar * 10 > cells.length * 7) {
+      return [
+        for (final s in found)
+          if (s.isChar || s.isRound) s..isDecoration = !s.isChar,
+      ];
+    }
+    return found;
+  }
+
+  /// How far a colour is from white.
+  static int _vividness(int color) =>
+      765 - (color >> 16) - (color >> 8 & 0xff) - (color & 0xff);
+
+  static bool _isOnLines(Grid grid, double x, double y) {
+    bool isHalf(double v) => (v * 2 - (v * 2).roundToDouble()).abs() < .12;
+    return isHalf(grid.columnAt(x)) && isHalf(grid.rowAt(y));
+  }
+
+  /// Tells symbols in the squares from those on the lines, such as knots.
+  (List<_Sight> inside, List<_Sight> between) _apart(List<_Sight> sights) {
+    // A symbol is always at the same place in its square, more or less in the
+    // middle. The same symbol anywhere else is a knot.
+    final places = <(int, int), Map<(int, int), int>>{};
+    (int, int) kindOf(_Sight s) => (s.shape, (s.scale * 12).round());
+    (int, int) placeOf(_Sight s) => ((s.x * 8).floor(), (s.y * 8).floor());
+    for (final s in sights) {
+      final at = places[kindOf(s)] ??= {};
+      at[placeOf(s)] = (at[placeOf(s)] ?? 0) + 1;
+    }
+    bool isInside(_Sight s) => s.x > .14 && s.x < .86 && s.y > .14 && s.y < .86;
+    final homes = <(int, int), (double, double)?>{};
+    for (final MapEntry(:key, :value) in places.entries) {
+      final total = value.values.reduce((a, b) => a + b);
+      final (x, y) = value.entries
+          .reduce((a, b) => b.value > a.value ? b : a)
+          .key;
+      final near = value.entries
+          .where((e) => (e.key.$1 - x).abs() <= 1 && (e.key.$2 - y).abs() <= 1)
+          .fold(0, (sum, e) => sum + e.value);
+      homes[key] = near * 2 > total ? ((x + .5) / 8, (y + .5) / 8) : null;
+    }
+    final inside = <_Sight>[], between = <_Sight>[];
+    for (final s in sights) {
+      final home = homes[kindOf(s)];
+      final isAtHome =
+          home != null &&
+          home.$1 > .15 &&
+          home.$1 < .85 &&
+          home.$2 > .15 &&
+          home.$2 < .85 &&
+          (home.$1 - s.x).abs() < .25 &&
+          (home.$2 - s.y).abs() < .25;
+      // Small symbols of part stitches are in any corner.
+      if (isAtHome || isInside(s)) {
+        if (!s.isDecoration) inside.add(s);
+      } else {
+        between.add(s);
+      }
+    }
+    return (inside, between);
+  }
+
+  /// For each font and each drawn shape, the size below which it is a symbol of
+  /// a part stitch.
+  Map<int, double> _smallShapes(List<_Sight> sights) {
+    // All letters of a chart have the same size, except in part stitches.
+    final sizes = <int, int>{};
+    final largest = <int, double>{};
+    for (final s in sights) {
+      if (s.isChar) {
+        final key = (s.scale * 20).round();
+        sizes[key] = (sizes[key] ?? 0) + 1;
+      } else {
+        largest[s.shape] = max(largest[s.shape] ?? 0, s.scale);
+      }
+    }
+    if (sizes.isNotEmpty) {
+      final total = sizes.values.reduce((a, b) => a + b);
+      final common = [
+        for (final MapEntry(:key, :value) in sizes.entries)
+          if (value > total * .02 || value > 40) key,
+      ];
+      largest[-1] = common.isEmpty ? 0 : common.reduce(max) / 20;
+    }
+    return largest;
+  }
+
+  static bool _isSmall(_Sight s, Map<int, double> largest) =>
+      s.scale < (largest[s.isChar ? -1 : s.shape] ?? 0) * .75;
+
+  /// Without what is there twice, such as a shape and its outline.
+  static List<_Sight> _unique(List<_Sight> all) {
+    if (all.length == 1) return all;
+    final result = <_Sight>[];
+    for (final s in all) {
+      final isThere = result.any(
+        (o) =>
+            (o.cx - s.cx).abs() < .06 &&
+            (o.cy - s.cy).abs() < .06 &&
+            (o.width - s.width).abs() < .08 &&
+            (o.height - s.height).abs() < .08,
+      );
+      if (!isThere) result.add(s);
+    }
+    return result;
+  }
+
+  static String _nameOf(List<_Sight> sights) {
+    if (sights.length == 1) return '${sights.single.shape}';
+    return (sights
+            .map((s) => '${s.shape}@${(s.x * 5).round()},${(s.y * 5).round()}')
+            .toList()
+          ..sort())
+        .join('+');
+  }
+
+  int _lookOf(List<_Sight> sights) {
+    var area = sights.first.area;
+    for (final s in sights.skip(1)) {
+      area = area.around(s.area);
+    }
+    final id = _looks.putIfAbsent(_nameOf(sights), () {
+      result.looks.add(
+        Look(result.looks.length, _nameOf(sights), {
+          for (final s in sights) s.shape,
+        }, []),
+      );
+      return result.looks.length - 1;
+    });
+    final look = result.looks[id];
+    look.isLetter = sights.length == 1 && sights.first.isChar;
+    if (look.samples.length < 12) {
+      look.samples.add(area);
+      look.squares.add(sights.first.square);
+    }
+    final ink = sights.first.color;
+    look.inks[ink] = (look.inks[ink] ?? 0) + 1;
+    return id;
+  }
+
+  /// Squares with a colour but no symbol.
+  void _colorsOnly() {
+    final ids = <int, int>{};
+    final counts = <int, int>{};
+    for (final color in result.fills.values) {
+      counts[color] = (counts[color] ?? 0) + 1;
+    }
+    for (final MapEntry(key: cell, value: color) in result.fills.entries) {
+      if (result.whole.containsKey(cell) || result.corners.containsKey(cell)) {
+        continue;
+      }
+      if (color == 0xffffff) continue;
+      final id = ids[color] ??= () {
+        result.looks.add(
+          Look(result.looks.length, 'color $color', const {}, [], fill: color),
+        );
+        return result.looks.length - 1;
+      }();
+      result.whole[cell] = id;
+    }
+  }
+}
