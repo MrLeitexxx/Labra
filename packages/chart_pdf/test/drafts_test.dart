@@ -1,0 +1,365 @@
+@TestOn('vm')
+library;
+
+import 'dart:typed_data';
+
+import 'package:chart/chart.dart' hide Area;
+import 'package:chart_files/chart_files.dart';
+import 'package:chart_pdf/chart_pdf.dart';
+import 'package:test/test.dart';
+
+import 'pdf_maker.dart';
+
+List<PdfDraft> _read(PdfMaker maker) {
+  final file = PdfFile(maker.build());
+  try {
+    return readDrafts(file);
+  } finally {
+    file.close();
+  }
+}
+
+/// The code of the thread in each square, or nothing.
+String _codeAt(Chart chart, int x, int y) {
+  final color = chart.full[y * chart.width + x];
+  return color == 0 ? '' : chart.palette[color - 1].threads.single.code;
+}
+
+void _expectSquares(Chart chart, int width, int height) {
+  expect((chart.width, chart.height), (width, height));
+  for (var y = 0; y < height; y++) {
+    for (var x = 0; x < width; x++) {
+      final thread = threadAt(x, y);
+      expect(
+        _codeAt(chart, x, y),
+        thread == 0 ? '' : threads[thread - 1].code,
+        reason: 'square $x, $y',
+      );
+    }
+  }
+}
+
+int _count(int width, int height, int thread) => [
+  for (var y = 0; y < height; y++)
+    for (var x = 0; x < width; x++)
+      if (threadAt(x, y) == thread) thread,
+].length;
+
+void main() {
+  test('symbols and their thread list', () {
+    final maker = PdfMaker()
+      ..page()
+      ..chart(columns: 40, rows: 50)
+      ..page()
+      ..list();
+    final draft = _read(maker).single;
+    expect(draft.isComplete, isTrue);
+    expect(draft.unusedThreads, isEmpty);
+    expect(draft.symbols.where((s) => s.isGuess), isEmpty);
+    final OpenedChart(:chart, :problems) = draft.build();
+    expect(problems, isEmpty);
+    _expectSquares(chart, 40, 50);
+    final red = chart.palette.firstWhere((c) => c.threads.single.code == '321');
+    expect(red.threads.single.name, 'Red');
+    expect(red.symbol, isNotNull);
+    // The list doesn't show colours, so they come from Labra's own.
+    expect(red.color, ThreadBrand.dmc.find('321')!.color);
+  });
+
+  test('coloured squares and a list with the colours', () {
+    final maker = PdfMaker()
+      ..page()
+      ..chart(columns: 40, rows: 50, look: PdfLook.colors)
+      ..page()
+      ..list(look: PdfLook.colors);
+    _expectSquares(_read(maker).single.build().chart, 40, 50);
+  });
+
+  test('pages with some of the same rows and columns are one chart', () {
+    final maker = PdfMaker();
+    for (final (row, rows) in [(0, 50), (47, 33)]) {
+      for (final (column, columns) in [(0, 40), (37, 40), (74, 6)]) {
+        maker
+          ..page()
+          ..chart(column: column, row: row, columns: columns, rows: rows);
+      }
+    }
+    maker
+      ..page()
+      ..list();
+    final draft = _read(maker).single;
+    expect(draft.places, hasLength(6));
+    _expectSquares(draft.build().chart, 80, 80);
+  });
+
+  test('the printed counts are there to compare', () {
+    final counts = {
+      for (var i = 0; i < 3; i++) threads[i].code: _count(40, 50, i + 1),
+    };
+    final maker = PdfMaker()
+      ..page()
+      ..chart(columns: 40, rows: 50)
+      ..page()
+      ..list(counts: counts);
+    final draft = _read(maker).single;
+    for (final symbol in draft.symbols) {
+      expect(symbol.thread!.printed, symbol.count);
+    }
+  });
+
+  test('says which threads it did not find, and which symbols are open', () {
+    int at(int x, int y) => threadAt(x, y) == 3 ? 0 : threadAt(x, y);
+    final missing = _read(
+      PdfMaker()
+        ..page()
+        ..chart(columns: 40, rows: 50, at: at)
+        ..page()
+        ..list(),
+    ).single;
+    expect(missing.unusedThreads.single.key, 'DMC 702');
+
+    final open = _read(
+      PdfMaker()
+        ..page()
+        ..chart(columns: 40, rows: 50)
+        ..page()
+        ..list(own: threads.take(2).toList()),
+    ).single;
+    expect(open.isComplete, isFalse);
+    final symbol = open.symbols.singleWhere((s) => s.thread == null);
+    expect(symbol.count, _count(40, 50, 3));
+
+    // The user can say it.
+    symbol.thread = DraftThread(
+      threads: const [Thread(brand: 'DMC', code: '702', name: 'Kelly Green')],
+      color: 0x47a72f,
+    );
+    expect(open.isComplete, isTrue);
+    _expectSquares(open.build().chart, 40, 50);
+
+    // Or that it isn't a stitch.
+    symbol.use = SymbolUse.nothing;
+    final chart = open.build().chart;
+    expect(chart.palette, hasLength(2));
+    expect(
+      chart.full.where((s) => s > 0),
+      hasLength(_count(40, 50, 1) + _count(40, 50, 2)),
+    );
+  });
+
+  test('backstitch with its own thread', () {
+    final maker = PdfMaker()..page();
+    final (left, top) = maker.chart(columns: 40, rows: 50);
+    void stitch(int x1, int y1, int x2, int y2) => maker.line(
+      left + x1 * 9,
+      top + y1 * 9,
+      left + x2 * 9,
+      top + y2 * 9,
+      width: 1.6,
+      color: 0x1010c0,
+    );
+    stitch(3, 4, 4, 4);
+    stitch(4, 4, 5, 5);
+    stitch(5, 5, 5, 9);
+    maker
+      ..page()
+      ..list()
+      ..text(60, 300, 'Backstitch')
+      ..line(62, 317, 90, 317, width: 1.6, color: 0x1010c0)
+      ..text(110, 320, '820')
+      ..text(160, 320, 'Royal Blue');
+    final chart = _read(maker).single.build().chart;
+    _expectSquares(chart, 40, 50);
+    expect({
+      for (final p in chart.pieces)
+        (p.from, p.to, chart.palette[p.line.color - 1].code),
+    }, hasLength(6));
+    expect(
+      {for (final l in chart.lines) chart.palette[l.color - 1].code},
+      {'DMC 820'},
+    );
+  });
+
+  test('a small symbol in a corner is a part stitch', () {
+    int at(int x, int y) => x == 5 && y == 5 ? 0 : threadAt(x, y);
+    PdfDraft read() {
+      final maker = PdfMaker()..page();
+      final (left, top) = maker.chart(columns: 40, rows: 50, pitch: 12, at: at);
+      maker
+        ..symbol(left + 5.25 * 12, top + 5.25 * 12, 's', size: 4)
+        ..symbol(left + 5.75 * 12, top + 5.75 * 12, 'u', size: 4)
+        ..page()
+        ..list();
+      return _read(maker).single;
+    }
+
+    final draft = read();
+    expect(draft.singleCorners, 2);
+    final opened = draft.build();
+    expect(opened.problems.single.kind, ProblemKind.unclearPart);
+    List<PartStitch> partsOf(Chart chart) => chart.parts;
+    expect(
+      {for (final p in partsOf(opened.chart)) p.kind},
+      {PartKind.threeQuarter},
+    );
+    // Two of them are two stitches, each with its own thread.
+    expect(partsOf(opened.chart), hasLength(2));
+    draft.cornerMeaning = CornerMeaning.quarter;
+    expect(
+      {for (final p in partsOf(draft.build().chart)) p.kind},
+      {PartKind.quarter},
+    );
+  });
+
+  test('a PDF without a chart has none', () {
+    final maker = PdfMaker()
+      ..page()
+      ..text(60, 80, 'Read this first: 310 is black.')
+      ..list(y: 200);
+    expect(_read(maker), isEmpty);
+  });
+
+  group('a picture of a chart', () {
+    const pitch = 10;
+    PdfMaker maker() => PdfMaker()
+      ..page()
+      ..picture(50, 60, 420, 525, 40 * pitch + 20, 50 * pitch + 25, (x, y) {
+        // Some white around it.
+        x -= 10;
+        y -= 12;
+        if (x < 0 || y < 0 || x > 40 * pitch || y > 50 * pitch) return 0xffffff;
+        if (x % pitch == 0 || y % pitch == 0) return 0x999999;
+        final thread = threadAt(x ~/ pitch, y ~/ pitch);
+        // Never exactly the same, as in a photo.
+        final noise = (x * 7 + y * 13) % 5 * 0x010101;
+        return thread == 0
+            ? 0xffffff - noise
+            : (threads[thread - 1].color | noise);
+      });
+
+    test('is not found, but can be shown', () {
+      final file = PdfFile(maker().build());
+      addTearDown(file.close);
+      expect(readDrafts(file), isEmpty);
+      // About as exact as a finger.
+      final place = measurePlace(file, 0, 63, 70, 457, 575)!;
+      expect((place.columns, place.rows), (40, 50));
+      final draft = readShownDraft(file, [place])!;
+      expect(draft.symbols, hasLength(3));
+      expect(draft.isComplete, isFalse);
+      for (final symbol in draft.symbols) {
+        final color = ThreadBrand.dmc.find(
+          threads
+              .firstWhere(
+                (t) =>
+                    (t.color >> 16) - (symbol.color >> 16) < 9 &&
+                    (t.color >> 16) - (symbol.color >> 16) > -9,
+              )
+              .code,
+        )!;
+        symbol.thread = DraftThread(
+          threads: [Thread(brand: 'DMC', code: color.code, name: color.name)],
+          color: color.color,
+        );
+      }
+      _expectSquares(draft.build().chart, 40, 50);
+    });
+
+    test('the same thread twice becomes one', () {
+      final file = PdfFile(maker().build());
+      addTearDown(file.close);
+      final draft = readShownDraft(file, [
+        const ChartPlace(
+          page: 0,
+          left: 60,
+          top: 72,
+          right: 460,
+          bottom: 572,
+          columns: 40,
+          rows: 50,
+        ),
+      ])!;
+      final black = DraftThread(
+        threads: const [Thread(brand: 'DMC', code: '310')],
+        color: 0,
+      );
+      for (final symbol in draft.symbols) {
+        symbol.thread = black;
+      }
+      expect(draft.build().chart.palette, hasLength(1));
+    });
+  });
+
+  test('a chart that is shown in another place on two pages', () {
+    final maker = PdfMaker()
+      ..page()
+      ..chart(columns: 40, rows: 50)
+      ..page()
+      ..chart(column: 40, columns: 20, rows: 50)
+      ..page()
+      ..list();
+    final file = PdfFile(maker.build());
+    addTearDown(file.close);
+    final places = [
+      for (final (page, columns) in [(0, 40), (1, 20)])
+        measurePlace(
+          file,
+          page,
+          63,
+          78,
+          60 + columns * 9 - 2,
+          533,
+        )!.copyWith(column: page * 40),
+    ];
+    _expectSquares(readShownDraft(file, places)!.build().chart, 60, 50);
+  });
+
+  test('a size that is too large is refused', () {
+    final file = PdfFile(
+      (PdfMaker()
+            ..page()
+            ..chart(columns: 40, rows: 50))
+          .build(),
+    );
+    addTearDown(file.close);
+    final place = measurePlace(file, 0, 60, 80, 420, 530)!;
+    expect(
+      () => readShownDraft(file, [place, place.copyWith(column: 1 << 20)]),
+      throwsFormatException,
+    );
+  });
+
+  test('damaged PDFs give a clear error or a chart, nothing else', () {
+    final good =
+        (PdfMaker()
+              ..page()
+              ..chart(columns: 20, rows: 20)
+              ..page()
+              ..list())
+            .build();
+    void tryIt(Uint8List bytes) {
+      PdfFile? file;
+      try {
+        file = PdfFile(bytes);
+        for (final draft in readDrafts(file)) {
+          draft.build();
+        }
+      } on FormatException {
+        // Fine.
+      } finally {
+        file?.close();
+      }
+    }
+
+    tryIt(Uint8List(0));
+    tryIt(Uint8List.fromList('%PDF-1.4'.codeUnits));
+    for (var i = 1; i < 30; i++) {
+      tryIt(Uint8List.sublistView(good, 0, good.length * i ~/ 30));
+      final changed = Uint8List.fromList(good);
+      for (var j = 0; j < 8; j++) {
+        changed[(i * 7919 + j * 104729) % good.length] ^= 1 << (j % 8);
+      }
+      tryIt(changed);
+    }
+  });
+}

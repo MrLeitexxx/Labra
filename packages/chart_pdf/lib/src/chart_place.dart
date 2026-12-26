@@ -286,6 +286,12 @@ const _enough = 60;
       break;
     }
   }
+  // One more or less fits nearly as well in places.
+  for (final other in all) {
+    if ((other.$1 - best.$1).abs() <= 1 && other.$2.$3 > best.$2.$3) {
+      best = other;
+    }
+  }
   final (n, (a, b, _)) = best;
   return (a, b, n);
 }

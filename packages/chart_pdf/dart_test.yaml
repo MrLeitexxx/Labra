@@ -1,0 +1,2 @@
+# PDFium can't work on two PDFs at once, and all test files share a process.
+concurrency: 1

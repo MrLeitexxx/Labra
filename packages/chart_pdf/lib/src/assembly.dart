@@ -19,22 +19,40 @@ import 'same_looks.dart';
 import 'thread_list.dart';
 import 'tracing.dart';
 
+/// Called while a PDF is read, with how much is done, from 0 to 1. It can throw
+/// to stop.
+typedef OnProgress = void Function(double done);
+
+/// Reading the pages takes about as long as everything else.
+List<PdfPage> _readPages(PdfFile file, OnProgress? onProgress) => [
+  for (var i = 0; i < file.pageCount; i++)
+    () {
+      onProgress?.call(i / file.pageCount * .5);
+      return file.read(i);
+    }(),
+];
+
 /// Reads the charts of a PDF, the largest first. Empty if there is none.
-List<PdfDraft> readDrafts(PdfFile file) {
-  final pages = [for (var i = 0; i < file.pageCount; i++) file.read(i)];
+List<PdfDraft> readDrafts(PdfFile file, {OnProgress? onProgress}) {
+  final pages = _readPages(file, onProgress);
+  onProgress?.call(.5);
   final grids = findAllGrids(pages);
   final parts = [
     for (final (i, page) in pages.indexed)
       for (final grid in grids[i]) ChartPart(page, grid, findPlace(page, grid)),
   ];
   final groups = groupPages(parts, file.shapes);
+  onProgress?.call(.6);
   final charts = withoutTwins(groups)
     ..removeWhere((group) => group.stitches == 0)
     ..sort((a, b) => b.stitches - a.stitches);
   final reader = ThreadListReader(file, pages, grids);
   return [
-    for (final group in charts)
-      _Assembly(file, pages, reader, group, groups).draft(),
+    for (final (i, group) in charts.indexed)
+      () {
+        onProgress?.call(.6 + i / charts.length * .4);
+        return _Assembly(file, pages, reader, group, groups).draft();
+      }(),
   ];
 }
 
@@ -44,8 +62,10 @@ PdfDraft? readShownDraft(
   PdfFile file,
   List<ChartPlace> places, {
   bool fromPicture = false,
+  OnProgress? onProgress,
 }) {
-  final pages = [for (var i = 0; i < file.pageCount; i++) file.read(i)];
+  final pages = _readPages(file, onProgress);
+  onProgress?.call(.5);
   final grids = findAllGrids(pages);
   for (final page in {for (final place in places) place.page}) {
     grids[page] = [
@@ -229,6 +249,7 @@ class _Assembly {
       threads: _forUser(listed),
       problems: problems.problems,
       // Pattern Maker has no ¾ stitches, and draws a triangle for ¼.
+      isPicture: isPicture,
       cornerMeaning: isQuarter
           ? CornerMeaning.quarter
           : CornerMeaning.threeQuarter,

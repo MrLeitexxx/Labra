@@ -39,20 +39,29 @@ class PdfFile {
     _started = true;
     _data = malloc<ffi.Uint8>(bytes.length)
       ..asTypedList(bytes.length).setAll(0, bytes);
-    _document = using(
-      (arena) => _pdf.FPDF_LoadMemDocument64(
-        _data.cast(),
-        bytes.length,
-        password.toNativeUtf8(allocator: arena).cast(),
-      ),
+    final text = password.toNativeUtf8();
+    _document = _pdf.FPDF_LoadMemDocument64(
+      _data.cast(),
+      bytes.length,
+      text.cast(),
     );
+    // Right away: on Windows every other call can change it.
+    final error = _pdf.FPDF_GetLastError();
+    malloc.free(text);
     if (_document == ffi.nullptr) {
       malloc.free(_data);
-      final error = _pdf.FPDF_GetLastError();
-      if (error == 4) throw const PdfPasswordException();
+      if (error == 4 || error == 0 && _isLocked(bytes)) {
+        throw const PdfPasswordException();
+      }
       throw FormatException('PDFium error $error');
     }
   }
+
+  /// Whether the end of the file says that the rest is encrypted.
+  static bool _isLocked(Uint8List bytes) => String.fromCharCodes(
+    bytes,
+    max(0, bytes.length - 4096),
+  ).contains('/Encrypt');
 
   static final _pdf = getPdfium();
   static var _started = false;

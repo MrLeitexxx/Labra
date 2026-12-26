@@ -29,6 +29,7 @@ class PdfDraft {
     this.isInAllCorners = false,
     this.coveredCells = const {},
     this.sureCorners = const {},
+    this.isPicture = false,
   });
 
   String title;
@@ -74,6 +75,10 @@ class PdfDraft {
   /// What the symbol in one corner of a square is, where the chart shows it.
   final Map<(int cell, Corner), CornerMeaning> sureCorners;
 
+  /// Whether the chart was read from how it looks. The same symbol can be here
+  /// more than once then, because no two are exactly the same.
+  final bool isPicture;
+
   /// How many symbols are in only one corner, and could be either.
   late final int singleCorners = [
     for (final MapEntry(key: cell, value: corners) in corners.entries)
@@ -83,7 +88,9 @@ class PdfDraft {
 
   /// Whether every symbol and every kind of line has a thread.
   bool get isComplete =>
-      symbols.every((s) => s.count == 0 || s.thread != null) &&
+      symbols.every(
+        (s) => s.count == 0 || s.thread != null || s.use == SymbolUse.nothing,
+      ) &&
       lineLooks.every((l) => l.thread != null);
 
   /// The threads of the list that aren't used, although they should be: for a
@@ -117,7 +124,9 @@ class PdfDraft {
       final thread = symbol.thread;
       final key = thread?.key;
       // Knots and beads rarely have a symbol of their own.
-      if (symbol.isOnLines && places.containsKey(key)) return places[key]!;
+      if ((symbol.isOnLines || isPicture) && places.containsKey(key)) {
+        return places[key]!;
+      }
       palette.add(
         ChartColor(
           color: thread?.color ?? symbol.color,
@@ -132,6 +141,7 @@ class PdfDraft {
     final colors = List.filled(symbols.length, 0);
     for (final isOnLines in [false, true]) {
       for (final (i, symbol) in symbols.indexed) {
+        if (symbol.use == SymbolUse.nothing) continue;
         if (symbol.count > 0 && symbol.isOnLines == isOnLines) {
           colors[i] = colorOf(symbol);
         }
@@ -173,6 +183,7 @@ class PdfDraft {
     for (final (cell, symbol) in full.indexed) {
       if (symbol == 0) continue;
       final DraftSymbol(:use) = symbols[symbol - 1];
+      if (use == SymbolUse.nothing) continue;
       if (use == SymbolUse.stitch) {
         squares[cell] = colors[symbol - 1];
       } else if (use == SymbolUse.half) {
@@ -193,6 +204,7 @@ class PdfDraft {
       }
     }
     for (final (x, y, symbol) in knots) {
+      if (symbols[symbol].use == SymbolUse.nothing) continue;
       ornaments.add(
         Ornament(
           symbols[symbol].use.ornament ?? OrnamentKind.knot,
@@ -218,7 +230,8 @@ class PdfDraft {
               for (final MapEntry(key: symbol, value: at) in _byLook(
                 corners,
               ).entries)
-                ..._partsAt(cell, at, colors[symbol]),
+                if (symbols[symbol].use != SymbolUse.nothing)
+                  ..._partsAt(cell, at, colors[symbol]),
             ],
         },
         lines: [
@@ -272,7 +285,10 @@ enum SymbolUse {
   /// A ½ stitch.
   half(null),
   knot(OrnamentKind.knot),
-  bead(OrnamentKind.bead);
+  bead(OrnamentKind.bead),
+
+  /// It isn't a stitch, for example a mark for the middle.
+  nothing(null);
 
   const SymbolUse(this.ornament);
 
