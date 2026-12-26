@@ -1,23 +1,29 @@
+import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
+import 'dart:isolate';
 
 import 'package:chart_files/chart_files.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
 import '../app_data.dart';
+import '../busy.dart';
+import '../files/incoming_files.dart';
 import '../files/open_chart.dart';
 import '../l10n/app_localizations.dart';
 import '../percent.dart';
 import '../saving/project_store.dart';
+import 'help_screen.dart';
 
 /// All projects, with the last used first.
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, required this.data});
+  const HomeScreen({super.key, required this.data, this.files});
 
   final AppData data;
+  final IncomingFiles? files;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -33,6 +39,17 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _load();
+    widget.files?.addListener(_openIncoming);
+    busy.addListener(_openIncoming);
+    // The app may have been started with a file.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _openIncoming());
+  }
+
+  @override
+  void dispose() {
+    widget.files?.removeListener(_openIncoming);
+    busy.removeListener(_openIncoming);
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -45,15 +62,66 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) setState(() => _projects = projects);
   }
 
-  Future<void> _pick() async {
-    await pickChart(context, widget.data);
-    await _load();
+  /// What the user is doing now. It ends when they come back to this screen,
+  /// and everything is saved.
+  Future<void> _present = Future.value();
+
+  Future<void> _run(Future<void> Function() action) {
+    Future<void> run() async {
+      await action();
+      await _load();
+    }
+
+    return _present = run();
   }
 
-  Future<void> _open(ProjectInfo project) async {
-    await openProject(context, widget.data, project.id);
-    await _load();
+  Future<void> _pick() => _run(() => pickChart(context, widget.data));
+  Future<void> _openSample() => _run(() => openSample(context, widget.data));
+
+  Future<void> _open(ProjectInfo project) =>
+      _run(() => openProject(context, widget.data, project.id));
+
+  bool _isLeaving = false;
+
+  /// Opens a chart that comes from outside the app. If another one is open,
+  /// that is closed first, as if the user went back.
+  Future<void> _openIncoming() async {
+    final files = widget.files;
+    if (files?.value == null || busy.value > 0 || _isLeaving || !mounted) {
+      return;
+    }
+    _isLeaving = true;
+    try {
+      final navigator = Navigator.of(context);
+      while (navigator.canPop()) {
+        // Unlike with popUntil, each screen can save its changes first.
+        if (busy.value == 0) await navigator.maybePop();
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        if (!mounted) return;
+        if (!navigator.canPop()) await _present;
+        if (!mounted) return;
+      }
+      await _present;
+    } finally {
+      _isLeaving = false;
+    }
+    if (!mounted) return;
+    final file = files!.take();
+    if (file == null) return;
+    await _run(() => showChart(context, widget.data, file.name, file.read));
   }
+
+  void _showHelp() => Navigator.push(
+    context,
+    MaterialPageRoute<void>(
+      builder: (context) => HelpScreen(
+        onSample: () {
+          Navigator.pop(context);
+          _openSample();
+        },
+      ),
+    ),
+  );
 
   Future<void> _rename(ProjectInfo project) async {
     final title = await showDialog<String>(
@@ -92,21 +160,77 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _copy(ProjectInfo project) async {
     final texts = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
     Uint8List? bytes;
     if (!await _tryTo(() async => bytes = await _store.export(project.id))) {
       return;
     }
+    await _save(project, projectFileExtension, bytes!, texts.copySaved);
+  }
+
+  Future<void> _saveOxs(ProjectInfo project) async {
+    final texts = AppLocalizations.of(context);
+    final withProgress = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        title: Text(texts.saveOxs),
+        titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+        contentPadding: const EdgeInsets.fromLTRB(0, 16, 0, 0),
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+              child: Text(texts.saveOxsText),
+            ),
+            for (final (isWith, icon, title) in [
+              (true, Icons.check_circle_outline, texts.oxsWithProgress),
+              (false, Icons.grid_on, texts.oxsOnlyChart),
+            ])
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+                leading: Icon(icon),
+                title: Text(title),
+                onTap: () => Navigator.pop(context, isWith),
+              ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(texts.cancel),
+          ),
+        ],
+      ),
+    );
+    if (withProgress == null) return;
+    Uint8List? bytes;
+    final isDone = await _tryTo(() async {
+      bytes = await _oxsOf(await _store.export(project.id), withProgress);
+    });
+    if (isDone) await _save(project, 'oxs', bytes!, texts.oxsSaved);
+  }
+
+  /// Lets the user choose a place for [bytes]. If it worked, [success] says so.
+  Future<void> _save(
+    ProjectInfo project,
+    String extension,
+    Uint8List bytes,
+    String success,
+  ) async {
+    if (!mounted) return;
+    final texts = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
     String result;
     try {
       // No program can have these in the name of a file.
       final name = project.title.replaceAll(RegExp(r'[\\/:*?"<>|]'), '-');
       final place = await FilePicker.saveFile(
-        fileName: '$name.$projectFileExtension',
-        bytes: bytes!,
+        fileName: '$name.$extension',
+        bytes: bytes,
       );
       if (place == null) return;
-      result = texts.copySaved;
+      result = success;
     } on Exception {
       result = texts.copyFailed;
     }
@@ -170,10 +294,15 @@ class _HomeScreenState extends State<HomeScreen> {
     final texts = AppLocalizations.of(context);
     final projects = _projects;
     final hasProjects = projects != null && projects.isNotEmpty;
-    return Scaffold(
+    final screen = Scaffold(
       appBar: AppBar(
         title: hasProjects ? Text(texts.yourProjects) : null,
         actions: [
+          IconButton(
+            tooltip: texts.help,
+            icon: const Icon(Icons.help_outline),
+            onPressed: _showHelp,
+          ),
           IconButton(
             tooltip: texts.about,
             icon: const Icon(Icons.info_outline),
@@ -198,6 +327,13 @@ class _HomeScreenState extends State<HomeScreen> {
           : hasProjects
           ? _list(texts, projects)
           : _welcome(texts),
+    );
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.keyO, control: true): _pick,
+        const SingleActivator(LogicalKeyboardKey.f1): _showHelp,
+      },
+      child: Focus(autofocus: true, child: screen),
     );
   }
 
@@ -258,6 +394,7 @@ class _HomeScreenState extends State<HomeScreen> {
             PopupMenuItem(value: _setStatus, child: Text(texts.status)),
             PopupMenuItem(value: _rename, child: Text(texts.rename)),
             PopupMenuItem(value: _copy, child: Text(texts.saveCopy)),
+            PopupMenuItem(value: _saveOxs, child: Text(texts.saveOxs)),
             PopupMenuItem(value: _delete, child: Text(texts.delete)),
           ],
         ),
@@ -289,6 +426,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 label: Text(texts.openChart),
               ),
             ),
+            OutlinedButton.icon(
+              onPressed: _openSample,
+              icon: const Icon(Icons.sailing_outlined),
+              label: Text(texts.trySample),
+            ),
+            const SizedBox(height: 4),
             Text(texts.earlyVersion, textAlign: TextAlign.center),
           ],
         ),
@@ -312,6 +455,14 @@ extension on ProjectStatus {
     ProjectStatus.finished => texts.statusFinished,
   };
 }
+
+/// Apart from the screen, because the background can't have anything that
+/// belongs to it.
+Future<Uint8List> _oxsOf(Uint8List project, bool withProgress) =>
+    Isolate.run(() {
+      final LabraProject(:chart, :marks, :title) = LabraProject.decode(project);
+      return writeOxs(chart, title: title, marks: withProgress ? marks : null);
+    });
 
 /// How the finished pattern looks.
 class _Picture extends StatefulWidget {

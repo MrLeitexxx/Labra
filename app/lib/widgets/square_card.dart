@@ -8,9 +8,13 @@ import 'thread_list.dart';
 
 /// Where the chosen square is, and every stitch in it.
 class SquareCard extends StatelessWidget {
-  const SquareCard({super.key, required this.session});
+  const SquareCard({super.key, required this.session, required this.onToggle});
 
   final ChartSession session;
+
+  /// Marks a stitch as done, or not done. With a screen reader, this is the way
+  /// to mark something.
+  final ValueChanged<int> onToggle;
 
   @override
   Widget build(BuildContext context) {
@@ -62,6 +66,7 @@ class SquareCard extends StatelessWidget {
     final place = chart.colorOf(number);
     final color = chart.palette[place - 1];
     final isHighlighted = session.look.highlighted.contains(place);
+    final isDone = session.marks.isDone(number);
     return ListTile(
       dense: true,
       contentPadding: const EdgeInsets.only(left: 12, right: 4),
@@ -76,14 +81,26 @@ class SquareCard extends StatelessWidget {
         ].join(' · '),
       ),
       subtitle: Text(describe(texts, session, number)),
-      trailing: IconButton(
-        tooltip: isHighlighted ? texts.stopHighlighting : texts.highlight,
-        isSelected: isHighlighted,
-        icon: const Icon(Icons.border_color_outlined),
-        selectedIcon: const Icon(Icons.border_color),
-        onPressed: () => isHighlighted
-            ? session.clearHighlight()
-            : session.toggleHighlight(place),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            tooltip: isDone ? texts.markLeft : texts.markDone,
+            isSelected: isDone,
+            icon: const Icon(Icons.check_circle_outline),
+            selectedIcon: const Icon(Icons.check_circle),
+            onPressed: () => onToggle(number),
+          ),
+          IconButton(
+            tooltip: isHighlighted ? texts.stopHighlighting : texts.highlight,
+            isSelected: isHighlighted,
+            icon: const Icon(Icons.border_color_outlined),
+            selectedIcon: const Icon(Icons.border_color),
+            onPressed: () => isHighlighted
+                ? session.clearHighlight()
+                : session.toggleHighlight(place),
+          ),
+        ],
       ),
     );
   }

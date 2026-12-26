@@ -1,3 +1,4 @@
+import 'package:chart/chart.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../chart/chart_look.dart';
@@ -7,9 +8,16 @@ import '../l10n/app_localizations.dart';
 
 /// How to show the chart. Every change can be seen at once.
 class LookSettings extends StatelessWidget {
-  const LookSettings({super.key, required this.session});
+  const LookSettings({
+    super.key,
+    required this.session,
+    required this.onChange,
+  });
 
   final ChartSession session;
+
+  /// Gets the marks with a chart that is stitched in another way.
+  final ValueChanged<MarkHistory> onChange;
 
   static const highlightColors = [
     0xffe600, 0xff9100, 0xff3d9a, 0x00e5ff, 0x76ff03, 0xb388ff, //
@@ -18,11 +26,10 @@ class LookSettings extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final texts = AppLocalizations.of(context);
-    final chart = session.chart;
     return ListenableBuilder(
       listenable: session,
       builder: (context, _) {
-        final look = session.look;
+        final look = session.look, chart = session.chart;
         Widget toggle(
           String title,
           bool value,
@@ -52,6 +59,11 @@ class LookSettings extends StatelessWidget {
               },
               onSelected: (squares) =>
                   session.look = look.copyWith(squares: squares),
+            ),
+            toggle(
+              texts.darkFabric,
+              look.isDark,
+              (value) => look.copyWith(isDark: value),
             ),
             _Title(texts.highlighting),
             Text(texts.highlightColor),
@@ -131,6 +143,21 @@ class LookSettings extends StatelessWidget {
                     session.look = look.copyWith(lineColors: colors),
               ),
             ],
+            if (chart.unclear.isNotEmpty) ...[
+              _Title(texts.pairs),
+              Text(texts.pairsText),
+              const SizedBox(height: 8),
+              _Choice(
+                selected: PairStyle.of(chart),
+                names: {
+                  PairStyle.same: texts.pairsSame,
+                  PairStyle.darkLarge: texts.pairsDark,
+                  PairStyle.lightLarge: texts.pairsLight,
+                },
+                onSelected: (style) =>
+                    onChange(style!.applyTo(session.history)),
+              ),
+            ],
             _Title(texts.alsoShow),
             if (chart.parts.isNotEmpty)
               toggle(
@@ -153,6 +180,13 @@ class LookSettings extends StatelessWidget {
               texts.overview,
               look.showMap,
               (value) => look.copyWith(showMap: value),
+            ),
+            _Title(texts.buttonSide),
+            _Choice(
+              selected: look.buttonsOnLeft,
+              names: {true: texts.sideLeft, false: texts.sideRight},
+              onSelected: (left) =>
+                  session.look = look.copyWith(buttonsOnLeft: left),
             ),
           ],
         );

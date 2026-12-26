@@ -1267,4 +1267,207 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get keepBothText => 'The copy becomes a second project.';
+
+  @override
+  String get cantReadFile =>
+      'Labra couldn’t read this file. If it’s online or in another app, save it on this device first, and open it from there.';
+
+  @override
+  String get help => 'Help';
+
+  @override
+  String get trySample => 'Open the sample pattern';
+
+  @override
+  String get sampleTitle => 'Luzzu, to practise on';
+
+  @override
+  String get sampleHint =>
+      'The easiest way to learn is the sample pattern: a small luzzu, a fishing boat from Malta. It has every kind of stitch, and you can mark what you like.';
+
+  @override
+  String get saveOxs => 'Save as OXS';
+
+  @override
+  String get saveOxsText =>
+      'Many cross stitch programs can open OXS files. These have no parked threads, mistakes, days or symbols. To move this project to another device, save a copy instead.';
+
+  @override
+  String get oxsWithProgress => 'With what is done';
+
+  @override
+  String get oxsOnlyChart => 'Only the chart';
+
+  @override
+  String get oxsSaved => 'The OXS file is saved.';
+
+  @override
+  String get darkFabric => 'Dark fabric, for the evening';
+
+  @override
+  String get pairs => 'Squares with two colours';
+
+  @override
+  String get pairsText =>
+      'The file doesn’t say how to stitch these. This changes all of them at once. Your marks stay.';
+
+  @override
+  String get pairsSame => '¾ and ¾';
+
+  @override
+  String get pairsDark => 'Darker ¾, lighter ¼';
+
+  @override
+  String get pairsLight => 'Lighter ¾, darker ¼';
+
+  @override
+  String get buttonSide => 'Buttons beside the chart';
+
+  @override
+  String get sideLeft => 'Left';
+
+  @override
+  String get sideRight => 'Right';
+
+  @override
+  String linesLeft(String length, String skeins) {
+    return '$length squares long to go, $skeins of thread';
+  }
+
+  @override
+  String get helpOpen => 'Opening a chart';
+
+  @override
+  String get helpOpenText =>
+      'Labra opens files from Bizzilla, Pattern Maker (.xsd), PCStitch (.pat) and FlossCross, OXS files from many other programs, and PDF charts.\nChoose “Open a chart”. On a phone or tablet you can also share a file from another app to Labra. On a computer you can drop it on the window.\nBefore you start, Labra shows what it found and what it left out. With a PDF, compare a few places with your pattern.\nIf a file can’t be opened, look for the pattern as OXS or PDF. Many programs can save one of these.';
+
+  @override
+  String get helpMove => 'Finding your way';
+
+  @override
+  String get helpMoveText =>
+      'Move the chart with one finger, and zoom with two. While you mark stitches, two fingers move it too.\nWith a mouse, drag it, and zoom with the wheel.\nTap the small overview to go to another part. “Go to a square” takes you to a column and row.\nTap a square with the tool “Move” to see its row and column, and every stitch in it.\nLabra remembers where you were in each project.';
+
+  @override
+  String get helpMark => 'Marking what is done';
+
+  @override
+  String get helpMarkText =>
+      'Choose “Mark stitches” and tap a stitch, or drag over several. A drag that starts on a done stitch takes the marks away.\n“Rectangle or 10 × 10 block” marks a whole area. “Connected stitches” chooses all stitches of one colour that touch each other.\nWhile a colour is highlighted, only that colour is marked.\n“Protect done stitches” keeps a drag from taking marks away.\nYou can undo everything, also on another day.';
+
+  @override
+  String get helpColor => 'Highlighting a colour';
+
+  @override
+  String get helpColorText =>
+      'Tap a colour in the thread list, or hold a stitch on the chart. All its stitches light up, and the rest fades.\n“Next” goes to the nearest one that isn’t on screen.\nUnder “View” you can choose the highlight colour, how much the rest fades, and whether done stitches light up too.';
+
+  @override
+  String get helpLines => 'Backstitch and beads on their own';
+
+  @override
+  String get helpLinesText =>
+      'The row of small pictures changes the view: everything, crosses only, backstitch only, or backstitch over faded crosses. A chart with beads has two more.\nIn each view you can only mark what it is for, so you can’t mark a cross by accident.\nTap a line to mark all of it, or drag along it to mark only a part.\nIf dark lines are hard to see on dark crosses, choose “Bright” as the backstitch colours under “View”.';
+
+  @override
+  String get helpPairs => 'Two stitches in one square';
+
+  @override
+  String get helpPairsText =>
+      'Two ¾ stitches in the same square are two stitches for Labra. Each has its own colour and its own mark.\nTap the side of the square where your stitch is. If the square is small, Labra shows it larger and asks which one you mean.\nWith a highlighted colour, a tap always means the stitch of that colour.\nSome files don’t say if two colours are ¾ and ¾, or ¾ and ¼. Then “View” has a setting for it.';
+
+  @override
+  String get helpPark => 'Parked threads and mistakes';
+
+  @override
+  String get helpParkText =>
+      'With “Park a thread”, tap the square where the thread waits, near its corner. When you mark that stitch as done, it is no longer parked.\nWith “Mistake to unpick”, tap what is wrong.\n“Parked threads and mistakes” at the top lists them all. Tap one to go there.';
+
+  @override
+  String get helpBuy => 'Threads and what to buy';
+
+  @override
+  String get helpBuyText =>
+      'The thread list shows how many stitches of each colour are left. The button beside a thread tells more, such as how much you need. There you can also use another thread instead.\n“What to buy” is in the menu at the top right. It counts the skeins for your fabric and your number of strands. It’s an estimate, with some thread extra.';
+
+  @override
+  String get helpProgress => 'Progress';
+
+  @override
+  String get helpProgressText =>
+      'Tap the name of the project at the top to see how far you are, what you did on each day, and when you may finish.\nIf you mark stitches that you made long ago, tap that day in the calendar and choose “Stitched earlier”. Then they don’t count for your pace.';
+
+  @override
+  String get helpCorrect => 'Correcting the chart';
+
+  @override
+  String get helpCorrectText =>
+      'If something wasn’t read right, choose “Correct the chart” in the menu at the top right. You can add or remove single stitches, lines, knots and beads. Everything that you marked stays.';
+
+  @override
+  String get helpView => 'How the chart looks';
+
+  @override
+  String get helpViewText =>
+      'Under “View” you can choose colours, symbols or both, how done stitches look, and dark fabric for the evening.\nYou can also put the buttons on the left or on the right, for the hand that is free.';
+
+  @override
+  String get helpSave => 'Saving and moving projects';
+
+  @override
+  String get helpSaveText =>
+      'Labra saves every mark by itself, only on this device.\n“Save a copy” in the menu of a project makes one file with everything in it. Keep it in a safe place, or open it in Labra on another device. If that device has the project already, you choose which one to go on with.\n“Save as OXS” is for other cross stitch programs.\nIf you remove Labra from this device, your projects can go with it. Save a copy first.';
+
+  @override
+  String get helpAccess => 'With a screen reader';
+
+  @override
+  String get helpAccessText =>
+      'The chart itself is one large picture. Use “Go to a square” with a column and row. A card then says which stitches are there, and has a button to mark each one.\nThe thread list says how many stitches of each colour are left.';
+
+  @override
+  String get helpKeys => 'Keyboard shortcuts';
+
+  @override
+  String get keysArrows => 'Arrows';
+
+  @override
+  String get keysShiftArrows => 'Shift+arrows';
+
+  @override
+  String get keysSpace => 'Space';
+
+  @override
+  String get keyOpen => 'Open a chart, from the list of projects';
+
+  @override
+  String get keyArrows => 'Move the chart';
+
+  @override
+  String get keyZoom => 'Zoom in, zoom out, whole chart';
+
+  @override
+  String get keyShiftArrows => 'Choose a square, and go from one to the next';
+
+  @override
+  String get keySpace => 'Mark the chosen square or stitches, as the tool does';
+
+  @override
+  String get keyMark => 'Change between moving and marking';
+
+  @override
+  String get keyViews => 'Views: everything, crosses, backstitch, beads';
+
+  @override
+  String get keyHighlight =>
+      'Highlight the colour of the chosen square, or stop';
+
+  @override
+  String get keyNext => 'Next highlighted stitch';
+
+  @override
+  String get keyEscape => 'Let go of what is chosen or highlighted';
+
+  @override
+  String get keyCorrect => 'Tools, while you correct the chart';
 }

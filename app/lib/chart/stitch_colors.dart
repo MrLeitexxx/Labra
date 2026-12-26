@@ -38,10 +38,13 @@ class StitchColors {
   factory StitchColors(Chart chart, ChartLook look) {
     final size = 2 * (chart.palette.length + 1);
     final result = StitchColors._(
-      paper: look.squares == SquareStyle.symbols
+      paper: look.isDark
+          ? darkPaper
+          : look.squares == SquareStyle.symbols
           ? 0xffffffff
           : opaque(chart.fabric.color),
       fill: Uint32List(size),
+      far: Uint32List(size),
       ink: Uint32List(size),
       cross: Uint32List(size),
       line: Uint32List(size),
@@ -58,6 +61,7 @@ class StitchColors {
   StitchColors._({
     required this.paper,
     required this.fill,
+    required this.far,
     required this.ink,
     required this.cross,
     required this.line,
@@ -66,11 +70,17 @@ class StitchColors {
     required this.isHighlighted,
   });
 
+  static const darkPaper = 0xff26262b;
+
   /// The fabric.
   final Argb paper;
 
   /// Squares and part stitches.
   final Uint32List fill;
+
+  /// The same from far away, where symbols can't be seen. Without colours, a
+  /// square with a symbol is grey there, or the chart would look empty.
+  final Uint32List far;
 
   /// Their symbols.
   final Uint32List ink;
@@ -91,7 +101,7 @@ class StitchColors {
   void _workOut(Chart chart, ChartLook look, int place) {
     final number = place >> 1;
     final done = place.isOdd;
-    fill[place] = paper;
+    fill[place] = far[place] = paper;
     if (number == 0) return;
     final color = chart.palette[number - 1];
     final thread = opaque(color.color);
@@ -106,7 +116,13 @@ class StitchColors {
       LineColors.file => opaque(color.lineColor ?? color.color),
       LineColors.bright => _bright[(number - 1) % _bright.length],
     };
-    var tied = thread, sewn = thread;
+    // Dark lines and knots have no symbol that tells where they are.
+    Argb visible(Argb color) =>
+        look.isDark && lightness(color) < lightness(paper) + 50
+        ? mix(color, 0xffffffff, 0.4)
+        : color;
+    stroke = visible(stroke);
+    var tied = visible(thread), sewn = tied;
     var crossing = 0;
     if (done) {
       final pale = mix(
@@ -163,6 +179,9 @@ class StitchColors {
       if (!beadsCount && sewn >> 24 != 0) sewn = mix(sewn, paper, look.fading);
     }
     fill[place] = square;
+    far[place] = square == paper && symbol >> 24 != 0
+        ? mix(paper, opaque(symbol & 0xffffff), 0.4 * (symbol >> 24) / 255)
+        : square;
     ink[place] = symbol;
     cross[place] = crossing;
     line[place] = stroke;

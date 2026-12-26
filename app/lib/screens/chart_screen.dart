@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:chart/chart.dart';
 import 'package:chart_files/chart_files.dart' show ProjectDetails;
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:material_ui/material_ui.dart';
 
 import '../chart/chart_drawing.dart';
@@ -31,6 +31,7 @@ import '../widgets/thread_list.dart';
 import '../widgets/tool_bar.dart';
 import '../widgets/zoom_buttons.dart';
 import 'edit_screen.dart';
+import 'help_screen.dart';
 import 'needs_screen.dart';
 import 'progress_screen.dart';
 
@@ -73,6 +74,7 @@ class _ChartScreenState extends State<ChartScreen>
   final _chartFocus = FocusNode();
 
   // What floats over the chart.
+  final _bodyKey = GlobalKey();
   final _chartKey = GlobalKey(), _mapKey = GlobalKey();
   final _cardsKey = GlobalKey(), _zoomKey = GlobalKey();
 
@@ -300,7 +302,14 @@ class _ChartScreenState extends State<ChartScreen>
       if (chosen == null || !mounted) return;
       (number, at) = chosen;
     }
-    switch (_session.tap(number, at)) {
+    _showResult(_session.tap(number, at));
+  }
+
+  void _toggle(int number) => _showResult(_session.toggleDone(number));
+
+  void _showResult(TapResult result) {
+    final texts = AppLocalizations.of(context);
+    switch (result) {
       case TapResult.changed:
         unawaited(HapticFeedback.selectionClick());
       case TapResult.nothing:
@@ -315,6 +324,77 @@ class _ChartScreenState extends State<ChartScreen>
         _say(texts.alreadyDone);
       case TapResult.onlyCrosses:
         _say(texts.onlyCrosses);
+    }
+  }
+
+  /// Chooses the square beside the chosen one, for those who use a keyboard.
+  void _moveSelected(int columns, int rows) {
+    final chart = _session.chart, center = _position.center;
+    final (x, y) = switch (_session.selected) {
+      (final x, final y) => (x + columns, y + rows),
+      null => (center.dx.floor(), center.dy.floor()),
+    };
+    final square = (x.clamp(0, chart.width - 1), y.clamp(0, chart.height - 1));
+    _session.selected = square;
+    final at = Offset(square.$1 + 0.5, square.$2 + 0.5);
+    final isClose = _position.scale >= ChartDrawing.readableScale;
+    final area = ChartSession.areaOf(Rect.fromCircle(center: at, radius: 1));
+    final isHidden = _covered().any(
+      (card) =>
+          card.left < area.right &&
+          card.right > area.left &&
+          card.top < area.bottom &&
+          card.bottom > area.top,
+    );
+    if (!isClose || isHidden || !_position.visible.deflate(1).contains(at)) {
+      _position.animateTo(at, isClose ? _position.scale : _closeScale);
+    }
+  }
+
+  /// Does what the tool is for with the chosen square, or with all stitches
+  /// that are chosen.
+  Future<void> _useSelected() async {
+    if (_session.selection != null) {
+      _session.markSelection(Mark.done);
+      return;
+    }
+    final square = _session.selected;
+    if (square == null) return;
+    final texts = AppLocalizations.of(context);
+    final kinds = _session.look.kinds;
+    final stitches = [
+      for (final number in _session.selectedStitches)
+        if (kinds.contains(_session.chart.kindOf(number))) number,
+    ];
+    if (stitches.isEmpty) return _say(texts.nothingChosen);
+    var number = stitches.first;
+    var at = Offset(square.$1 + 0.5, square.$2 + 0.5);
+    if (stitches.length > 1 || _session.tool == Tool.park) {
+      final chosen = await showDialog<(int, Offset)>(
+        context: context,
+        builder: (_) => SquarePicker(
+          session: _session,
+          cell: square.$2 * _session.chart.width + square.$1,
+          stitches: stitches,
+        ),
+      );
+      if (chosen == null || !mounted) return;
+      (number, at) = chosen;
+    }
+    switch (_session.tool) {
+      case Tool.move || Tool.area:
+        _toggle(number);
+      case Tool.mark || Tool.connected || Tool.park || Tool.mistake:
+        _showResult(_session.tap(number, at));
+    }
+  }
+
+  void _highlightSelected() {
+    final stitch = _session.selectedStitches.firstOrNull;
+    if (stitch != null) {
+      _session.toggleHighlight(_session.chart.colorOf(stitch));
+    } else if (_session.look.isHighlighting) {
+      _session.clearHighlight();
     }
   }
 
@@ -394,7 +474,9 @@ class _ChartScreenState extends State<ChartScreen>
 
   void _showProgress() => Navigator.push(
     context,
-    MaterialPageRoute<void>(builder: (_) => ProgressScreen(session: _session)),
+    MaterialPageRoute<void>(
+      builder: (_) => ProgressScreen(session: _session, details: _details),
+    ),
   );
 
   ProjectDetails get _details =>
@@ -417,12 +499,19 @@ class _ChartScreenState extends State<ChartScreen>
       session: _session,
       number: number,
       details: _details,
-      onChange: (history) {
-        _session.replaceChart(history);
-        widget.project?.changeChart(history);
-      },
+      onChange: _changeChart,
     ),
   );
+
+  void _showHelp() => Navigator.push(
+    context,
+    MaterialPageRoute<void>(builder: (_) => const HelpScreen()),
+  );
+
+  void _changeChart(MarkHistory history) {
+    _session.replaceChart(history);
+    widget.project?.changeChart(history);
+  }
 
   Future<void> _correct() async {
     _session.endDrag();
@@ -470,18 +559,35 @@ class _ChartScreenState extends State<ChartScreen>
     if (keyboard.isAltPressed) return KeyEventResult.ignored;
     // Arrows also go from button to button.
     if (_chartFocus.hasPrimaryFocus) {
-      const step = 80.0;
       final move = switch (key) {
-        LogicalKeyboardKey.arrowLeft => const Offset(step, 0),
-        LogicalKeyboardKey.arrowRight => const Offset(-step, 0),
-        LogicalKeyboardKey.arrowUp => const Offset(0, step),
-        LogicalKeyboardKey.arrowDown => const Offset(0, -step),
+        LogicalKeyboardKey.arrowLeft => (-1, 0),
+        LogicalKeyboardKey.arrowRight => (1, 0),
+        LogicalKeyboardKey.arrowUp => (0, -1),
+        LogicalKeyboardKey.arrowDown => (0, 1),
         _ => null,
       };
-      if (move != null) {
-        _position.panBy(move);
+      if (move case (final x, final y)) {
+        if (keyboard.isShiftPressed) {
+          _moveSelected(x, y);
+        } else {
+          _position.panBy(Offset(-80.0 * x, -80.0 * y));
+        }
         return KeyEventResult.handled;
       }
+      // On a button, it presses that.
+      if (key == LogicalKeyboardKey.space) {
+        if (event is KeyDownEvent) _useSelected();
+        return KeyEventResult.handled;
+      }
+    }
+    if (key == LogicalKeyboardKey.f1) {
+      if (event is KeyDownEvent) _showHelp();
+      return KeyEventResult.handled;
+    }
+    // Holding a key down should only move or zoom on and on.
+    if (event is KeyRepeatEvent &&
+        !const {'+', '=', '-', 'n'}.contains(event.character?.toLowerCase())) {
+      return KeyEventResult.ignored;
     }
     // By character, since these are elsewhere on other keyboards.
     switch (event.character?.toLowerCase()) {
@@ -497,8 +603,29 @@ class _ChartScreenState extends State<ChartScreen>
         _goTo();
       case 'm':
         _session.tool = _session.tool == Tool.move ? Tool.mark : Tool.move;
+      case 'r':
+        _session.tool = Tool.area;
+      case 'c':
+        _session.tool = Tool.connected;
+      case 'p':
+        _session.tool = Tool.park;
+      case 'x':
+        _session.tool = Tool.mistake;
+      case 'l':
+        _session.isLocked = !_session.isLocked;
+      case 'h':
+        _highlightSelected();
+      case 't':
+        // It may be beside the chart already.
+        if (!_hasList) _openThreads();
+      case 'b':
+        _openPlaces();
+      case 'v':
+        _openLook();
       case final String digit
-          when '123456'.contains(digit) && int.parse(digit) <= _views.length:
+          when digit.isNotEmpty &&
+              '123456'.contains(digit) &&
+              int.parse(digit) <= _views.length:
         _setLayers(_views[int.parse(digit) - 1]);
       default:
         if (key != LogicalKeyboardKey.escape) return KeyEventResult.ignored;
@@ -621,16 +748,22 @@ class _ChartScreenState extends State<ChartScreen>
 
   void _openLook() => _openPanel(
     AppLocalizations.of(context).view,
-    LookSettings(session: _session),
+    LookSettings(session: _session, onChange: _changeChart),
   );
 
   // Layout -------------------------------------------------------------------
+
+  /// Whether the thread list is always there, beside the chart.
+  bool get _hasList {
+    final size = MediaQuery.sizeOf(context);
+    return size.width >= 840 && size.height >= 480;
+  }
 
   @override
   Widget build(BuildContext context) {
     final texts = AppLocalizations.of(context);
     final size = MediaQuery.sizeOf(context);
-    final hasList = size.width >= 840 && size.height >= 480;
+    final hasList = _hasList;
     final isWide = size.width >= 600;
     final threads = IconButton(
       tooltip: texts.threads,
@@ -678,6 +811,12 @@ class _ChartScreenState extends State<ChartScreen>
       direction: direction,
       isCompact: isCompact,
     );
+    final toolColumn = LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: tools(Axis.vertical, isCompact: constraints.maxHeight < 450),
+      ),
+    );
     return Focus(
       canRequestFocus: false,
       onKeyEvent: _onKey,
@@ -702,6 +841,7 @@ class _ChartScreenState extends State<ChartScreen>
                   (Icons.insights, texts.progressTitle, _showProgress),
                   (Icons.shopping_basket_outlined, texts.whatToBuy, _showNeeds),
                   (Icons.edit_outlined, texts.correctChart, _correct),
+                  (Icons.help_outline, texts.help, _showHelp),
                 ])
                   PopupMenuItem(
                     value: action,
@@ -767,20 +907,27 @@ class _ChartScreenState extends State<ChartScreen>
                           onDetails: _showThread,
                         ),
                       ),
-                    if (isWide)
-                      LayoutBuilder(
-                        builder: (context, constraints) =>
-                            SingleChildScrollView(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
-                              ),
-                              child: tools(
-                                Axis.vertical,
-                                isCompact: constraints.maxHeight < 450,
-                              ),
-                            ),
+                    Expanded(
+                      child: ListenableBuilder(
+                        listenable: _session,
+                        // Changing sides shouldn't make a new chart.
+                        child: KeyedSubtree(
+                          key: _bodyKey,
+                          child: _chart(texts),
+                        ),
+                        builder: (context, chart) {
+                          final all = [
+                            if (isWide) toolColumn,
+                            Expanded(child: chart!),
+                          ];
+                          return Row(
+                            children: _session.look.buttonsOnLeft
+                                ? all
+                                : [...all.reversed],
+                          );
+                        },
                       ),
-                    Expanded(child: _chart(texts)),
+                    ),
                   ],
                 ),
               ),
@@ -823,6 +970,7 @@ class _ChartScreenState extends State<ChartScreen>
         final isWide = size.width >= 520;
         // A phone on its side, or a very small one.
         final isFlat = size.height < 400;
+        final isLeft = _session.look.buttonsOnLeft;
         final cards = SingleChildScrollView(
           child: Column(
             key: _cardsKey,
@@ -843,7 +991,8 @@ class _ChartScreenState extends State<ChartScreen>
               else if (_session.selection != null)
                 SelectionBar(session: _session)
               else ...[
-                if (_session.selected != null) SquareCard(session: _session),
+                if (_session.selected != null)
+                  SquareCard(session: _session, onToggle: _toggle),
                 if (_session.look.isHighlighting)
                   HighlightBar(
                     session: _session,
@@ -867,7 +1016,7 @@ class _ChartScreenState extends State<ChartScreen>
             children: [
               if (_session.look.showMap)
                 Align(
-                  alignment: Alignment.topRight,
+                  alignment: isLeft ? Alignment.topLeft : Alignment.topRight,
                   child: _Map(
                     key: _mapKey,
                     session: _session,
@@ -883,6 +1032,9 @@ class _ChartScreenState extends State<ChartScreen>
                       ? Row(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          textDirection: isLeft
+                              ? TextDirection.rtl
+                              : TextDirection.ltr,
                           children: [
                             Flexible(
                               child: ConstrainedBox(
@@ -904,7 +1056,9 @@ class _ChartScreenState extends State<ChartScreen>
                             // room.
                             if (!isFlat || !hasCards)
                               Align(
-                                alignment: Alignment.centerRight,
+                                alignment: isLeft
+                                    ? Alignment.centerLeft
+                                    : Alignment.centerRight,
                                 child: zoom,
                               ),
                             Flexible(child: cards),

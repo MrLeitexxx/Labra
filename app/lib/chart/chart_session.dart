@@ -236,13 +236,7 @@ class ChartSession extends ChangeNotifier {
       case Tool.move || Tool.area:
         return TapResult.nothing;
       case Tool.mark:
-        // One tap for the line as the designer drew it.
-        final numbers = chart.kindOf(number) == StitchKind.line
-            ? chart.wholeLine(number)
-            : [number];
-        final isDone = numbers.every(marks.isDone);
-        if (isDone && isLocked) return TapResult.locked;
-        markAll(numbers, isDone ? Mark.left : Mark.done);
+        return toggleDone(number);
       case Tool.mistake:
         markAll([
           number,
@@ -270,6 +264,18 @@ class ChartSession extends ChangeNotifier {
           ),
         );
     }
+    return TapResult.changed;
+  }
+
+  /// Marks a stitch as done, or takes that away. Of a line, that is all of it,
+  /// as the designer drew it.
+  TapResult toggleDone(int number) {
+    final numbers = chart.kindOf(number) == StitchKind.line
+        ? chart.wholeLine(number)
+        : [number];
+    final isDone = numbers.every(marks.isDone);
+    if (isDone && isLocked) return TapResult.locked;
+    markAll(numbers, isDone ? Mark.left : Mark.done);
     return TapResult.changed;
   }
 

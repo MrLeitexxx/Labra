@@ -241,6 +241,7 @@ class _EditScreenState extends State<EditScreen>
       }
       return KeyEventResult.handled;
     }
+    if (keyboard.isAltPressed) return KeyEventResult.ignored;
     switch (event.character) {
       case '+' || '=':
         _position.zoom(1.5);
@@ -248,6 +249,9 @@ class _EditScreenState extends State<EditScreen>
         _position.zoom(1 / 1.5);
       case '0':
         _position.fit();
+      case final String digit
+          when '12345678'.contains(digit) && digit.isNotEmpty:
+        _editor.tool = EditTool.values[int.parse(digit) - 1];
       default:
         if (key != LogicalKeyboardKey.escape || _editor.lineStart == null) {
           return KeyEventResult.ignored;

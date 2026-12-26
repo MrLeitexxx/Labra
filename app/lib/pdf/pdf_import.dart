@@ -7,6 +7,7 @@ import 'package:chart_files/chart_files.dart';
 import 'package:chart_pdf/chart_pdf.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../busy.dart';
 import '../files/open_chart.dart' show tell;
 import '../l10n/app_localizations.dart';
 import 'guide_screen.dart';
@@ -237,11 +238,13 @@ Future<T?> _readWithProgress<T extends Object>(
     builder: (_) => _ProgressDialog(done: done, onCancel: reader.close),
   );
   navigator.push(dialog).ignore();
+  busy.value++;
   try {
     return await read((part) => done.value = part);
   } on PdfCancelledException {
     return null;
   } finally {
+    busy.value--;
     if (dialog.isActive) navigator.removeRoute(dialog);
     // The dialog still shows it while it goes away.
     Timer(const Duration(seconds: 1), done.dispose);

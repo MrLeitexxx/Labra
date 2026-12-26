@@ -4,11 +4,11 @@ import 'dart:typed_data';
 import 'package:chart/chart.dart';
 
 /// Writes [chart] as an OXS file, which many other programs can open. With
-/// [marks], done stitches are marked in it.
+/// [marks], done stitches are marked in it. The [title] can be another one.
 ///
 /// The format has no parked threads, mistakes or days. It has symbols only as
 /// numbers, so every program chooses its own.
-Uint8List writeOxs(Chart chart, {Marks? marks}) {
+Uint8List writeOxs(Chart chart, {Marks? marks, String? title}) {
   final out = StringBuffer('<?xml version="1.0" encoding="UTF-8"?>\n<chart>\n');
   void tag(String name, Map<String, Object?> attributes, {bool end = true}) {
     out.write('<$name');
@@ -39,7 +39,7 @@ Uint8List writeOxs(Chart chart, {Marks? marks}) {
     'software_version': '',
     'chartheight': chart.height,
     'chartwidth': chart.width,
-    'charttitle': chart.title,
+    'charttitle': title ?? chart.title,
     'author': chart.author,
     'copyright': chart.copyright,
     'instructions': '',

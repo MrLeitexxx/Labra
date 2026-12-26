@@ -354,7 +354,7 @@ class ChartDrawing extends ChangeNotifier {
     // Pictures want red first, and these numbers have it last.
     int swap(int argb) =>
         argb & 0xff00ff00 | argb >> 16 & 0xff | (argb & 0xff) << 16;
-    final fill = Uint32List.fromList([for (final c in _colors.fill) swap(c)]);
+    final fill = Uint32List.fromList([for (final c in _colors.far) swap(c)]);
     fill[0] = fill[1] = 0;
     final pixels = Uint32List(width * height);
     var at = 0;
@@ -373,7 +373,7 @@ class ChartDrawing extends ChangeNotifier {
       for (var i = chart.firstPartFrom(row + left); i < last; i++) {
         final x = chart.partCells[i] - row - left;
         final place = (y - top) * width + x;
-        final part = _colors.fill[_placeOf(chart.firstPart + i)];
+        final part = _colors.far[_placeOf(chart.firstPart + i)];
         if (part == 0) continue;
         final share = switch (chart.parts[i].kind) {
           PartKind.quarter => 0.3,
@@ -471,12 +471,28 @@ class ChartDrawing extends ChangeNotifier {
       for (var x = left; x < right; x++) {
         final color = chart.full[row + x];
         if (color == 0) continue;
-        final done = marks.isDone(row + x);
-        symbol(StitchColors.placeOf(color, done: done), x + 0.5, y + 0.5, 1);
+        final place = StitchColors.placeOf(color, done: marks.isDone(row + x));
+        if (_colors.far[place] != _colors.fill[place]) {
+          _square(canvas, batch, x, y, _colors.fill[place]);
+        }
+        symbol(place, x + 0.5, y + 0.5, 1);
       }
     }
     batch?.draw(canvas);
     return recorder.endRecording();
+  }
+
+  void _square(Canvas canvas, SymbolBatch? batch, int x, int y, Argb color) {
+    if (batch != null) {
+      batch.addSquare(x.toDouble(), y.toDouble(), color);
+    } else {
+      canvas.drawRect(
+        Rect.fromLTWH(x.toDouble(), y.toDouble(), 1, 1),
+        Paint()
+          ..isAntiAlias = false
+          ..color = Color(color),
+      );
+    }
   }
 
   void _drawParts(
@@ -501,16 +517,7 @@ class ChartDrawing extends ChangeNotifier {
       final full = chart.full[cell];
       final below = full == 0 ? 0 : _colors.fill[_placeOf(cell)];
       final background = below == 0 ? _colors.paper : below;
-      if (batch != null) {
-        batch.addSquare(x.toDouble(), y.toDouble(), background);
-      } else {
-        canvas.drawRect(
-          Rect.fromLTWH(x.toDouble(), y.toDouble(), 1, 1),
-          Paint()
-            ..isAntiAlias = false
-            ..color = Color(background),
-        );
-      }
+      _square(canvas, batch, x, y, background);
       final stitches = chart.parts.sublist(from, to);
       for (final (i, stitch) in stitches.indexed) {
         final place = _placeOf(chart.firstPart + from + i);

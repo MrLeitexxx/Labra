@@ -96,6 +96,8 @@ class ChartLook {
     this.showOrnaments = true,
     this.showCenter = true,
     this.showMap = true,
+    this.isDark = false,
+    this.buttonsOnLeft = false,
   });
 
   final SquareStyle squares;
@@ -116,6 +118,12 @@ class ChartLook {
   final DoneStyle done;
   final LineColors lineColors;
   final bool showParts, showOrnaments, showCenter, showMap;
+
+  /// Shows dark fabric, whatever its real colour is.
+  final bool isDark;
+
+  /// On which side of the chart the buttons are, for the hand that is free.
+  final bool buttonsOnLeft;
 
   bool get isHighlighting => highlighted.isNotEmpty;
 
@@ -151,6 +159,8 @@ class ChartLook {
     bool? showOrnaments,
     bool? showCenter,
     bool? showMap,
+    bool? isDark,
+    bool? buttonsOnLeft,
   }) => ChartLook(
     squares: squares ?? this.squares,
     layers: layers ?? this.layers,
@@ -165,6 +175,8 @@ class ChartLook {
     showOrnaments: showOrnaments ?? this.showOrnaments,
     showCenter: showCenter ?? this.showCenter,
     showMap: showMap ?? this.showMap,
+    isDark: isDark ?? this.isDark,
+    buttonsOnLeft: buttonsOnLeft ?? this.buttonsOnLeft,
   );
 
   /// What someone likes for every chart. What is highlighted, and the view,
@@ -179,6 +191,8 @@ class ChartLook {
     'lineColors': lineColors.name,
     'showCenter': showCenter,
     'showMap': showMap,
+    'isDark': isDark,
+    'buttonsOnLeft': buttonsOnLeft,
   };
 
   /// This look with another [taste]. Leaves out what makes no sense, since a
@@ -201,6 +215,8 @@ class ChartLook {
       lineColors: named(LineColors.values, 'lineColors'),
       showCenter: get<bool>('showCenter'),
       showMap: get<bool>('showMap'),
+      isDark: get<bool>('isDark'),
+      buttonsOnLeft: get<bool>('buttonsOnLeft'),
     );
   }
 }
