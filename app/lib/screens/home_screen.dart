@@ -62,17 +62,18 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) setState(() => _projects = projects);
   }
 
-  /// What the user is doing now. It ends when they come back to this screen,
-  /// and everything is saved.
-  Future<void> _present = Future.value();
+  /// How many things the user is doing now. Each ends when they come back to
+  /// this screen, and everything is saved.
+  int _running = 0;
 
-  Future<void> _run(Future<void> Function() action) {
-    Future<void> run() async {
+  Future<void> _run(Future<void> Function() action) async {
+    _running++;
+    try {
       await action();
       await _load();
+    } finally {
+      _running--;
     }
-
-    return _present = run();
   }
 
   Future<void> _pick() => _run(() => pickChart(context, widget.data));
@@ -93,15 +94,19 @@ class _HomeScreenState extends State<HomeScreen> {
     _isLeaving = true;
     try {
       final navigator = Navigator.of(context);
-      while (navigator.canPop()) {
-        // Unlike with popUntil, each screen can save its changes first.
-        if (busy.value == 0) await navigator.maybePop();
+      // What still runs can open a screen later, for example when a chart has
+      // just been read, so this looks again and again.
+      while (navigator.canPop() || _running > 0) {
+        if (navigator.canPop() && busy.value == 0) {
+          // A screen that isn't drawn yet can't say if it may go.
+          await WidgetsBinding.instance.endOfFrame;
+          if (!mounted) return;
+          // Unlike with popUntil, each screen can save its changes first.
+          if (busy.value == 0) await navigator.maybePop();
+        }
         await Future<void>.delayed(const Duration(milliseconds: 50));
         if (!mounted) return;
-        if (!navigator.canPop()) await _present;
-        if (!mounted) return;
       }
-      await _present;
     } finally {
       _isLeaving = false;
     }

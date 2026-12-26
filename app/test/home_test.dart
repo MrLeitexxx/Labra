@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -472,6 +473,54 @@ void main() {
       expect(find.text('Boat'), findsOneWidget);
       expect(find.textContaining(' 5% done'), findsOneWidget);
       expect(files.value, isNull);
+      await closeApp(tester, data);
+    });
+
+    testWidgets('opens even if a screen is only about to come', (tester) async {
+      useScreen(tester, const Size(360, 740));
+      final data = await newData(tester);
+      final files = IncomingFiles();
+      addTearDown(files.dispose);
+      await tester.pumpWidget(LabraApp(data: data, files: files));
+      await waitFor(tester, find.byIcon(Icons.folder_open));
+      Navigator.push(
+        tester.element(find.byIcon(Icons.folder_open)),
+        MaterialPageRoute<void>(builder: (_) => const Text('New')),
+      ).ignore();
+      files.value = IncomingFile('boat.oxs', _boat.readAsBytes);
+      await waitForChart(tester);
+      expect(screen(tester).session.title, 'Boat');
+      expect(find.text('New', skipOffstage: false), findsNothing);
+      await goBack(tester, find.text('Boat'));
+      await closeApp(tester, data);
+    });
+
+    testWidgets('opens after one that is still being read', (tester) async {
+      useScreen(tester, const Size(360, 740));
+      final data = await newData(tester);
+      final files = IncomingFiles();
+      addTearDown(files.dispose);
+      await tester.pumpWidget(LabraApp(data: data, files: files));
+      await waitFor(tester, find.byIcon(Icons.folder_open));
+      final small = LabraProject(
+        id: LabraProject.newId(),
+        title: 'Small',
+        marks: Marks(smallChart()),
+      ).encode();
+      final slow = Completer<Uint8List>();
+      files.value = IncomingFile('boat.oxs', () => slow.future);
+      await tester.pump();
+      files.value = IncomingFile('small.labra', () async => small);
+      await tester.pump();
+      slow.complete(await _boat.readAsBytes());
+      await waitUntil(
+        tester,
+        () =>
+            find.byType(ChartScreen).evaluate().isNotEmpty &&
+            screen(tester).session.title == 'Small',
+      );
+      expect(files.value, isNull);
+      await goBack(tester, find.text('Small'));
       await closeApp(tester, data);
     });
 

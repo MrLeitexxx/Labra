@@ -6,6 +6,8 @@ The app opens a cross stitch chart, shows where to stitch, and remembers what is
 
 **Release** says when a feature is planned: **1.0**, **1.1**, or **Later**.
 
+Everything for 1.0 is in the app since phase 8, except that Windows doesn't know Labra's files until there is an installer. What was only tested with a few files, or not on a real phone, is in the roadmap.
+
 ## 1. The three features that matter most
 
 ### 1.1 Backstitch on its own
@@ -35,9 +37,9 @@ Each stitch in a square is a separate thing, with its own colour, done mark, par
 | One of the two is done | Only its part of the square is filled in |
 | Counting | Each stitch counts once, in its own colour. The thread list shows full, part and backstitches separately |
 
-All of this is planned for 1.0.
+All of this is for 1.0.
 
-**Some files are unclear.** An OXS file from most programs can say that a square has two colours, but not whether that means ¾ + ¾ or ¾ + ¼. The app shows two stitches you can mark separately either way. A setting for each chart chooses how to draw them, and starts at ¾ + ¾.
+**Some files are unclear.** An OXS file from most programs can say that a square has two colours, but not whether that means ¾ + ¾ or ¾ + ¼. The app shows two stitches you can mark separately either way. A setting for each chart chooses between ¾ + ¾, ¾ for the darker colour, and ¾ for the lighter one. It starts at ¾ + ¾, and changing it keeps your marks.
 
 ### 1.3 Highlight a colour
 
