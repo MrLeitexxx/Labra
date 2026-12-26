@@ -12,7 +12,7 @@ The lists of numbers, names and colours come from [Embroiderly](https://github.c
 
 ## Reading PDFs
 
-[PDFium](https://pdfium.googlesource.com/pdfium/) by Google and others, under the Apache License 2.0 and the BSD licence, through the package [pdfium_dart](https://pub.dev/packages/pdfium_dart) by Takashi Kawasaki (MIT). What the drawings mean as a chart is worked out by Labra's own code.
+[PDFium](https://pdfium.googlesource.com/pdfium/) by Google and others, under the Apache License 2.0 and the BSD licence, through the package [pdfium_dart](https://pub.dev/packages/pdfium_dart) by Takashi Kawasaki (MIT). [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries) by Benoît Blanchon (MIT) builds it. The app shows the [licences](app/assets/PDFIUM_LICENSES.txt) of PDFium and of everything in it. What the drawings mean as a chart is worked out by Labra's own code.
 
 ## File formats
 

@@ -1,9 +1,12 @@
+import 'dart:io';
+
 import 'package:chart/chart.dart';
 import 'package:chart_files/chart_files.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:labra/app.dart';
 import 'package:labra/chart/chart_session.dart';
 import 'package:labra/l10n/app_localizations.dart';
+import 'package:labra/screens/about.dart';
 import 'package:labra/screens/chart_screen.dart';
 import 'package:labra/screens/check_screen.dart';
 import 'package:labra/screens/edit_screen.dart';
@@ -72,6 +75,28 @@ void main() {
       await more?.call(tester, session);
       await settle(tester);
       session.dispose();
+      semantics.dispose();
+    });
+
+    testWidgets('about the app, ${brightness.name}', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await show(
+        tester,
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showAbout(context),
+            child: const Text('Open'),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      final version = RegExp(
+        r'^version: (.+)\+',
+        multiLine: true,
+      ).firstMatch(File('pubspec.yaml').readAsStringSync())!.group(1)!;
+      expect(find.text(version), findsOne);
+      await check(tester);
       semantics.dispose();
     });
 

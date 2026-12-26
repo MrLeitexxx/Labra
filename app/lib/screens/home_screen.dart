@@ -16,6 +16,7 @@ import '../files/open_chart.dart';
 import '../l10n/app_localizations.dart';
 import '../percent.dart';
 import '../saving/project_store.dart';
+import 'about.dart';
 import 'help_screen.dart';
 
 /// All projects, with the last used first.
@@ -311,12 +312,7 @@ class _HomeScreenState extends State<HomeScreen> {
           IconButton(
             tooltip: texts.about,
             icon: const Icon(Icons.info_outline),
-            onPressed: () => showAboutDialog(
-              context: context,
-              applicationName: appName,
-              applicationIcon: Image.asset('assets/icon.png', width: 48),
-              children: [Text(texts.aboutText)],
-            ),
+            onPressed: () => showAbout(context),
           ),
         ],
       ),

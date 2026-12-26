@@ -6,7 +6,7 @@ The app opens a cross stitch chart, shows where to stitch, and remembers what is
 
 **Release** says when a feature is planned: **1.0**, **1.1**, or **Later**.
 
-Everything for 1.0 is in the app since phase 8, except that Windows doesn't know Labra's files until there is an installer. What was only tested with a few files, or not on a real phone, is in the roadmap.
+Everything for 1.0 is in the app. What was only tested with a few files, or not on a real phone, is in the roadmap.
 
 ## 1. The three features that matter most
 

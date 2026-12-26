@@ -8,6 +8,9 @@ import 'screens/home_screen.dart';
 /// The app's name. Screens use this, so that it is easy to change.
 const appName = 'Labra';
 
+/// The same as in pubspec.yaml, which a test checks.
+const appVersion = '0.9.0';
+
 class LabraApp extends StatelessWidget {
   const LabraApp({super.key, required this.data, this.files});
 

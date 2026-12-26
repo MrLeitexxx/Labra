@@ -24,6 +24,18 @@ class AppLocalizationsIt extends AppLocalizations {
       'Labra significa ago in maltese. L’app è software libero, distribuito con la GNU General Public License, versione 3 o successiva. Non ha alcuna garanzia.';
 
   @override
+  String get website => 'Sito web';
+
+  @override
+  String get reportProblem => 'Segnala un problema';
+
+  @override
+  String get privacyPolicy => 'Informativa sulla privacy';
+
+  @override
+  String get sourceCode => 'Codice sorgente';
+
+  @override
   String get openChart => 'Apri uno schema';
 
   @override
