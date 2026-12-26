@@ -217,6 +217,173 @@ void main() {
     );
   });
 
+  /// What the next start would find if the app stopped now.
+  Future<SavedProject> openCopy(String id) async {
+    final copy = Directory('${folder.path}/projects/copy');
+    if (copy.existsSync()) copy.deleteSync(recursive: true);
+    copy.createSync();
+    for (final file in Directory(
+      '${folder.path}/projects/$id',
+    ).listSync().whereType<File>()) {
+      final name = file.uri.pathSegments.last;
+      if (name != 'lock') file.copySync('${copy.path}/$name');
+    }
+    return store.open('copy');
+  }
+
+  group('a corrected chart', () {
+    test('keeps old and new marks, also if the app stops', () async {
+      await create('a');
+      final project = await store.open('a');
+      final chart = project.history.marks.chart;
+      final knot = chart.firstOrnament;
+      mark(project, 0);
+      mark(project, knot);
+      // Takes away two steps of the line, so that the knot moves.
+      final next = Correction(
+        removed: {chart.firstPiece, chart.firstPiece + 1},
+        full: {5 * 40 + 5: 2},
+      ).applyTo(project.history)!;
+      expect(await project.changeChart(next), isTrue);
+      expect(project.history, same(next));
+      mark(project, 5 * 40 + 5);
+      for (final stopped in [true, false]) {
+        if (!stopped) await project.close();
+        final again = stopped ? await openCopy('a') : await store.open('a');
+        final marks = again.history.marks;
+        expect(marks.chart.full[5 * 40 + 5], 2);
+        expect(marks.chart.pieces, hasLength(8));
+        expect(marks.isDone(knot - 2), isTrue);
+        expect(marks.isDone(5 * 40 + 5), isTrue);
+        expect(marks.counts.fold(0, (sum, c) => sum + c.done.total), 3);
+        // Everything can still be undone.
+        while (again.history.undo() != null) {}
+        expect(marks.counts.fold(0, (sum, c) => sum + c.done.total), 0);
+        await again.close();
+        await store.finish();
+      }
+    });
+
+    test('one after the other, while the first is being saved', () async {
+      await create('a');
+      final project = await store.open('a');
+      final saving = <Future<bool>>[];
+      for (var i = 0; i < 5; i++) {
+        saving.add(
+          project.changeChart(
+            Correction(full: {600 + i: 1}).applyTo(project.history)!,
+          ),
+        );
+        // This can't go to a journal yet.
+        mark(project, 600 + i);
+        if (i == 2) {
+          await Future<void>.delayed(const Duration(milliseconds: 30));
+        }
+      }
+      expect(await Future.wait(saving), everyElement(isTrue));
+      mark(project, 1);
+      final copy = await openCopy('a');
+      final marks = copy.history.marks;
+      expect(
+        [for (var i = 600; i < 605; i++) marks.chart.full[i]],
+        [
+          1, 1, 1, 1, 1, //
+        ],
+      );
+      expect(
+        [for (var i = 600; i < 605; i++) marks.isDone(i)],
+        [
+          true, true, true, true, true, //
+        ],
+      );
+      expect(marks.isDone(1), isTrue);
+      await copy.close();
+      await project.close();
+    });
+
+    test('is saved later if that fails at first', () async {
+      await create('a');
+      final project = await store.open('a');
+      final trouble = <bool>[];
+      project.onTrouble = trouble.add;
+      final inTheWay = File(file('a', 'project.labra.saving/x').path)
+        ..createSync(recursive: true);
+      final next = Correction(full: {600: 1}).applyTo(project.history)!;
+      expect(await project.changeChart(next), isFalse);
+      mark(project, 600);
+      await project.save();
+      expect(trouble, [true]);
+      // The old chart is still whole, without marks that aren't for it.
+      final old = await openCopy('a');
+      expect(old.history.marks.chart.full[600], 0);
+      expect(old.history.marks.counts[0].done.total, 0);
+      await old.close();
+
+      inTheWay.parent.deleteSync(recursive: true);
+      mark(project, 0);
+      await project.save();
+      expect(trouble, [true, false]);
+      final copy = await openCopy('a');
+      expect(copy.history.marks.isDone(600), isTrue);
+      expect(copy.history.marks.isDone(0), isTrue);
+      await copy.close();
+      await project.close();
+    });
+  });
+
+  test('has a picture, and another one after a correction', () async {
+    await create('a');
+    final before = await store.pictureOf('a');
+    expect(before!.take(4), [0x89, 0x50, 0x4e, 0x47]);
+    expect(file('a', 'picture.png').readAsBytesSync(), before);
+    final project = await store.open('a');
+    await project.changeChart(
+      Correction(full: {for (var i = 800; i < 1200; i++) i: 2})
+          .applyTo(project.history)!,
+    );
+    await project.close();
+    final after = await store.pictureOf('a');
+    expect(after, isNot(before));
+    // Deleting waits for a picture that is being made.
+    file('a', 'picture.png').deleteSync();
+    final late = store.pictureOf('a');
+    await store.delete('a');
+    await late;
+    expect(await store.pictureOf('a'), isNull);
+    expect(Directory('${folder.path}/projects').listSync(), isEmpty);
+  });
+
+  test('knows what the user said about a project', () async {
+    await create('a');
+    Future<ProjectStatus> status() async => (await store.list()).single.status;
+    expect(await status(), ProjectStatus.planned);
+    await store.setStatus('a', ProjectStatus.paused);
+    expect(await status(), ProjectStatus.paused);
+    var project = await store.open('a');
+    expect(project.details.status, ProjectStatus.paused);
+    project.details = project.details.withStyle(
+      countPerInch: 18,
+      strands: 1,
+      lineStrands: null,
+    );
+    // Stitching ends the pause.
+    mark(project, 0);
+    await project.close();
+    expect(await status(), ProjectStatus.active);
+    project = await store.open('a');
+    expect(project.details.status, isNull);
+    expect((project.details.countPerInch, project.details.strands), (18, 1));
+    await project.close();
+    // What follows from the marks isn't a choice.
+    await store.setStatus('a', ProjectStatus.finished);
+    await store.setStatus('a', ProjectStatus.active);
+    project = await store.open('a');
+    expect(project.details.status, isNull);
+    await project.close();
+    final copy = LabraProject.decode(await store.export('a'));
+    expect(copy.details.countPerInch, 18);
+  });
+
   test('two windows can’t change the same project', () async {
     await create('a');
     final project = await store.open('a');

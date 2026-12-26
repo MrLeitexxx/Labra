@@ -20,6 +20,7 @@ class ProjectInfo {
     required this.done,
     required this.total,
     required this.opened,
+    this.status = ProjectStatus.active,
     this.source,
   });
 
@@ -40,6 +41,10 @@ class ProjectInfo {
         opened: DateTime.fromMillisecondsSinceEpoch(
           opened < 100000000000 ? opened * 1000 : opened,
         ),
+        // Projects from before this was here get theirs when they are opened.
+        status:
+            ProjectStatus.values.asNameMap()[json['status']] ??
+            const ProjectDetails().statusFor(done, total),
         source: json['source'] as String?,
       ),
     _ => throw FormatException('Bad info', json),
@@ -50,6 +55,7 @@ class ProjectInfo {
   /// Stitches of all kinds.
   final int done, total;
   final DateTime opened;
+  final ProjectStatus status;
 
   /// Tells which file and chart it came from, to notice if the user opens the
   /// same one again. See [ProjectStore.sourceOf].
@@ -60,6 +66,7 @@ class ProjectInfo {
     'done': done,
     'total': total,
     'opened': opened.millisecondsSinceEpoch,
+    'status': status.name,
     'source': ?source,
   };
 }
@@ -75,7 +82,8 @@ class ProjectInUseException implements Exception {
 ///   changes
 /// - `journal.<revision>`, the changes since that revision of the project file
 /// - `copies`, earlier project files, in case that one gets damaged
-/// - `info.json` and `view.json`, which can be missing without harm
+/// - `info.json`, `view.json` and `picture.png`, which can be missing without
+///   harm
 class ProjectStore {
   ProjectStore(this.folder);
 
@@ -142,19 +150,42 @@ class ProjectStore {
     final temporary = Directory('$_projects/$_unfinished${project.id}');
     await temporary.create(recursive: true);
     await _write(temporary.path, project);
-    final counts = project.marks.counts;
     await _writeJson(
       '${temporary.path}/$_infoFile',
-      ProjectInfo(
-        id: project.id,
-        title: project.title,
-        done: counts.fold(0, (sum, count) => sum + count.done.total),
-        total: counts.fold(0, (sum, count) => sum + count.all.total),
-        opened: DateTime.now(),
-        source: source,
+      _infoFor(
+        project.id,
+        project.title,
+        project.marks,
+        project.details,
+        DateTime.now(),
+        source,
       )._toJson(),
     );
     await temporary.rename(target);
+  }
+
+  static ProjectInfo _infoFor(
+    String id,
+    String title,
+    Marks marks,
+    ProjectDetails details,
+    DateTime opened,
+    String? source,
+  ) {
+    var done = 0, total = 0;
+    for (final count in marks.counts) {
+      done += count.done.total;
+      total += count.all.total;
+    }
+    return ProjectInfo(
+      id: id,
+      title: title,
+      done: done,
+      total: total,
+      opened: opened,
+      status: details.statusFor(done, total),
+      source: source,
+    );
   }
 
   static Future<void> _write(String folder, LabraProject project) =>
@@ -221,6 +252,34 @@ class ProjectStore {
     }
   }
 
+  Future<void> setStatus(String id, ProjectStatus status) async {
+    final project = await open(id);
+    try {
+      final ProjectInfo(:done, :total) = project.info;
+      final details = project.details.withStatus(null);
+      project.details = details.statusFor(done, total) == status
+          ? details
+          : details.withStatus(status);
+    } finally {
+      await project.close();
+    }
+  }
+
+  /// A small picture of the finished pattern, or null if there is none. It's
+  /// made when it's needed for the first time.
+  Future<Uint8List?> pictureOf(String id) => _pictures[id] ??= () async {
+    try {
+      // The file may be about to change.
+      await _closing[id];
+      return await _pictureInBackground(_pathOf(id));
+    } on Exception {
+      return null;
+    } finally {
+      _pictures.remove(id)?.ignore();
+    }
+  }();
+  final _pictures = <String, Future<Uint8List?>>{};
+
   Future<void> rename(String id, String title) async {
     final project = await open(id);
     try {
@@ -243,6 +302,8 @@ class ProjectStore {
 
   Future<void> delete(String id) async {
     await _closing[id];
+    // Windows doesn't let go of a folder while someone reads in it.
+    await _pictures[id];
     // Not while another window has it.
     _unlock(_lock(_pathOf(id)));
     // Under another name first, so that a project never stays half deleted.
@@ -272,6 +333,7 @@ class ProjectStore {
 const _projectFile = 'project.labra';
 const _infoFile = 'info.json';
 const _viewFile = 'view.json';
+const _pictureFile = 'picture.png';
 const _copies = 'copies';
 const _journal = 'journal.';
 
@@ -288,6 +350,7 @@ Future<void> _writeJson(String path, Object? json) =>
 class _Content {
   _Content(
     this.title,
+    this.details,
     this.history,
     this.revision,
     this.journalLength,
@@ -296,6 +359,7 @@ class _Content {
   );
 
   final String title;
+  final ProjectDetails details;
   final MarkHistory history;
 
   /// Of the last journal, and how much of that is good.
@@ -349,6 +413,7 @@ _Content _read(String path) {
   }
   return _Content(
     project.title,
+    project.details,
     history,
     revision,
     length,
@@ -378,22 +443,40 @@ List<File> _copiesOf(String path) {
   ]..sort((a, b) => _nameOf(b).compareTo(_nameOf(a)));
 }
 
-Future<void> _saveInBackground(
-  String path,
-  MarksCopy marks,
-  int revision,
-  String today,
-) => Isolate.run(() => _save(path, marks, revision, today));
+Future<Uint8List> _pictureInBackground(String path) => Isolate.run(() async {
+  final file = File('$path/$_pictureFile');
+  if (file.existsSync()) return file.readAsBytesSync();
+  final project = File('$path/$_projectFile').readAsBytesSync();
+  final picture = pictureOf(LabraProject.decode(project).chart);
+  await writeSafely(file.path, picture);
+  return picture;
+});
 
-Future<void> _save(
-  String path,
-  MarksCopy marks,
-  int revision,
-  String today,
-) async {
+/// Everything that goes into a project file while the app is open.
+class _Changes {
+  _Changes(this.marks, this.details, this.revision, this.chart);
+
+  final MarksCopy marks;
+  final ProjectDetails details;
+  final int revision;
+
+  /// Null if it's the same as in the file.
+  final Chart? chart;
+}
+
+Future<void> _saveInBackground(String path, _Changes changes, String today) =>
+    Isolate.run(() => _save(path, changes, today));
+
+Future<void> _save(String path, _Changes changes, String today) async {
   final file = File('$path/$_projectFile');
   final old = file.readAsBytesSync();
-  final next = LabraProject.update(old, marks: marks, revision: revision);
+  final next = LabraProject.update(
+    old,
+    marks: changes.marks,
+    details: changes.details,
+    chart: changes.chart,
+    revision: changes.revision,
+  );
   final copy = File('$path/$_copies/$today.labra');
   if (!copy.existsSync()) {
     copy.parent.createSync();
@@ -402,10 +485,16 @@ Future<void> _save(
       old.deleteSync();
     }
   }
+  if (changes.chart != null) {
+    // It shows the chart as it was. Before the new one, so that they never
+    // stay different.
+    final picture = File('$path/$_pictureFile');
+    if (picture.existsSync()) picture.deleteSync();
+  }
   await writeSafely(file.path, next);
   // Only now is everything in them also in the project file.
   for (final (number, journal) in _journalsOf(path)) {
-    if (number < revision) journal.deleteSync();
+    if (number < changes.revision) journal.deleteSync();
   }
 }
 
@@ -420,7 +509,8 @@ Future<void> _renameInBackground(String path, String title) =>
 class SavedProject {
   SavedProject._(this._store, this.id, this._path, this._lock, _Content content)
     : _title = content.title,
-      history = content.history,
+      _details = content.details,
+      _history = content.history,
       restoredFrom = content.restoredFrom,
       _revision = content.revision,
       _length = content.journalLength,
@@ -429,7 +519,20 @@ class SavedProject {
   final ProjectStore _store;
   final String id, _path;
   final RandomAccessFile _lock;
-  final MarkHistory history;
+
+  /// [changeChart] gives a new one.
+  MarkHistory get history => _history;
+  MarkHistory _history;
+
+  ProjectDetails get details => _details;
+  ProjectDetails _details;
+  set details(ProjectDetails details) {
+    if (details == _details) return;
+    _details = details;
+    _hasChanges = true;
+    _saveInfoSoon();
+    save();
+  }
 
   String get title => _title;
   String _title;
@@ -459,35 +562,59 @@ class SavedProject {
   /// Whether the project file lacks any.
   bool _hasChanges;
 
+  /// Whether the project file still has the chart from before a correction. The
+  /// marks belong to the new one, so until that is saved, none of them can go
+  /// to a journal.
+  bool _hasOldChart = false;
+
   Timer? _flushing, _infoTimer, _viewTimer;
   Future<void> _queue = Future.value(), _saving = Future.value();
   Future<void> _flush = Future.value();
   bool _isClosed = false;
 
-  ProjectInfo get info {
-    final counts = history.marks.counts;
-    return ProjectInfo(
-      id: id,
-      title: title,
-      done: counts.fold(0, (sum, count) => sum + count.done.total),
-      total: counts.fold(0, (sum, count) => sum + count.all.total),
-      opened: _opened,
-      source: _source,
-    );
-  }
+  ProjectInfo get info => ProjectStore._infoFor(
+    id,
+    title,
+    history.marks,
+    details,
+    _opened,
+    _source,
+  );
 
   /// Saves a change, as a line from [Journal]. When this returns, it stays
   /// saved even if the app is stopped. Returns whether that worked. If not, it
   /// tries again with the next change.
   bool record(Uint8List line) {
-    _waiting.add(line);
     _hasChanges = true;
     _saveInfoSoon();
+    // Someone who stitches has begun, and isn't pausing any more.
+    if (details.status case ProjectStatus.planned || ProjectStatus.paused) {
+      _details = details.withStatus(null);
+    }
+    if (!_hasOldChart) _waiting.add(line);
     return retry();
+  }
+
+  /// Saves a corrected chart, with the marks for it. [history] has everything
+  /// from the present one. Ends when it's safe, or gives false if that wasn't
+  /// possible. Then it tries again with every change.
+  Future<bool> changeChart(MarkHistory history) async {
+    _history = history;
+    _hasOldChart = true;
+    _hasChanges = true;
+    _waiting.clear();
+    _closeJournal();
+    _saveInfoSoon();
+    await save();
+    return !_hasOldChart;
   }
 
   /// Writes what couldn't be written before.
   bool retry() {
+    if (_hasOldChart) {
+      save();
+      return !_isFailing;
+    }
     if (_waiting.isNotEmpty) {
       final bytes = [for (final line in _waiting) ...line];
       try {
@@ -563,6 +690,7 @@ class SavedProject {
 
   /// Puts all changes in the project file. The user can go on in the meantime.
   Future<void> save() {
+    if (_hasOldChart) return _saveChart();
     if (!_hasChanges || !retry()) return _saving;
     final copy = MarksCopy(history);
     // What happens from here on isn't in the copy, so it goes to the next
@@ -575,13 +703,43 @@ class SavedProject {
     final revision = _revision;
     return _saving = _saving.then((_) async {
       try {
-        await _saveInBackground(_path, copy, revision, _today());
+        await _saveInBackground(
+          _path,
+          _Changes(copy, details, revision, null),
+          _today(),
+        );
       } on Exception {
         // The journals still have everything.
         _hasChanges = true;
       }
     });
   }
+
+  /// Writes the whole project, one time after the other until nothing changed
+  /// in the meantime.
+  Future<void> _saveChart() => _saving = _saving.then((_) async {
+    while (_hasOldChart) {
+      final history = this.history;
+      final copy = MarksCopy(history);
+      _revision++;
+      _length = 0;
+      _hasChanges = false;
+      try {
+        await _saveInBackground(
+          _path,
+          _Changes(copy, details, _revision, history.marks.chart),
+          _today(),
+        );
+      } on Exception {
+        _hasChanges = true;
+        return _setFailing(true);
+      }
+      if (!_hasChanges && identical(history, this.history)) {
+        _hasOldChart = false;
+      }
+    }
+    _setFailing(false);
+  });
 
   static String _today() => DateTime.now().toIso8601String().substring(0, 10);
 
