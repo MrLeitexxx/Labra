@@ -52,7 +52,7 @@ class ListedThread {
   /// How the list shows a line of this thread.
   LineLook? line;
 
-  /// Whether there is anything next to it that could be a symbol.
+  /// Whether there is anything before it that could be a symbol.
   bool hasSymbol = false;
 
   int get page => codes.first.page;
@@ -114,6 +114,18 @@ class ThreadListReader {
     if (columns.isEmpty) return const [];
     final symbols = _symbols(cells, counts, columns, known);
     final threads = _rows(columns, symbols);
+    final others = _merged(_candidates(columns));
+    for (final thread in threads) {
+      thread.hasSymbol =
+          thread.look != null ||
+          others.any(
+            (s) =>
+                s.page == thread.page &&
+                (s.area.y - thread.y).abs() < 5 &&
+                s.area.right < thread.codes.first.left &&
+                s.area.right > thread.codes.first.left - 120,
+          );
+    }
     _kinds(threads);
     _details(threads, counts);
     return threads;
@@ -221,6 +233,13 @@ class ThreadListReader {
           if (isNext && word.left - before.right < word.size) continue;
         }
         if (_isSize(words, i)) continue;
+        // Such as "Copyright: 2022".
+        if (isNext &&
+            before.text.endsWith(':') &&
+            ThreadBrand.named(before.text.replaceAll(':', '')) == null &&
+            !_headings.any((h) => h.$1.hasMatch(before.text))) {
+          continue;
+        }
         // "DMC-3346 DMC-3347" and "DMC-3346 & DMC-3347" are blends.
         final last = found.lastOrNull;
         final isBlend = isNext && RegExp(r'^[&+/]$').hasMatch(before.text);
@@ -242,10 +261,16 @@ class ThreadListReader {
       }
       // In one column if they start, end or are centred at the same place.
       final columns = <List<CodeWord>>[];
+      final kinds = {
+        for (final word in found)
+          word: _headingOf(index, word)?.kind ?? ListKind.stitches,
+      };
       for (final word in found) {
         final own = [
           for (final c in columns)
-            if (c.any((o) => _isBelow(o, word))) c,
+            if (kinds[c.first] == kinds[word] &&
+                c.any((o) => _isBelow(o, word)))
+              c,
         ];
         if (own.isEmpty) {
           columns.add([word]);
@@ -259,7 +284,7 @@ class ThreadListReader {
       }
       columns.forEach(_sortByRow);
       columns.expand(_withoutGaps).toList().asMap().forEach((_, column) {
-        final judged = _judge(index, column);
+        final judged = _judge(index, column, kinds[column.first]!);
         if (judged != null) result.add(judged);
       });
     }
@@ -312,7 +337,7 @@ class ThreadListReader {
   }
 
   /// Whether these are thread numbers, and of which brand.
-  _Column? _judge(int page, List<CodeWord> words) {
+  _Column? _judge(int page, List<CodeWord> words, ListKind kind) {
     final top = words.map((w) => w.y).reduce(min);
     final left = words.map((w) => w.left).reduce(min);
     final right = words.map((w) => w.right).reduce(max);
@@ -370,6 +395,13 @@ class ThreadListReader {
     // The number of strands of each thread, for example.
     if (codes.length > 3 && distinct < codes.length * .5) return null;
     if (share == 0 || _isCounting(words)) return null;
+    // Often there is only one thread for the lines.
+    final heading = _headingOf(page, words.first);
+    final isSection =
+        kind != ListKind.stitches &&
+        heading != null &&
+        top - heading.y < words.first.words.first.size * 5;
+    if (isSection) score += .8;
     // "DMC" can be above the whole list instead of above the numbers.
     if (named == null &&
         this.words[page].any(
@@ -383,7 +415,7 @@ class ThreadListReader {
       brand,
       score,
       share: share,
-      isNamed: words.any((w) => w.brand.isNotEmpty),
+      isNamed: isSection || words.any((w) => w.brand.isNotEmpty),
     );
   }
 
@@ -750,19 +782,31 @@ class ThreadListReader {
       // Lists of lines have no symbols.
       for (final column in own) {
         if (used.contains(column)) continue;
-        final isBeside = own.any(
-          (o) =>
-              o != column &&
-              (used.contains(o) || o.score > column.score) &&
-              column.words.first.x > o.words.first.x &&
-              column.words
-                          .where(
-                            (w) => o.words.any((v) => (v.y - w.y).abs() < 4),
-                          )
-                          .length *
-                      2 >
-                  column.words.length,
+        // More threads for lines or knots can be in the same row.
+        final isSection = column.words.every(
+          (w) =>
+              (_headingOf(page, w)?.kind ?? ListKind.stitches) !=
+                  ListKind.stitches &&
+              w.codes.join().length > 2,
         );
+        final isBeside =
+            !isSection &&
+            own.any(
+              (o) =>
+                  o != column &&
+                  (used.contains(o) || o.score > column.score) &&
+                  (column.words.first.x > o.words.first.x ||
+                      // Symbols can be digits.
+                      column.words.every((w) => w.codes.join().length == 1)) &&
+                  column.words
+                              .where(
+                                (w) =>
+                                    o.words.any((v) => (v.y - w.y).abs() < 4),
+                              )
+                              .length *
+                          2 >
+                      column.words.length,
+            );
         // A symbol can be a number too.
         final isAlone =
             !column.isNamed && column.words.length < 3 && threads.isNotEmpty;
@@ -801,14 +845,10 @@ class ThreadListReader {
       for (final MapEntry(key: symbol, value: words) in bySymbol.entries)
         if (words.length == 2 && (words[0].y - words[1].y).abs() > 1 ||
             words.length == 1)
-          ListedThread(words, brand: column.brand)
-            ..look = symbol.look
-            ..hasSymbol = true
+          ListedThread(words, brand: column.brand)..look = symbol.look
         else
           for (final word in words)
-            ListedThread([word], brand: column.brand)
-              ..look = symbol.look
-              ..hasSymbol = true,
+            ListedThread([word], brand: column.brand)..look = symbol.look,
       for (final word in lonely) ListedThread([word], brand: column.brand),
     ];
   }
@@ -819,48 +859,93 @@ class ThreadListReader {
     (RegExp(r'french|knots?\b', caseSensitive: false), ListKind.knots),
     (RegExp(r'\bbeads?\b', caseSensitive: false), ListKind.beads),
     (RegExp(r'back\s?-?stitch|outline', caseSensitive: false), ListKind.lines),
-    (RegExp(r'quarter', caseSensitive: false), ListKind.quarters),
-    (RegExp(r'half', caseSensitive: false), ListKind.halves),
+    (
+      RegExp(r'(quarter|1/4|¼)\s?-?(cross\s?)?stitch', caseSensitive: false),
+      ListKind.quarters,
+    ),
+    (
+      RegExp(r'(half|1/2|½)\s?-?(cross\s?)?stitch', caseSensitive: false),
+      ListKind.halves,
+    ),
     (
       RegExp(r'cross\s?-?stitch|full\s?stitch|legend', caseSensitive: false),
       ListKind.stitches,
     ),
   ];
 
-  /// Reads the headings above the parts of a list.
-  void _kinds(List<ListedThread> threads) {
-    final headings = <(int page, double x, double y, ListKind)>[];
-    for (final (page, words) in words.indexed) {
-      for (var i = 0; i < words.length;) {
-        var j = i + 1;
-        while (j < words.length &&
-            (words[j].baseline - words[i].baseline).abs() < 1 &&
-            words[j].left - words[j - 1].right < words[j].size) {
-          j++;
-        }
-        final text = words.sublist(i, j).map((w) => w.text).join(' ');
-        // A sentence isn't a heading.
-        if (text.length < 60) {
-          for (final (pattern, kind) in _headings) {
-            if (!pattern.hasMatch(text)) continue;
-            headings.add((page, words[i].left, words[i].y, kind));
-            break;
-          }
-        }
-        i = j;
+  /// The headings above the parts of the lists.
+  late final List<_Heading> _allHeadings = [
+    for (final (page, words) in words.indexed) ..._headingsOn(page, words),
+  ];
+
+  static Iterable<_Heading> _headingsOn(int page, List<Word> words) sync* {
+    for (var i = 0; i < words.length;) {
+      var j = i + 1;
+      while (j < words.length &&
+          (words[j].baseline - words[i].baseline).abs() < 1 &&
+          words[j].left - words[j - 1].right < words[j].size) {
+        j++;
       }
+      final text = words.sublist(i, j).map((w) => w.text).join(' ');
+      // A sentence isn't a heading.
+      if (text.length < 60) {
+        for (final (pattern, kind) in _headings) {
+          if (!pattern.hasMatch(text)) continue;
+          yield _Heading(page, words[i].left, words[i].y, kind);
+          break;
+        }
+      }
+      i = j;
     }
+  }
+
+  /// Whether the list has a column for ¼ stitches, as those of Pattern Maker.
+  late final bool hasQuarters = words.any(
+    (words) => words.any(
+      (w) =>
+          w.text == 'Quarter' &&
+          words.any(
+            (o) =>
+                (o.baseline - w.baseline).abs() < 1 &&
+                (o.text == 'Half' || o.text == 'Petite'),
+          ),
+    ),
+  );
+
+  /// The heading that a thread number is under, or right after.
+  _Heading? _headingOf(int page, CodeWord code) {
+    final own = _headingAbove(page, code.left, code.y);
+    if (own != null) return own;
+    // There can be several threads in a row, and the heading is only above the
+    // first.
+    final before = [
+      for (final w in words[page])
+        if ((w.baseline - code.words.last.baseline).abs() < 1 &&
+            w.right < code.left &&
+            _codePattern.hasMatch(w.text))
+          w,
+    ];
+    return before.isEmpty
+        ? null
+        : _headingAbove(page, before.first.left, code.y);
+  }
+
+  _Heading? _headingAbove(int page, double left, double y) {
+    _Heading? nearest;
+    for (final h in _allHeadings) {
+      if (h.page != page) continue;
+      final isBefore = (h.y - y).abs() < 2 && h.x < left - 5;
+      final isAbove = h.y < y - 2 && h.x < left + 40 && h.x > left - 230;
+      if (!isBefore && !isAbove) continue;
+      if (nearest == null || h.y >= nearest.y) nearest = h;
+    }
+    return nearest;
+  }
+
+  void _kinds(List<ListedThread> threads) {
     for (final thread in threads) {
-      final x = thread.codes.first.left;
-      final above = [
-        for (final h in headings)
-          if (h.$1 == thread.page &&
-              h.$3 < thread.y - 2 &&
-              h.$2 < x + 40 &&
-              h.$2 > x - 230)
-            h,
-      ]..sort((a, b) => b.$3.compareTo(a.$3));
-      if (above.isNotEmpty) thread.kind = above.first.$4;
+      final heading = _headingOf(thread.page, thread.codes.first);
+      if (heading != null) thread.kind = heading.kind;
     }
   }
 
@@ -1100,6 +1185,16 @@ class _Column {
 
   /// The brand is written with the numbers.
   final bool isNamed;
+}
+
+class _Heading {
+  const _Heading(this.page, this.x, this.y, this.kind);
+
+  final int page;
+
+  /// Where it starts, and the middle of its line.
+  final double x, y;
+  final ListKind kind;
 }
 
 class _ListedSymbol {

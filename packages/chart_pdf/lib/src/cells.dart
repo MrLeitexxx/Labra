@@ -134,6 +134,10 @@ class Look {
       : colors.entries.reduce((a, b) => b.value > a.value ? b : a).key;
 }
 
+/// The colour behind a small symbol has the form of the stitch in some charts:
+/// a triangle of half the square for ¾, and only its quarter for ¼.
+enum CornerFill { triangle, quarter }
+
 /// What is in the squares of one chart.
 class CellMap {
   final looks = <Look>[];
@@ -143,6 +147,16 @@ class CellMap {
 
   /// Smaller symbols in the corners of a square.
   final corners = <(int, int), Map<Corner, int>>{};
+
+  /// How much of its square the colour behind a small symbol fills, for the
+  /// corners where that says something.
+  final cornerFills = <(int, int, Corner), CornerFill>{};
+
+  /// Squares where the symbol is on a disc, which means a knot.
+  final discs = <(int, int)>{};
+
+  /// Squares where the outline of the stitch shows which corners it covers.
+  final outlined = <(int, int)>{};
 
   /// Symbols on the lines, such as French knots.
   final between = <(double x, double y, int look)>[];
@@ -155,6 +169,9 @@ class CellMap {
 
   /// Squares that are on two pages, and look different there.
   int conflicts = 0;
+
+  /// Something in a square next to a whole symbol, that nobody reads.
+  int ignored = 0;
 }
 
 extension on Grid {
@@ -186,15 +203,16 @@ class _CellReader {
       _fills(part);
       all.addAll(_sights(i, part));
     }
-    final (inside, between) = _apart(all);
-    final small = _smallShapes(inside);
+    final isInPieces = _isInPieces(all);
+    final (inside, between) = isInPieces ? (all, <_Sight>[]) : _apart(all);
+    final small = isInPieces ? <int, double>{} : _smallShapes(inside);
 
     // The next page can have the same knot again.
-    final knots = <(int, int, int)>{};
+    final knots = <(double, double, int)>{};
     for (final sight in between) {
-      final x = (sight.cx * 2).round(), y = (sight.cy * 2).round();
+      final x = _tidy(sight.cx), y = _tidy(sight.cy);
       if (knots.add((x, y, sight.shape))) {
-        result.between.add((x / 2, y / 2, _lookOf([sight])));
+        result.between.add((x, y, _lookOf([sight])));
       }
     }
     final cells = <(int part, int column, int row), List<_Sight>>{};
@@ -205,6 +223,25 @@ class _CellReader {
     final groups = <(int, int, int), (List<_Sight>, String)>{};
     final counts = <String, int>{};
     for (final MapEntry(:key, value: all) in cells.entries) {
+      final (_, column, row) = key;
+      final outlined = {
+        for (final s in all)
+          for (final corner in _outlinedCorners(s, (column, row))) corner: s,
+      };
+      if (outlined.isNotEmpty) {
+        result.outlined.add((column, row));
+        result.corners.putIfAbsent(
+          (column, row),
+          () => {
+            for (final s in all)
+              if (!outlined.containsValue(s))
+                Corner.at(left: s.x < .5, top: s.y < .5): _lookOf([s]),
+            for (final MapEntry(key: corner, value: s) in outlined.entries)
+              corner: _lookOf([s]),
+          },
+        );
+        continue;
+      }
       final large = [
         for (final s in _unique(all))
           if (!_isSmall(s, small)) s,
@@ -214,11 +251,34 @@ class _CellReader {
         for (final s in all) {
           corners[Corner.at(left: s.x < .5, top: s.y < .5)] = _lookOf([s]);
         }
-        final (_, column, row) = key;
         final before = result.corners[(column, row)];
         if (before != null && '$before' != '$corners') result.conflicts++;
-        result.corners.putIfAbsent((column, row), () => corners);
+        if (before == null) {
+          result.corners[(column, row)] = corners;
+          for (final s in all) {
+            final fill = _cornerFill(s);
+            if (fill != null) {
+              result.cornerFills[(
+                    column,
+                    row,
+                    Corner.at(left: s.x < .5, top: s.y < .5),
+                  )] =
+                  fill;
+            }
+          }
+        }
         continue;
+      }
+      if (large.length < all.length) {
+        for (final s in all) {
+          if (!_isSmall(s, small)) continue;
+          // A knot on top of the stitch, if there are such knots elsewhere.
+          if (knots.any((k) => k.$3 == s.shape)) {
+            result.between.add((_tidy(s.cx), _tidy(s.cy), _lookOf([s])));
+          } else {
+            result.ignored++;
+          }
+        }
       }
       final name = _nameOf(large);
       groups[key] = (large, name);
@@ -250,6 +310,7 @@ class _CellReader {
       result.squares[(column, row)] = sights.first.square;
     }
 
+    _knotsOnDiscs(cells);
     _colorsOnly();
     for (final MapEntry(:key, :value) in result.whole.entries) {
       final fill = result.fills[key] ?? 0xffffff;
@@ -257,6 +318,160 @@ class _CellReader {
       backgrounds[fill] = (backgrounds[fill] ?? 0) + 1;
     }
     return result;
+  }
+
+  /// The nearest half square, or else the nearest tenth.
+  static double _tidy(double v) {
+    final half = (v * 2).roundToDouble() / 2;
+    return (v - half).abs() < .1 ? half : (v * 10).roundToDouble() / 10;
+  }
+
+  /// Drawn shapes by the square that their middle is in, for each part.
+  late final List<Map<(int, int), List<Mark>>> _filled = [
+    for (final ChartPart(:page, :grid) in parts)
+      () {
+        final result = <(int, int), List<Mark>>{};
+        for (final m in page.marks) {
+          if (m.kind != MarkKind.fill) continue;
+          final w = m.width / grid.pitchX, h = m.height / grid.pitchY;
+          if (w < .35 || h < .35 || w > 1.1 || h > 1.1) continue;
+          final key = (grid.columnAt(m.x).floor(), grid.rowAt(m.y).floor());
+          (result[key] ??= []).add(m);
+        }
+        return result;
+      }(),
+  ];
+
+  /// Closed lines that aren't larger than a square, by the square that they are
+  /// in, for each part.
+  late final List<Map<(int, int), List<List<Stroke>>>> _outlines = [
+    for (final ChartPart(:page, :grid) in parts)
+      () {
+        final paths = <int, List<Stroke>>{};
+        for (final s in page.strokes) {
+          if (s.path >= 0) (paths[s.path] ??= []).add(s);
+        }
+        final result = <(int, int), List<List<Stroke>>>{};
+        for (final path in paths.values) {
+          if (path.length < 3) continue;
+          final Stroke(x1: x, y1: y) = path.first;
+          if ((path.last.x2 - x).abs() > .1 || (path.last.y2 - y).abs() > .1) {
+            continue;
+          }
+          final left = path.map((s) => s.x1).reduce(min);
+          final top = path.map((s) => s.y1).reduce(min);
+          final w = path.map((s) => s.x1).reduce(max) - left;
+          final h = path.map((s) => s.y1).reduce(max) - top;
+          if (max(w, h) > grid.pitch * 1.05) continue;
+          if (min(w, h) < grid.pitch * .4) continue;
+          final key = (
+            grid.columnAt(left + w / 2).floor(),
+            grid.rowAt(top + h / 2).floor(),
+          );
+          (result[key] ??= []).add(path);
+        }
+        return result;
+      }(),
+  ];
+
+  /// The corners inside the line around a symbol, if it isn't around the whole
+  /// square.
+  Set<Corner> _outlinedCorners(_Sight s, (int, int) cell) {
+    final grid = parts[s.part].grid;
+    final x = (s.area.left + s.area.right) / 2;
+    final y = (s.area.top + s.area.bottom) / 2;
+    final column = grid.columnAt(x).floor(), row = grid.rowAt(y).floor();
+    for (final path
+        in _outlines[s.part][(column, row)] ?? const <List<Stroke>>[]) {
+      if (!_isInside(path, x, y)) continue;
+      final left = path.map((s) => s.x1).reduce(min);
+      final top = path.map((s) => s.y1).reduce(min);
+      final w = path.map((s) => s.x1).reduce(max) - left;
+      final h = path.map((s) => s.y1).reduce(max) - top;
+      if (max(w, h) < grid.pitch * .62) {
+        final corner = Corner.at(
+          left: grid.columnAt(left + w / 2) - column < .5,
+          top: grid.rowAt(top + h / 2) - row < .5,
+        );
+        result.cornerFills[(cell.$1, cell.$2, corner)] = CornerFill.quarter;
+        return {corner};
+      }
+      if (min(w, h) < grid.pitch * .8) continue;
+      final corners = {
+        for (final corner in Corner.values)
+          // Both sides of the corner, because a triangle has only one of them
+          // at its sharp corners.
+          if ([(.04, .12), (.12, .04)].every(
+            (p) => _isInside(
+              path,
+              left + (corner.isLeft ? p.$1 : 1 - p.$1) * w,
+              top + (corner.isTop ? p.$2 : 1 - p.$2) * h,
+            ),
+          ))
+            corner,
+      };
+      if (corners.isEmpty || corners.length == 4) continue;
+      // A triangle of half the square has only one whole corner.
+      if (corners.length == 1) {
+        result.cornerFills[(cell.$1, cell.$2, corners.single)] =
+            CornerFill.triangle;
+      }
+      return corners;
+    }
+    return const {};
+  }
+
+  static bool _isInside(List<Stroke> path, double x, double y) {
+    var isInside = false;
+    for (final Stroke(:x1, :y1, :x2, :y2) in path) {
+      if (y1 > y != y2 > y && x < x1 + (x2 - x1) * (y - y1) / (y2 - y1)) {
+        isInside = !isInside;
+      }
+    }
+    return isInside;
+  }
+
+  CornerFill? _cornerFill(_Sight s) {
+    final grid = parts[s.part].grid;
+    final x = (s.area.left + s.area.right) / 2;
+    final y = (s.area.top + s.area.bottom) / 2;
+    final key = (grid.columnAt(x).floor(), grid.rowAt(y).floor());
+    CornerFill? result;
+    for (final m in _filled[s.part][key] ?? const <Mark>[]) {
+      if (m.shape == s.shape || m.color == s.color) continue;
+      if (x < m.left || x > m.right || y < m.top || y > m.bottom) continue;
+      final size = max(m.width / grid.pitchX, m.height / grid.pitchY);
+      if (size < .62) return CornerFill.quarter;
+      if (size > .8) result = CornerFill.triangle;
+    }
+    return result;
+  }
+
+  /// A symbol on a disc instead of a square is a knot, if most symbols of the
+  /// chart are on a square.
+  void _knotsOnDiscs(Map<(int, int, int), List<_Sight>> cells) {
+    final found = <(int, int), Mark>{};
+    for (final MapEntry(key: (_, column, row), value: all) in cells.entries) {
+      final s = all.first;
+      if (!result.whole.containsKey((column, row))) continue;
+      final grid = parts[s.part].grid;
+      final key = (
+        grid.columnAt((s.area.left + s.area.right) / 2).floor(),
+        grid.rowAt((s.area.top + s.area.bottom) / 2).floor(),
+      );
+      for (final m in _filled[s.part][key] ?? const <Mark>[]) {
+        final w = m.width / grid.pitchX, h = m.height / grid.pitchY;
+        if (all.any((s) => s.shape == m.shape) || (w - h).abs() > .1) continue;
+        // In a square with a colour it would be on top of a stitch.
+        if (m.color == 0xffffff || result.fills[(column, row)] != 0xffffff) {
+          continue;
+        }
+        if (w < .7 || (grid.columnAt(m.x) % 1 - .5).abs() > .1) continue;
+        found[(column, row)] = m;
+      }
+    }
+    if (found.length * 3 > result.whole.length) return;
+    result.discs.addAll(found.keys);
   }
 
   /// The colours behind the symbols.
@@ -431,6 +646,20 @@ class _CellReader {
   static bool _isOnLines(Grid grid, double x, double y) {
     bool isHalf(double v) => (v * 2 - (v * 2).roundToDouble()).abs() < .12;
     return isHalf(grid.columnAt(x)) && isHalf(grid.rowAt(y));
+  }
+
+  /// Whether most symbols are drawn as several shapes. The size and the place
+  /// of a piece say nothing then.
+  static bool _isInPieces(List<_Sight> sights) {
+    final cells = <(int, int, int), List<_Sight>>{};
+    for (final s in sights) {
+      (cells[(s.part, s.column, s.row)] ??= []).add(s);
+    }
+    bool isInPieces(List<_Sight> all) =>
+        !all.any((s) => s.isChar) &&
+        _unique(all).where((s) => max(s.width, s.height) < .8).length > 1;
+    return cells.length > 20 &&
+        cells.values.where(isInPieces).length * 10 > cells.length * 3;
   }
 
   /// Tells symbols in the squares from those on the lines, such as knots.

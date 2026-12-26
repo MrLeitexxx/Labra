@@ -35,6 +35,10 @@ enum ProblemKind {
   /// is only a quarter stitch. Nothing is missing.
   unclearPart,
 
+  /// A square of a PDF that can be read in more than one way, for example
+  /// because two pages show it differently.
+  unclearSquare,
+
   /// The file has other pictures or texts that Labra doesn't show.
   other,
 

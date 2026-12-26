@@ -1,0 +1,329 @@
+import 'dart:typed_data';
+
+import 'package:chart/chart.dart';
+import 'package:chart_files/chart_files.dart';
+
+import 'thread_list.dart' show ListKind;
+
+/// A chart from a PDF. A PDF only says what to draw where, so some of what it
+/// means can be wrong or open. The user sees that and can change it before
+/// [build] makes the chart.
+class PdfDraft {
+  PdfDraft({
+    required this.title,
+    required this.width,
+    required this.height,
+    required this.fabric,
+    required this.pages,
+    required this.symbols,
+    required this.full,
+    required this.corners,
+    required this.knots,
+    required this.lineLooks,
+    required this.lines,
+    required this.threads,
+    required this.problems,
+    this.cornerMeaning = CornerMeaning.threeQuarter,
+    this.isCornerSure = false,
+    this.isInAllCorners = false,
+    this.coveredCells = const {},
+    this.sureCorners = const {},
+  });
+
+  String title;
+  final int width, height;
+  final Fabric fabric;
+
+  /// The pages with the chart, counted from 0.
+  final List<int> pages;
+
+  final List<DraftSymbol> symbols;
+
+  /// For each square, row by row, the place in [symbols] counted from 1, or 0.
+  final Uint16List full;
+
+  /// The symbols in the corners of squares.
+  final Map<int, Map<Corner, int>> corners;
+
+  /// The place in [symbols] of everything on the lines, counted from 0.
+  final List<(double x, double y, int symbol)> knots;
+
+  final List<DraftLineLook> lineLooks;
+  final List<(double x1, double y1, double x2, double y2, int look)> lines;
+
+  /// The thread list of the PDF.
+  final List<DraftThread> threads;
+
+  /// What couldn't be read.
+  final List<Problem> problems;
+
+  /// What a symbol in only one corner of a square is.
+  CornerMeaning cornerMeaning;
+
+  /// Whether the PDF says it.
+  final bool isCornerSure;
+
+  /// Whether a symbol is in every corner that its stitch covers. Otherwise two
+  /// of the same symbols are two stitches.
+  final bool isInAllCorners;
+
+  /// Squares for which that is sure.
+  final Set<int> coveredCells;
+
+  /// What the symbol in one corner of a square is, where the chart shows it.
+  final Map<(int cell, Corner), CornerMeaning> sureCorners;
+
+  /// How many symbols are in only one corner, and could be either.
+  late final int singleCorners = [
+    for (final MapEntry(key: cell, value: corners) in corners.entries)
+      for (final all in _byLook(corners).values)
+        if (all.length == 1 && !sureCorners.containsKey((cell, all.first))) all,
+  ].length;
+
+  /// Whether every symbol and every kind of line has a thread.
+  bool get isComplete =>
+      symbols.every((s) => s.count == 0 || s.thread != null) &&
+      lineLooks.every((l) => l.thread != null);
+
+  static Map<int, Set<Corner>> _byLook(Map<Corner, int> corners) {
+    final result = <int, Set<Corner>>{};
+    for (final MapEntry(key: corner, value: look) in corners.entries) {
+      (result[look] ??= {}).add(corner);
+    }
+    return result;
+  }
+
+  OpenedChart build() {
+    final palette = <ChartColor>[];
+    final places = <String, int>{};
+
+    /// The place in the palette, counted from 1.
+    int colorOf(DraftSymbol symbol) {
+      final thread = symbol.thread;
+      final key = thread?.key;
+      // Knots and beads rarely have a symbol of their own.
+      if (symbol.isOnLines && places.containsKey(key)) return places[key]!;
+      palette.add(
+        ChartColor(
+          color: thread?.color ?? symbol.color,
+          threads: thread?.threads ?? const [],
+          symbol: symbol.path,
+        ),
+      );
+      if (key != null) places.putIfAbsent(key, () => palette.length);
+      return palette.length;
+    }
+
+    final colors = List.filled(symbols.length, 0);
+    for (final isOnLines in [false, true]) {
+      for (final (i, symbol) in symbols.indexed) {
+        if (symbol.count > 0 && symbol.isOnLines == isOnLines) {
+          colors[i] = colorOf(symbol);
+        }
+      }
+    }
+    final lineColors = [
+      for (final look in lineLooks)
+        () {
+          final thread = look.thread;
+          final key = thread?.key;
+          final place = places[key];
+          if (place != null) {
+            final old = palette[place - 1];
+            palette[place - 1] = ChartColor(
+              color: old.color,
+              threads: old.threads,
+              symbol: old.symbol,
+              lineColor: old.lineColor ?? look.color,
+              lineStrands: old.lineStrands ?? thread!.lineStrands,
+            );
+            return place;
+          }
+          palette.add(
+            ChartColor(
+              color: thread?.color ?? look.color,
+              threads: thread?.threads ?? const [],
+              lineColor: look.color,
+              lineStrands: thread?.lineStrands,
+            ),
+          );
+          if (key != null) places[key] = palette.length;
+          return palette.length;
+        }(),
+    ];
+
+    final squares = Uint16List(full.length);
+    final ornaments = <Ornament>[];
+    for (final (cell, symbol) in full.indexed) {
+      if (symbol == 0) continue;
+      final DraftSymbol(:use) = symbols[symbol - 1];
+      if (use == SymbolUse.stitch) {
+        squares[cell] = colors[symbol - 1];
+      } else {
+        ornaments.add(
+          Ornament(
+            use.ornament!,
+            cell % width + .5,
+            cell ~/ width + .5,
+            colors[symbol - 1],
+          ),
+        );
+      }
+    }
+    for (final (x, y, symbol) in knots) {
+      ornaments.add(
+        Ornament(
+          symbols[symbol].use.ornament ?? OrnamentKind.knot,
+          x,
+          y,
+          colors[symbol],
+        ),
+      );
+    }
+    final unclear = isCornerSure ? 0 : singleCorners;
+    return OpenedChart(
+      Chart(
+        title: title,
+        width: width,
+        height: height,
+        fabric: fabric,
+        palette: palette,
+        full: squares,
+        parts: {
+          for (final MapEntry(key: cell, value: corners) in corners.entries)
+            cell: [
+              for (final MapEntry(key: symbol, value: at) in _byLook(
+                corners,
+              ).entries)
+                ..._partsAt(cell, at, colors[symbol]),
+            ],
+        },
+        lines: [
+          for (final (x1, y1, x2, y2, look) in lines)
+            LineStitch(x1, y1, x2, y2, lineColors[look]),
+        ],
+        ornaments: ornaments,
+      ),
+      problems: [
+        ...problems,
+        if (unclear > 0) Problem(ProblemKind.unclearPart, unclear),
+      ],
+    );
+  }
+
+  List<PartStitch> _partsAt(int cell, Set<Corner> corners, int color) {
+    final corner = corners.first;
+    PartStitch single(Corner corner) =>
+        (sureCorners[(cell, corner)] ?? cornerMeaning) ==
+            CornerMeaning.threeQuarter
+        ? PartStitch.threeQuarter(bare: corner.opposite, color: color)
+        : PartStitch.quarter(corner, color);
+    return switch (corners.length) {
+      1 => [single(corner)],
+      _
+          when !(isInAllCorners || coveredCells.contains(cell)) ||
+              corners.every((c) => sureCorners.containsKey((cell, c))) =>
+        [for (final c in corners) single(c)],
+      2 when corners.contains(corner.opposite) => [
+        PartStitch.half(slash: corner.isLeft != corner.isTop, color: color),
+      ],
+      3 => [
+        PartStitch.threeQuarter(
+          bare: Corner.values.firstWhere((c) => !corners.contains(c)),
+          color: color,
+        ),
+      ],
+      4 => [for (final c in corners) PartStitch.petite(c, color)],
+      _ => [for (final c in corners) PartStitch.quarter(c, color)],
+    };
+  }
+}
+
+/// Some charts draw a ¾ stitch as a small symbol in its own corner, just like
+/// others do for a ¼ stitch.
+enum CornerMeaning { threeQuarter, quarter }
+
+enum SymbolUse {
+  stitch(null),
+  knot(OrnamentKind.knot),
+  bead(OrnamentKind.bead);
+
+  const SymbolUse(this.ornament);
+
+  final OrnamentKind? ornament;
+}
+
+/// A symbol or colour of the chart, and what it means.
+class DraftSymbol {
+  DraftSymbol({
+    required this.color,
+    required this.ink,
+    required this.path,
+    required this.count,
+    this.use = SymbolUse.stitch,
+    this.thread,
+    this.isGuess = false,
+  });
+
+  /// What is behind it, or its own colour if that is white.
+  final int color;
+  final int ink;
+
+  /// The outline in a square of 10 by 10. Null if it is only a colour.
+  final String? path;
+
+  /// How many stitches it is on.
+  final int count;
+
+  SymbolUse use;
+  bool get isOnLines => use != SymbolUse.stitch;
+
+  /// Null if it isn't known.
+  DraftThread? thread;
+
+  /// Whether [thread] is only likely.
+  bool isGuess;
+}
+
+/// A way to draw lines, and what it means.
+class DraftLineLook {
+  DraftLineLook({
+    required this.color,
+    required this.isDashed,
+    required this.count,
+    this.thread,
+    this.isGuess = false,
+  });
+
+  final int color;
+  final bool isDashed;
+  final int count;
+  DraftThread? thread;
+  bool isGuess;
+}
+
+/// A line of the thread list.
+class DraftThread {
+  DraftThread({
+    required this.threads,
+    required this.color,
+    this.kind = ListKind.stitches,
+    this.printed,
+    this.lineStrands,
+  });
+
+  /// More than one for a blend.
+  final List<Thread> threads;
+
+  /// About how it looks. Null if this thread isn't in a list that Labra has.
+  final int? color;
+  final ListKind kind;
+
+  /// How many stitches the PDF says there are.
+  final int? printed;
+  final int? lineStrands;
+
+  /// The same for the same threads.
+  late final String key = (threads.map((t) => t.fullCode).toList()..sort())
+      .join('+');
+}
