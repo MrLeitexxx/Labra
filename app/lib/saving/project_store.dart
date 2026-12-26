@@ -97,7 +97,8 @@ class ProjectStore {
   final _closing = <String, Future<void>>{};
 
   /// Ends when everything is saved.
-  Future<void> finish() => Future.wait([..._closing.values]);
+  Future<void> finish() =>
+      Future.wait([..._closing.values, ..._pictures.values]);
 
   /// Tells one file from another, and one chart in it from the next.
   static String sourceOf(Uint8List bytes, int chart) =>

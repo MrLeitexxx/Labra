@@ -19,7 +19,7 @@ Written 25 December 2026. What the app does is in [FEATURES.md](FEATURES.md).
 | ◐ 3. Marking | L | Mark, undo, park and save. **First usable version** |
 | ◐ 4. More pattern files | M | Pattern Maker, PCStitch, FlossCross |
 | ◐ 5. PDF | XL | Bought patterns open too |
-| ☐ 6. Threads, progress, projects | M | Thread list, statistics, all projects in one place |
+| ☑ 6. Threads, progress, projects | M | Thread list, statistics, all projects in one place |
 | ☐ 7. Backup | M | Google Drive and project files |
 | ☐ 8. Completeness | M | Help, Italian, accessibility |
 | ☐ 9. Release | M | Version 1.0 |
@@ -199,17 +199,22 @@ Largest so far: 480 × 270 squares with 294 threads, on 80 pages.
 
 What a PDF often doesn't say, so that the app asks or tells you: whether a small symbol is a ¾ or a ¼ stitch, in which direction half stitches go, and which thread a line has if the list doesn't show it.
 
-Still hard: lists with a second kind of thread for the same symbol, such as metallic thread or pearl cotton. Some of their threads stay open, and you choose them on the check screen. Drawing missing stitches by hand isn't possible yet.
+Still hard: lists with a second kind of thread for the same symbol, such as metallic thread or pearl cotton. Some of their threads stay open, and you choose them on the check screen.
 
 ### Phase 6: threads, progress and projects
 
-- Thread list, skein estimate, and replacing a thread.
-- ☑ A complete DMC list, with the newer colours 01–35, and lists of Anchor and Madeira. Done in phase 5, because PDFs need them.
-- Adding and correcting single stitches, for charts that the app can't read completely.
-- Today, total, calendar and expected finish date.
-- Projects with picture, status and progress.
+- ☑ Thread list that you can sort, with an estimate of skeins for your fabric and strands
+- ☑ Replacing a thread everywhere, also in blends, and going back to what the pattern says
+- ☑ A complete DMC list, with the newer colours 01–35, and lists of Anchor and Madeira. Done in phase 5, because PDFs need them
+- ☑ Adding and correcting single stitches, for charts that the app can't read completely: crosses, ¾, ½ and ¼ stitches, backstitch, French knots and beads. The marks of all other stitches stay
+- ☑ Today, total, by kind of stitch, calendar and expected finish date. If you marked something later than you stitched it, you can say so
+- ☑ Projects with picture, status and progress
 
 **Finished when** the thread list tells you what to buy for a new project.
+
+How the estimate works: a cross takes 10 times the side of a square for each strand, with the ends and the way to the next one. With two strands on Aida 14, a skein of 8 metres is enough for 1,323 crosses. One stitched trial got 1,650 to 1,850, and a careful table for planning says 1,050 to 1,200, so this is in between. Two of the test patterns print the number of skeins, for 36 and for 7 threads. The estimate is the same for all of them, but it was always one skein, so a pattern with larger areas would be a better test.
+
+Not there yet: petite stitches, sequins and buttons can't be added by hand, only removed.
 
 ### Phase 7: backup
 

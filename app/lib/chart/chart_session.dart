@@ -14,13 +14,13 @@ import 'tool.dart';
 class ChartSession extends ChangeNotifier {
   /// Every change of a mark goes to [record], as a line of a [Journal].
   ChartSession(
-    this.history, {
+    this._history, {
     required this.title,
     ChartLook? look,
     this._tool = Tool.move,
     this._isLocked = false,
     this.record,
-  }) : _look = look ?? firstLook(history.marks.chart) {
+  }) : _look = look ?? firstLook(_history.marks.chart) {
     drawing = ChartDrawing(marks, _effective(_look));
     _countAll();
   }
@@ -36,13 +36,45 @@ class ChartSession extends ChangeNotifier {
         : const ChartLook();
   }
 
-  final MarkHistory history;
+  MarkHistory get history => _history;
+  MarkHistory _history;
   final String title;
   final void Function(Uint8List line)? record;
   late final ChartDrawing drawing;
 
   Marks get marks => history.marks;
   Chart get chart => marks.chart;
+
+  /// Shows a corrected chart, with the marks for it. The user stays where they
+  /// are, since it has the same size.
+  void replaceChart(MarkHistory history) {
+    if (identical(history, _history)) return;
+    endDrag();
+    _history = history;
+    _selection = null;
+    _look = _look.copyWith(
+      layers: LayerView.of(chart).contains(_look.layers)
+          ? null
+          : LayerView.everything,
+      highlighted: {
+        for (final color in _look.highlighted)
+          if (color <= chart.palette.length) color,
+      },
+    );
+    drawing.replace(marks, _effective(_look));
+    _countAll();
+    notifyListeners();
+  }
+
+  /// Stitches that were marked as done from [from] up to before [to] were
+  /// stitched earlier, so they don't count for that time.
+  void forgetTimes(DateTime from, DateTime to) {
+    endDrag();
+    int seconds(DateTime time) => time.millisecondsSinceEpoch ~/ 1000;
+    if (marks.forgetTimes(seconds(from), seconds(to)) == 0) return;
+    record?.call(Journal.earlier(seconds(from), seconds(to)));
+    notifyListeners();
+  }
 
   /// How the user wants to see the chart.
   ChartLook get look => _look;
@@ -90,6 +122,16 @@ class ChartSession extends ChangeNotifier {
   (int x, int y)? _selected;
   set selected((int x, int y)? square) {
     _selected = square;
+    notifyListeners();
+  }
+
+  /// The corner of the grid where a new line begins, while the user corrects
+  /// the chart.
+  Offset? get anchor => _anchor;
+  Offset? _anchor;
+  set anchor(Offset? point) {
+    if (point == _anchor) return;
+    _anchor = point;
     notifyListeners();
   }
 

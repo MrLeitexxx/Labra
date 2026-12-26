@@ -73,6 +73,16 @@ List<KnownThread> searchThreads(String text) {
   ];
 }
 
+/// The order in which a shop has them: by brand, and then by number.
+int compareThreads(Thread a, Thread b) {
+  int numberOf(Thread thread) =>
+      int.tryParse(RegExp(r'^\d+').stringMatch(thread.code) ?? '') ?? 1 << 30;
+  final byBrand = a.brand.toLowerCase().compareTo(b.brand.toLowerCase());
+  if (byBrand != 0) return byBrand;
+  final byNumber = numberOf(a).compareTo(numberOf(b));
+  return byNumber != 0 ? byNumber : a.code.compareTo(b.code);
+}
+
 /// The threads of [brand] that look most like [color], the nearest first.
 List<KnownThread> nearestThreads(
   int color, {

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:chart/chart.dart';
+import 'package:chart_files/chart_files.dart' show ProjectDetails;
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -25,8 +26,13 @@ import '../widgets/places_list.dart';
 import '../widgets/selection_bar.dart';
 import '../widgets/square_card.dart';
 import '../widgets/square_picker.dart';
+import '../widgets/thread_card.dart';
 import '../widgets/thread_list.dart';
 import '../widgets/tool_bar.dart';
+import '../widgets/zoom_buttons.dart';
+import 'edit_screen.dart';
+import 'needs_screen.dart';
+import 'progress_screen.dart';
 
 /// An open chart, with everything to find the way in it and to mark stitches.
 class ChartScreen extends StatefulWidget {
@@ -378,10 +384,65 @@ class _ChartScreenState extends State<ChartScreen>
     if (isSure == true && mounted) _session.markAll(numbers, mark);
   }
 
-  late final _views = LayerView.of(_session.chart);
+  /// A correction can add the first bead.
+  List<LayerView> get _views => LayerView.of(_session.chart);
 
   void _setLayers(LayerView layers) =>
       _session.look = _session.look.copyWith(layers: layers);
+
+  // The project --------------------------------------------------------------
+
+  void _showProgress() => Navigator.push(
+    context,
+    MaterialPageRoute<void>(builder: (_) => ProgressScreen(session: _session)),
+  );
+
+  ProjectDetails get _details =>
+      widget.project?.details ?? const ProjectDetails();
+
+  void _showNeeds() => Navigator.push(
+    context,
+    MaterialPageRoute<void>(
+      builder: (_) => NeedsScreen(
+        session: _session,
+        details: _details,
+        onChange: (details) => widget.project?.details = details,
+      ),
+    ),
+  );
+
+  void _showThread(int number) => showDialog<void>(
+    context: context,
+    builder: (_) => ThreadCard(
+      session: _session,
+      number: number,
+      details: _details,
+      onChange: (history) {
+        _session.replaceChart(history);
+        widget.project?.changeChart(history);
+      },
+    ),
+  );
+
+  Future<void> _correct() async {
+    _session.endDrag();
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute<EditResult>(
+        builder: (_) => EditScreen(
+          history: _session.history,
+          title: _session.title,
+          look: _session.look,
+          center: _position.center,
+          scale: _position.chosenScale,
+          onSave: widget.project?.changeChart,
+        ),
+      ),
+    );
+    if (result == null || !mounted) return;
+    _session.replaceChart(result.history);
+    _position.animateTo(result.center, result.scale);
+  }
 
   // Keyboard -----------------------------------------------------------------
 
@@ -539,7 +600,12 @@ class _ChartScreenState extends State<ChartScreen>
 
   void _openThreads() => _openPanel(
     AppLocalizations.of(context).threads,
-    ThreadList(session: _session, onChosen: () => Navigator.pop(context)),
+    ThreadList(
+      session: _session,
+      settings: widget.settings,
+      onChosen: () => Navigator.pop(context),
+      onDetails: _showThread,
+    ),
   );
 
   void _openPlaces() => _openPanel(
@@ -617,7 +683,7 @@ class _ChartScreenState extends State<ChartScreen>
       onKeyEvent: _onKey,
       child: Scaffold(
         appBar: AppBar(
-          title: _Title(_session),
+          title: _Title(_session, onTap: _showProgress),
           actions: [
             if (isWide) ...[layers, const SizedBox(width: 16)],
             places,
@@ -628,6 +694,27 @@ class _ChartScreenState extends State<ChartScreen>
             ),
             if (isWide && !hasList) threads,
             if (isWide) look,
+            PopupMenuButton<VoidCallback>(
+              tooltip: texts.moreForProject,
+              onSelected: (action) => action(),
+              itemBuilder: (_) => [
+                for (final (icon, name, action) in [
+                  (Icons.insights, texts.progressTitle, _showProgress),
+                  (Icons.shopping_basket_outlined, texts.whatToBuy, _showNeeds),
+                  (Icons.edit_outlined, texts.correctChart, _correct),
+                ])
+                  PopupMenuItem(
+                    value: action,
+                    child: Row(
+                      spacing: 16,
+                      children: [
+                        Icon(icon),
+                        Expanded(child: Text(name)),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
           ],
         ),
         bottomNavigationBar: isWide
@@ -672,10 +759,12 @@ class _ChartScreenState extends State<ChartScreen>
                   children: [
                     if (hasList)
                       SizedBox(
-                        width: 300,
+                        width: 320,
                         child: ThreadList(
                           session: _session,
+                          settings: widget.settings,
                           onChosen: _chartFocus.requestFocus,
+                          onDetails: _showThread,
                         ),
                       ),
                     if (isWide)
@@ -766,7 +855,7 @@ class _ChartScreenState extends State<ChartScreen>
             ],
           ),
         );
-        final zoom = _ZoomButtons(_position, key: _zoomKey, isFlat: isFlat);
+        final zoom = ZoomButtons(_position, key: _zoomKey, isFlat: isFlat);
         final hasCards =
             _session.draft != null ||
             _session.selection != null ||
@@ -833,15 +922,16 @@ class _ChartScreenState extends State<ChartScreen>
 
 /// The name of the project, and how far it is.
 class _Title extends StatelessWidget {
-  const _Title(this.session);
+  const _Title(this.session, {required this.onTap});
 
   final ChartSession session;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final texts = AppLocalizations.of(context);
     final styles = Theme.of(context).textTheme;
-    return Column(
+    final title = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
@@ -865,6 +955,17 @@ class _Title extends StatelessWidget {
           },
         ),
       ],
+    );
+    return Tooltip(
+      message: texts.progressTitle,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(6),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: title,
+        ),
+      ),
     );
   }
 }
@@ -894,45 +995,6 @@ class _Map extends StatelessWidget {
       child: map,
       builder: (context, child) =>
           Visibility(visible: !position.showsAll, child: child!),
-    );
-  }
-}
-
-class _ZoomButtons extends StatelessWidget {
-  const _ZoomButtons(this.position, {super.key, required this.isFlat});
-
-  final ViewPosition position;
-
-  /// Beside each other, if there is little height.
-  final bool isFlat;
-
-  @override
-  Widget build(BuildContext context) {
-    final texts = AppLocalizations.of(context);
-    return Card(
-      margin: EdgeInsets.zero,
-      elevation: 3,
-      child: Flex(
-        direction: isFlat ? Axis.horizontal : Axis.vertical,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          IconButton(
-            tooltip: texts.zoomIn,
-            icon: const Icon(Icons.add),
-            onPressed: () => position.zoom(1.5),
-          ),
-          IconButton(
-            tooltip: texts.zoomOut,
-            icon: const Icon(Icons.remove),
-            onPressed: () => position.zoom(1 / 1.5),
-          ),
-          IconButton(
-            tooltip: texts.showAll,
-            icon: const Icon(Icons.fit_screen_outlined),
-            onPressed: position.fit,
-          ),
-        ],
-      ),
     );
   }
 }

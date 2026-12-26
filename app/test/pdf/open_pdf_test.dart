@@ -271,6 +271,9 @@ void main() {
       // Black: the most like its colour is DMC 310.
       final row = find.textContaining('No thread yet', findRichText: true);
       await tester.scrollUntilVisible(row.first, 100);
+      // Not behind the button at the bottom.
+      await Scrollable.ensureVisible(tester.element(row.first), alignment: 0.5);
+      await tester.pumpAndSettle();
       await tester.tap(row.first);
       await tester.pumpAndSettle();
       expect(find.text('Most like its colour'), findsOneWidget);

@@ -512,7 +512,7 @@ abstract class AppLocalizations {
   /// No description provided for @pdfNote.
   ///
   /// In en, this message translates to:
-  /// **'A PDF only says what is drawn where. Labra worked out the rest, so compare a few places with your pattern before you start.'**
+  /// **'A PDF only says what is drawn where. Labra worked out the rest, so compare a few places with your pattern before you start. You can correct single stitches later.'**
   String get pdfNote;
 
   /// No description provided for @tapToCorrect.
@@ -728,14 +728,8 @@ abstract class AppLocalizations {
   /// No description provided for @allDone.
   ///
   /// In en, this message translates to:
-  /// **'All done'**
+  /// **'all done'**
   String get allDone;
-
-  /// No description provided for @leftOf.
-  ///
-  /// In en, this message translates to:
-  /// **'{left} of {all} left'**
-  String leftOf(String left, String all);
 
   /// No description provided for @layerEverything.
   ///
@@ -1331,12 +1325,6 @@ abstract class AppLocalizations {
   /// **'Hidden'**
   String get doneHidden;
 
-  /// No description provided for @backstitchLeft.
-  ///
-  /// In en, this message translates to:
-  /// **'{left} of {all} squares of backstitch left'**
-  String backstitchLeft(String left, String all);
-
   /// No description provided for @moreForColor.
   ///
   /// In en, this message translates to:
@@ -1558,6 +1546,384 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Only the highlighted colour is marked.'**
   String get onlyHighlighted;
+
+  /// No description provided for @amountLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{left} left'**
+  String amountLeft(String left);
+
+  /// No description provided for @orderPattern.
+  ///
+  /// In en, this message translates to:
+  /// **'As in the pattern'**
+  String get orderPattern;
+
+  /// No description provided for @orderNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'By number'**
+  String get orderNumber;
+
+  /// No description provided for @orderMostLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Most left to stitch'**
+  String get orderMostLeft;
+
+  /// No description provided for @orderNearlyDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearly finished'**
+  String get orderNearlyDone;
+
+  /// No description provided for @sortThreads.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort the threads'**
+  String get sortThreads;
+
+  /// No description provided for @aboutThread.
+  ///
+  /// In en, this message translates to:
+  /// **'About {thread}'**
+  String aboutThread(String thread);
+
+  /// No description provided for @aboutSkeins.
+  ///
+  /// In en, this message translates to:
+  /// **'about {number} skeins'**
+  String aboutSkeins(String number);
+
+  /// No description provided for @lessSkeins.
+  ///
+  /// In en, this message translates to:
+  /// **'less than {number} skeins'**
+  String lessSkeins(String number);
+
+  /// No description provided for @needsOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{thread} in the whole pattern: {amount}'**
+  String needsOf(String thread, String amount);
+
+  /// No description provided for @whichThread.
+  ///
+  /// In en, this message translates to:
+  /// **'Which thread?'**
+  String get whichThread;
+
+  /// No description provided for @replaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Instead of {thread}'**
+  String replaceTitle(String thread);
+
+  /// No description provided for @replace.
+  ///
+  /// In en, this message translates to:
+  /// **'Use another thread'**
+  String get replace;
+
+  /// No description provided for @originalThread.
+  ///
+  /// In en, this message translates to:
+  /// **'The pattern says {thread}.'**
+  String originalThread(String thread);
+
+  /// No description provided for @originalNone.
+  ///
+  /// In en, this message translates to:
+  /// **'The pattern names no thread here.'**
+  String get originalNone;
+
+  /// No description provided for @restoreThread.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to what the pattern says'**
+  String get restoreThread;
+
+  /// No description provided for @whatToBuy.
+  ///
+  /// In en, this message translates to:
+  /// **'What to buy'**
+  String get whatToBuy;
+
+  /// No description provided for @stitchesPerInch.
+  ///
+  /// In en, this message translates to:
+  /// **'Stitches per inch'**
+  String get stitchesPerInch;
+
+  /// No description provided for @asInPattern.
+  ///
+  /// In en, this message translates to:
+  /// **'As in the pattern'**
+  String get asInPattern;
+
+  /// No description provided for @countHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For Aida, that’s its count. For linen over two threads, it’s half: 14 for a fabric with 28.'**
+  String get countHint;
+
+  /// No description provided for @onlyForLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Only for what is left to stitch'**
+  String get onlyForLeft;
+
+  /// No description provided for @nothingToBuy.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing more to buy'**
+  String get nothingToBuy;
+
+  /// No description provided for @needsTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{threads}, {skeins}'**
+  String needsTotal(String threads, String skeins);
+
+  /// No description provided for @threadsNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} thread} other{{count} threads}}'**
+  String threadsNeeded(int count);
+
+  /// No description provided for @skeinCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{countText} skein} other{{countText} skeins}}'**
+  String skeinCount(int count, String countText);
+
+  /// No description provided for @beadCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{countText} piece} other{{countText} pieces}}'**
+  String beadCount(int count, String countText);
+
+  /// No description provided for @copyList.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the list'**
+  String get copyList;
+
+  /// No description provided for @listCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'The list is copied. You can paste it in a message or a note.'**
+  String get listCopied;
+
+  /// No description provided for @needsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This is an estimate, with some thread extra for starting, ending and going from one place to the next. It counts with skeins of 8 metres, and 10 for Madeira. If the number is close to the next whole skein, buy one more.'**
+  String get needsNote;
+
+  /// No description provided for @progressTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress'**
+  String get progressTitle;
+
+  /// No description provided for @today.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get today;
+
+  /// No description provided for @stitchesLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Left'**
+  String get stitchesLeft;
+
+  /// No description provided for @expectedEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected finish'**
+  String get expectedEnd;
+
+  /// No description provided for @allFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything is done'**
+  String get allFinished;
+
+  /// No description provided for @atThisPace.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{If you go on with about {countText} stitch a day, as in the last four weeks} other{If you go on with about {countText} stitches a day, as in the last four weeks}}'**
+  String atThisPace(int count, String countText);
+
+  /// No description provided for @notKnownYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not known yet'**
+  String get notKnownYet;
+
+  /// No description provided for @needsDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Labra needs at least three days with stitches in the last four weeks.'**
+  String get needsDays;
+
+  /// No description provided for @byKind.
+  ///
+  /// In en, this message translates to:
+  /// **'By kind of stitch'**
+  String get byKind;
+
+  /// No description provided for @backstitchSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Backstitch'**
+  String get backstitchSteps;
+
+  /// No description provided for @doneOfAll.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {all}'**
+  String doneOfAll(String done, String all);
+
+  /// No description provided for @stitchesPerDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Stitches per day'**
+  String get stitchesPerDay;
+
+  /// No description provided for @inThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'{stitches} in this month'**
+  String inThisMonth(String stitches);
+
+  /// No description provided for @withoutDay.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{countText} stitch was done earlier, and has no day.} other{{countText} stitches were done earlier, and have no day.}}'**
+  String withoutDay(int count, String countText);
+
+  /// No description provided for @stitchedEarlier.
+  ///
+  /// In en, this message translates to:
+  /// **'Stitched earlier'**
+  String get stitchedEarlier;
+
+  /// No description provided for @earlierText.
+  ///
+  /// In en, this message translates to:
+  /// **'Did you stitch these earlier, and only mark them on this day? Then choose “Stitched earlier”. They stay done, but no longer count for this day or for your pace. You can’t undo that.'**
+  String get earlierText;
+
+  /// No description provided for @moreForProject.
+  ///
+  /// In en, this message translates to:
+  /// **'More for this project'**
+  String get moreForProject;
+
+  /// No description provided for @correctChart.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct the chart'**
+  String get correctChart;
+
+  /// No description provided for @cameCloser.
+  ///
+  /// In en, this message translates to:
+  /// **'That was too small to hit. Tap again.'**
+  String get cameCloser;
+
+  /// No description provided for @inThisChart.
+  ///
+  /// In en, this message translates to:
+  /// **'In this chart'**
+  String get inThisChart;
+
+  /// No description provided for @removeStitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove a stitch'**
+  String get removeStitch;
+
+  /// No description provided for @hintCross.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a square. A drag moves the chart.'**
+  String get hintCross;
+
+  /// No description provided for @hintCorner.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap in the square, near the corner that the stitch fills.'**
+  String get hintCorner;
+
+  /// No description provided for @hintHalf.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap in the square, near a corner where the stitch starts or ends.'**
+  String get hintHalf;
+
+  /// No description provided for @hintLineStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the corner of a square where the line starts.'**
+  String get hintLineStart;
+
+  /// No description provided for @hintLineEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the corner where it ends. To start elsewhere, tap the dot.'**
+  String get hintLineEnd;
+
+  /// No description provided for @hintKnot.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the middle, an edge or a corner of a square.'**
+  String get hintKnot;
+
+  /// No description provided for @hintErase.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap what doesn’t belong there. Of a line, this removes one step.'**
+  String get hintErase;
+
+  /// No description provided for @status.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get status;
+
+  /// No description provided for @statusPlanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned'**
+  String get statusPlanned;
+
+  /// No description provided for @statusActive.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get statusActive;
+
+  /// No description provided for @statusPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get statusPaused;
+
+  /// No description provided for @statusFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished'**
+  String get statusFinished;
+
+  /// No description provided for @nothingLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'All done'**
+  String get nothingLeft;
 }
 
 class _AppLocalizationsDelegate

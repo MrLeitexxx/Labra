@@ -205,7 +205,7 @@
   "seePdf": "See the PDF",
   "chartWrong": "The chart isn’t right",
   "checkThis": "Please check this",
-  "pdfNote": "A PDF only says what is drawn where. Labra worked out the rest, so compare a few places with your pattern before you start.",
+  "pdfNote": "A PDF only says what is drawn where. Labra worked out the rest, so compare a few places with your pattern before you start. You can correct single stitches later.",
   "tapToCorrect": "Tap a line to correct it.",
   "symbolsWithoutThread": "{count, plural, one{{count} symbol or colour has no thread yet. Tap it below to choose one} other{{count} symbols or colours have no thread yet. Tap them below to choose}}",
   "@symbolsWithoutThread": {
@@ -358,18 +358,7 @@
       }
     }
   },
-  "allDone": "All done",
-  "leftOf": "{left} of {all} left",
-  "@leftOf": {
-    "placeholders": {
-      "left": {
-        "type": "String"
-      },
-      "all": {
-        "type": "String"
-      }
-    }
-  },
+  "allDone": "all done",
   "layerEverything": "Everything",
   "layerCrosses": "Crosses only",
   "layerLines": "Backstitch only",
@@ -537,17 +526,6 @@
   "doneFilled": "Thread colour",
   "doneCrossed": "Crossed out",
   "doneHidden": "Hidden",
-  "backstitchLeft": "{left} of {all} squares of backstitch left",
-  "@backstitchLeft": {
-    "placeholders": {
-      "left": {
-        "type": "String"
-      },
-      "all": {
-        "type": "String"
-      }
-    }
-  },
   "moreForColor": "More for this colour",
   "markAllDone": "Mark all as done",
   "markAllLeft": "Mark all as not done",
@@ -672,5 +650,194 @@
       }
     }
   },
-  "onlyHighlighted": "Only the highlighted colour is marked."
+  "onlyHighlighted": "Only the highlighted colour is marked.",
+  "amountLeft": "{left} left",
+  "@amountLeft": {
+    "placeholders": {
+      "left": {
+        "type": "String"
+      }
+    }
+  },
+  "orderPattern": "As in the pattern",
+  "orderNumber": "By number",
+  "orderMostLeft": "Most left to stitch",
+  "orderNearlyDone": "Nearly finished",
+  "sortThreads": "Sort the threads",
+  "aboutThread": "About {thread}",
+  "@aboutThread": {
+    "placeholders": {
+      "thread": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutSkeins": "about {number} skeins",
+  "@aboutSkeins": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "lessSkeins": "less than {number} skeins",
+  "@lessSkeins": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "needsOf": "{thread} in the whole pattern: {amount}",
+  "@needsOf": {
+    "placeholders": {
+      "thread": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "whichThread": "Which thread?",
+  "replaceTitle": "Instead of {thread}",
+  "@replaceTitle": {
+    "placeholders": {
+      "thread": {
+        "type": "String"
+      }
+    }
+  },
+  "replace": "Use another thread",
+  "originalThread": "The pattern says {thread}.",
+  "@originalThread": {
+    "placeholders": {
+      "thread": {
+        "type": "String"
+      }
+    }
+  },
+  "originalNone": "The pattern names no thread here.",
+  "restoreThread": "Back to what the pattern says",
+  "whatToBuy": "What to buy",
+  "stitchesPerInch": "Stitches per inch",
+  "asInPattern": "As in the pattern",
+  "countHint": "For Aida, that’s its count. For linen over two threads, it’s half: 14 for a fabric with 28.",
+  "onlyForLeft": "Only for what is left to stitch",
+  "nothingToBuy": "Nothing more to buy",
+  "needsTotal": "{threads}, {skeins}",
+  "@needsTotal": {
+    "placeholders": {
+      "threads": {
+        "type": "String"
+      },
+      "skeins": {
+        "type": "String"
+      }
+    }
+  },
+  "threadsNeeded": "{count, plural, one{{count} thread} other{{count} threads}}",
+  "@threadsNeeded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "skeinCount": "{count, plural, one{{countText} skein} other{{countText} skeins}}",
+  "@skeinCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "countText": {
+        "type": "String"
+      }
+    }
+  },
+  "beadCount": "{count, plural, one{{countText} piece} other{{countText} pieces}}",
+  "@beadCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "countText": {
+        "type": "String"
+      }
+    }
+  },
+  "copyList": "Copy the list",
+  "listCopied": "The list is copied. You can paste it in a message or a note.",
+  "needsNote": "This is an estimate, with some thread extra for starting, ending and going from one place to the next. It counts with skeins of 8 metres, and 10 for Madeira. If the number is close to the next whole skein, buy one more.",
+  "progressTitle": "Progress",
+  "today": "Today",
+  "stitchesLeft": "Left",
+  "expectedEnd": "Expected finish",
+  "allFinished": "Everything is done",
+  "atThisPace": "{count, plural, one{If you go on with about {countText} stitch a day, as in the last four weeks} other{If you go on with about {countText} stitches a day, as in the last four weeks}}",
+  "@atThisPace": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "countText": {
+        "type": "String"
+      }
+    }
+  },
+  "notKnownYet": "Not known yet",
+  "needsDays": "Labra needs at least three days with stitches in the last four weeks.",
+  "byKind": "By kind of stitch",
+  "backstitchSteps": "Backstitch",
+  "doneOfAll": "{done} of {all}",
+  "@doneOfAll": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "all": {
+        "type": "String"
+      }
+    }
+  },
+  "stitchesPerDay": "Stitches per day",
+  "inThisMonth": "{stitches} in this month",
+  "@inThisMonth": {
+    "placeholders": {
+      "stitches": {
+        "type": "String"
+      }
+    }
+  },
+  "withoutDay": "{count, plural, one{{countText} stitch was done earlier, and has no day.} other{{countText} stitches were done earlier, and have no day.}}",
+  "@withoutDay": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "countText": {
+        "type": "String"
+      }
+    }
+  },
+  "stitchedEarlier": "Stitched earlier",
+  "earlierText": "Did you stitch these earlier, and only mark them on this day? Then choose “Stitched earlier”. They stay done, but no longer count for this day or for your pace. You can’t undo that.",
+  "moreForProject": "More for this project",
+  "correctChart": "Correct the chart",
+  "cameCloser": "That was too small to hit. Tap again.",
+  "inThisChart": "In this chart",
+  "removeStitch": "Remove a stitch",
+  "hintCross": "Tap a square. A drag moves the chart.",
+  "hintCorner": "Tap in the square, near the corner that the stitch fills.",
+  "hintHalf": "Tap in the square, near a corner where the stitch starts or ends.",
+  "hintLineStart": "Tap the corner of a square where the line starts.",
+  "hintLineEnd": "Tap the corner where it ends. To start elsewhere, tap the dot.",
+  "hintKnot": "Tap the middle, an edge or a corner of a square.",
+  "hintErase": "Tap what doesn’t belong there. Of a line, this removes one step.",
+  "status": "Status",
+  "statusPlanned": "Planned",
+  "statusActive": "In progress",
+  "statusPaused": "Paused",
+  "statusFinished": "Finished",
+  "nothingLeft": "All done"
 }

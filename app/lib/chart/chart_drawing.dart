@@ -22,16 +22,42 @@ import 'symbol_shapes.dart';
 /// - Far away, highlighted stitches get markers that never become too small
 ///   to see.
 class ChartDrawing extends ChangeNotifier {
-  ChartDrawing(this.marks, ChartLook look)
+  ChartDrawing(this._marks, ChartLook look)
     : _look = look,
-      _colors = StitchColors(marks.chart, look),
-      _symbols = [
-        for (final svg in symbolsOf(marks.chart))
-          readSymbol(svg) ?? (Path()..addRect(const Rect.fromLTWH(3, 3, 4, 4))),
-      ];
+      _colors = StitchColors(_marks.chart, look),
+      _outlines = symbolsOf(_marks.chart) {
+    _symbols = _read(_outlines);
+  }
 
-  final Marks marks;
+  Marks get marks => _marks;
+  Marks _marks;
   Chart get chart => marks.chart;
+
+  /// Draws another version of the chart from now on, which has the same size.
+  void replace(Marks marks, ChartLook look) {
+    _marks = marks;
+    _look = look;
+    _colors = StitchColors(chart, look);
+    final outlines = symbolsOf(chart);
+    if (!listEquals(outlines, _outlines)) {
+      _outlines = outlines;
+      _symbols = _read(outlines);
+      _stamps = _allStamps();
+      for (final sheet in _sheets.values) {
+        sheet.dispose();
+      }
+      _sheets.clear();
+    }
+    _lines = _groupLines();
+    _ornaments = _groupOrnaments();
+    _clearPictures();
+    notifyListeners();
+  }
+
+  static List<Path> _read(List<String> outlines) => [
+    for (final svg in outlines)
+      readSymbol(svg) ?? (Path()..addRect(const Rect.fromLTWH(3, 3, 4, 4))),
+  ];
 
   ChartLook get look => _look;
   ChartLook _look;
@@ -47,10 +73,15 @@ class ChartDrawing extends ChangeNotifier {
 
   /// The outline of the symbol of each colour, in a square of 10 by 10.
   List<Path> get symbols => _symbols;
-  final List<Path> _symbols;
+  late List<Path> _symbols;
+
+  /// The same as they are in the chart.
+  List<String> _outlines;
 
   /// The same, and after them a large cross that covers the whole square.
-  late final _stamps = [
+  late List<Path> _stamps = _allStamps();
+
+  List<Path> _allStamps() => [
     ..._symbols,
     Path()
       ..addPolygon(const [
@@ -101,8 +132,8 @@ class ChartDrawing extends ChangeNotifier {
   /// are at the end.
   final _farDetails = <(int, int), Image>{};
 
-  late final Map<(int, int), _LineTile> _lines = _groupLines();
-  late final Map<int, List<int>> _ornaments = _groupOrnaments();
+  late Map<(int, int), _LineTile> _lines = _groupLines();
+  late Map<int, List<int>> _ornaments = _groupOrnaments();
 
   /// By the size of the groups that share a marker.
   final _markers = <int, Markers>{};

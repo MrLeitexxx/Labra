@@ -304,7 +304,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pdfNote =>
-      'A PDF only says what is drawn where. Labra worked out the rest, so compare a few places with your pattern before you start.';
+      'A PDF only says what is drawn where. Labra worked out the rest, so compare a few places with your pattern before you start. You can correct single stitches later.';
 
   @override
   String get tapToCorrect => 'Tap a line to correct it.';
@@ -501,12 +501,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get allDone => 'All done';
-
-  @override
-  String leftOf(String left, String all) {
-    return '$left of $all left';
-  }
+  String get allDone => 'all done';
 
   @override
   String get layerEverything => 'Everything';
@@ -831,11 +826,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get doneHidden => 'Hidden';
 
   @override
-  String backstitchLeft(String left, String all) {
-    return '$left of $all squares of backstitch left';
-  }
-
-  @override
   String get moreForColor => 'More for this colour';
 
   @override
@@ -982,4 +972,265 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onlyHighlighted => 'Only the highlighted colour is marked.';
+
+  @override
+  String amountLeft(String left) {
+    return '$left left';
+  }
+
+  @override
+  String get orderPattern => 'As in the pattern';
+
+  @override
+  String get orderNumber => 'By number';
+
+  @override
+  String get orderMostLeft => 'Most left to stitch';
+
+  @override
+  String get orderNearlyDone => 'Nearly finished';
+
+  @override
+  String get sortThreads => 'Sort the threads';
+
+  @override
+  String aboutThread(String thread) {
+    return 'About $thread';
+  }
+
+  @override
+  String aboutSkeins(String number) {
+    return 'about $number skeins';
+  }
+
+  @override
+  String lessSkeins(String number) {
+    return 'less than $number skeins';
+  }
+
+  @override
+  String needsOf(String thread, String amount) {
+    return '$thread in the whole pattern: $amount';
+  }
+
+  @override
+  String get whichThread => 'Which thread?';
+
+  @override
+  String replaceTitle(String thread) {
+    return 'Instead of $thread';
+  }
+
+  @override
+  String get replace => 'Use another thread';
+
+  @override
+  String originalThread(String thread) {
+    return 'The pattern says $thread.';
+  }
+
+  @override
+  String get originalNone => 'The pattern names no thread here.';
+
+  @override
+  String get restoreThread => 'Back to what the pattern says';
+
+  @override
+  String get whatToBuy => 'What to buy';
+
+  @override
+  String get stitchesPerInch => 'Stitches per inch';
+
+  @override
+  String get asInPattern => 'As in the pattern';
+
+  @override
+  String get countHint =>
+      'For Aida, that’s its count. For linen over two threads, it’s half: 14 for a fabric with 28.';
+
+  @override
+  String get onlyForLeft => 'Only for what is left to stitch';
+
+  @override
+  String get nothingToBuy => 'Nothing more to buy';
+
+  @override
+  String needsTotal(String threads, String skeins) {
+    return '$threads, $skeins';
+  }
+
+  @override
+  String threadsNeeded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count threads',
+      one: '$count thread',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String skeinCount(int count, String countText) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countText skeins',
+      one: '$countText skein',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String beadCount(int count, String countText) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countText pieces',
+      one: '$countText piece',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get copyList => 'Copy the list';
+
+  @override
+  String get listCopied =>
+      'The list is copied. You can paste it in a message or a note.';
+
+  @override
+  String get needsNote =>
+      'This is an estimate, with some thread extra for starting, ending and going from one place to the next. It counts with skeins of 8 metres, and 10 for Madeira. If the number is close to the next whole skein, buy one more.';
+
+  @override
+  String get progressTitle => 'Progress';
+
+  @override
+  String get today => 'Today';
+
+  @override
+  String get stitchesLeft => 'Left';
+
+  @override
+  String get expectedEnd => 'Expected finish';
+
+  @override
+  String get allFinished => 'Everything is done';
+
+  @override
+  String atThisPace(int count, String countText) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'If you go on with about $countText stitches a day, as in the last four weeks',
+      one:
+          'If you go on with about $countText stitch a day, as in the last four weeks',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notKnownYet => 'Not known yet';
+
+  @override
+  String get needsDays =>
+      'Labra needs at least three days with stitches in the last four weeks.';
+
+  @override
+  String get byKind => 'By kind of stitch';
+
+  @override
+  String get backstitchSteps => 'Backstitch';
+
+  @override
+  String doneOfAll(String done, String all) {
+    return '$done of $all';
+  }
+
+  @override
+  String get stitchesPerDay => 'Stitches per day';
+
+  @override
+  String inThisMonth(String stitches) {
+    return '$stitches in this month';
+  }
+
+  @override
+  String withoutDay(int count, String countText) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countText stitches were done earlier, and have no day.',
+      one: '$countText stitch was done earlier, and has no day.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get stitchedEarlier => 'Stitched earlier';
+
+  @override
+  String get earlierText =>
+      'Did you stitch these earlier, and only mark them on this day? Then choose “Stitched earlier”. They stay done, but no longer count for this day or for your pace. You can’t undo that.';
+
+  @override
+  String get moreForProject => 'More for this project';
+
+  @override
+  String get correctChart => 'Correct the chart';
+
+  @override
+  String get cameCloser => 'That was too small to hit. Tap again.';
+
+  @override
+  String get inThisChart => 'In this chart';
+
+  @override
+  String get removeStitch => 'Remove a stitch';
+
+  @override
+  String get hintCross => 'Tap a square. A drag moves the chart.';
+
+  @override
+  String get hintCorner =>
+      'Tap in the square, near the corner that the stitch fills.';
+
+  @override
+  String get hintHalf =>
+      'Tap in the square, near a corner where the stitch starts or ends.';
+
+  @override
+  String get hintLineStart =>
+      'Tap the corner of a square where the line starts.';
+
+  @override
+  String get hintLineEnd =>
+      'Tap the corner where it ends. To start elsewhere, tap the dot.';
+
+  @override
+  String get hintKnot => 'Tap the middle, an edge or a corner of a square.';
+
+  @override
+  String get hintErase =>
+      'Tap what doesn’t belong there. Of a line, this removes one step.';
+
+  @override
+  String get status => 'Status';
+
+  @override
+  String get statusPlanned => 'Planned';
+
+  @override
+  String get statusActive => 'In progress';
+
+  @override
+  String get statusPaused => 'Paused';
+
+  @override
+  String get statusFinished => 'Finished';
+
+  @override
+  String get nothingLeft => 'All done';
 }
