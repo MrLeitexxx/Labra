@@ -9,6 +9,8 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app_data.dart';
+import '../backup/google_auth.dart' show BackupException;
+import '../backup/problem_text.dart';
 import '../chart/chart_look.dart';
 import '../chart/chart_session.dart';
 import '../chart/tool.dart';
@@ -56,6 +58,8 @@ Future<void> showChart(
       isPdf = FileKind.of(bytes!) == FileKind.pdf;
       if (isPdf) return;
       file = await _openInBackground(bytes!);
+    } on BackupException catch (e) {
+      problem = textOf(texts, e);
     } on UnsupportedFileException catch (e) {
       problem = _adviceFor(texts, e.kind);
     } on NewerFileException {
@@ -114,13 +118,24 @@ Future<void> _useFile(
   final number = charts.indexOf(chosen);
   if (pdf != null && pdf.drafts.isNotEmpty) pdf.draft = pdf.drafts[number];
 
-  // Someone who opens the same file again usually wants to go on.
   final source = ProjectStore.sourceOf(bytes, number);
-  final known = (await data.store.list())
-      .where((info) => info.source == source || info.id == project?.id)
-      .firstOrNull;
+  final all = await data.store.list();
   if (!context.mounted) return;
-  if (known != null) {
+  final same = all.where((info) => info.id == project?.id).firstOrNull;
+  if (same != null) {
+    // The same project, perhaps from another device.
+    final choice = await _chooseCopy(context, data, same, bytes);
+    if (choice == null || !context.mounted) return;
+    switch (choice) {
+      case _Copy.here:
+        return openProject(context, data, same.id);
+      case _Copy.there:
+        return _replace(context, data, project!);
+      case _Copy.both:
+    }
+  } else if (all.where((info) => info.source == source).firstOrNull
+      case final known?) {
+    // Someone who opens the same file again usually wants to go on.
     final goesOn = await _askToContinue(context, known);
     if (goesOn == null || !context.mounted) return;
     if (goesOn) return openProject(context, data, known.id);
@@ -144,7 +159,7 @@ Future<void> _useFile(
           original: OriginalFile(name, bytes),
         )
       : project.copyWith(
-          id: known?.id == project.id ? LabraProject.newId() : null,
+          id: same != null ? LabraProject.newId() : null,
           title: project.title.trim().isEmpty ? title : null,
         );
   var isSaved = false;
@@ -162,6 +177,117 @@ Future<void> _useFile(
     return tell(context, texts.cantOpen, [texts.cantSaveProject]);
   }
   await openProject(context, data, next.id, instead: check);
+}
+
+/// Two copies of the same project: the one that is on this device, and the one
+/// in the file.
+enum _Copy { here, there, both }
+
+/// Asks which copy to go on with, unless they have the same marks. Null for
+/// none of them.
+Future<_Copy?> _chooseCopy(
+  BuildContext context,
+  AppData data,
+  ProjectInfo known,
+  Uint8List bytes,
+) async {
+  final texts = AppLocalizations.of(context);
+  ({ProjectState here, ProjectState there})? difference;
+  await _wait(context, texts.opening, () async {
+    try {
+      difference = await data.store.compare(known.id, bytes);
+    } on Exception {
+      // The one here is damaged. Opening it says so, and there may be a good
+      // copy of it.
+    }
+  });
+  if (!context.mounted) return null;
+  final states = difference;
+  if (states == null) return _Copy.here;
+
+  final (:here, :there) = states;
+  final format = DateFormat.yMMMd(texts.localeName).add_Hm();
+  String about(ProjectState state) => [
+    texts.percentDone(percentOf(texts.localeName, state.done, state.total)),
+    if (state.marked case final time?)
+      texts.lastMarked(format.format(time.toLocal())),
+  ].join(' · ');
+  final hereAt = here.marked, thereAt = there.marked;
+  final isNewer = hereAt == null || thereAt == null
+      ? null
+      : thereAt.isAfter(hereAt);
+  return showDialog(
+    context: context,
+    builder: (context) => AlertDialog(
+      scrollable: true,
+      title: Text(texts.whichCopy),
+      // Otherwise this gets smaller with large text, unlike the rest.
+      titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+      contentPadding: const EdgeInsets.fromLTRB(0, 16, 0, 0),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+            child: Text(texts.whichCopyText(known.title)),
+          ),
+          for (final (copy, icon, title, text) in [
+            (
+              _Copy.here,
+              Icons.devices,
+              isNewer == false ? texts.copyHereNewer : texts.copyHere,
+              about(here),
+            ),
+            (
+              _Copy.there,
+              Icons.insert_drive_file_outlined,
+              isNewer == true ? texts.copyThereNewer : texts.copyThere,
+              '${about(there)}\n${texts.copyReplaces}',
+            ),
+            (_Copy.both, Icons.copy_all, texts.keepBoth, texts.keepBothText),
+          ])
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+              leading: Icon(icon),
+              title: Text(title),
+              subtitle: Text(text),
+              onTap: () => Navigator.pop(context, copy),
+            ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(texts.cancel),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Goes on with [project] in place of the one with the same ID.
+Future<void> _replace(
+  BuildContext context,
+  AppData data,
+  LabraProject project,
+) async {
+  final texts = AppLocalizations.of(context);
+  String? problem;
+  await _wait(context, texts.opening, () async {
+    try {
+      await data.store.replace(project);
+    } on ProjectInUseException {
+      problem = texts.inUse;
+    } on NewerFileException {
+      problem = texts.newerFile;
+    } on Exception {
+      problem = texts.cantSaveProject;
+    }
+  });
+  if (!context.mounted) return;
+  if (problem != null) return tell(context, texts.cantOpen, [problem!]);
+  await openProject(context, data, project.id);
 }
 
 /// Shows what is in a new chart. Gives the screen, which stays until the chart

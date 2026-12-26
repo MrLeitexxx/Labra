@@ -329,14 +329,47 @@ void main() {
     expect(copy.marks.isDone(1), isTrue);
     expect(copy.original!.name, 'boat.oxs');
 
-    // Someone who opens the copy here may want the old marks back.
+    // As long as nothing changed, there is nothing to ask.
     windows.chosen = _File(name, bytes);
-    await tester.tap(find.byIcon(Icons.folder_open));
-    await waitFor(tester, find.text('You already have this chart'));
-    await tester.tap(find.text('New project'));
+    Future<void> openCopy() async {
+      await tester.tap(find.byIcon(Icons.folder_open));
+      await tester.pump();
+    }
+
+    await openCopy();
+    await waitForChart(tester);
+    screen(tester).session.markAll([2, 3, 4], Mark.done);
+    await goBack(tester, find.textContaining('25% done'));
+
+    Future<void> chooseCopy(String which) async {
+      await openCopy();
+      await waitFor(tester, find.text('Which one do you want?'));
+      await tester.ensureVisible(find.textContaining(which));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining(which));
+    }
+
+    await chooseCopy('Cancel');
+    await tester.pumpAndSettle();
+    expect(find.text('Which one do you want?'), findsNothing);
+    expect(find.textContaining('25% done'), findsOneWidget);
+
+    await chooseCopy('The one on this device');
+    await waitForChart(tester);
+    expect(screen(tester).session.progress, (5, 20));
+    await goBack(tester, find.textContaining('25% done'));
+
+    await chooseCopy('Keep both');
     await waitForChart(tester);
     expect(screen(tester).session.progress, (2, 20));
     await goBack(tester, find.text('Boat'), 2);
+    expect(find.textContaining('25% done'), findsOneWidget);
+
+    await chooseCopy('The copy you’re opening');
+    await waitForChart(tester);
+    expect(screen(tester).session.progress, (2, 20));
+    expect(screen(tester).session.canUndo, isTrue);
+    await goBack(tester, find.textContaining('10% done'), 2);
     await closeApp(tester, data);
   });
 
