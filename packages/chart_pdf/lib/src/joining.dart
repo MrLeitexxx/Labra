@@ -96,7 +96,9 @@ List<PageGroup> groupPages(List<ChartPart> parts, ShapeBook shapes) {
           isDone = true;
         case _Overlap.twin:
           twin ??= group;
-        case _Overlap.none when _isSameSize(group.parts.last, part):
+        case _Overlap.none
+            when _isSameSize(group.parts.last, part) ||
+                _continues(group, part, names):
           next ??= group;
         case _Overlap.none || _Overlap.other:
           break;
@@ -151,6 +153,25 @@ int? _sharedBy(List<ChartPart> parts, {required bool inRow}) {
   return votes.entries.reduce((a, b) => b.value > a.value ? b : a).key;
 }
 
+/// Whether the numbers along the edges say that [part] comes right after
+/// [group]. Some programs draw a narrow last page larger than the others.
+bool _continues(
+  PageGroup group,
+  ChartPart part,
+  Map<(int, int), String> names,
+) {
+  final Place(:column, :row) = part.place;
+  if (column == null || row == null || column <= 0 && row <= 0) return false;
+  final ratio = part.grid.pitch / group.parts.last.grid.pitch;
+  if (ratio < .6 || ratio > 1.7) return false;
+  final first = names.keys.reduce((a, b) => b.$1 + b.$2 < a.$1 + a.$2 ? b : a);
+  return [
+    first,
+    (first.$1 - 1, first.$2),
+    (first.$1, first.$2 - 1),
+  ].any(group._names.containsKey);
+}
+
 bool _isSameSize(ChartPart a, ChartPart b) =>
     a.place.isTurned == b.place.isTurned &&
     (a.grid.pitch / b.grid.pitch - 1).abs() < .06;
@@ -182,6 +203,18 @@ _Overlap _compare(Map<(int, int), String> a, Map<(int, int), String> b) {
     if (here == null) continue;
     shared++;
     if (here.isEmpty && there.isEmpty) continue;
+    // Repeated squares can have a grey background, also where nothing is.
+    if (here.isEmpty && there.startsWith('color')) continue;
+    if (there.isEmpty && here.startsWith('color')) continue;
+    if (here != there &&
+        here.startsWith('color') &&
+        there.startsWith('color') &&
+        (_isGrey(here) || _isGrey(there))) {
+      continue;
+    }
+    // Small symbols look like normal ones if a page has nothing else.
+    if (here == 'corners' && there.isNotEmpty) continue;
+    if (there == 'corners' && here.isNotEmpty) continue;
     filled++;
     if (here == there) same++;
     if (here.isEmpty || there.isEmpty) continue;
@@ -213,4 +246,11 @@ _Overlap _compare(Map<(int, int), String> a, Map<(int, int), String> b) {
       (agreeing(toA) > bothFilled * .92 || agreeing(toB) > bothFilled * .92) &&
       (agreeing(toA) > bothFilled * .7 && agreeing(toB) > bothFilled * .7);
   return isTwin ? _Overlap.twin : _Overlap.other;
+}
+
+/// Whether the name of a look is that of a square that is only light grey.
+bool _isGrey(String name) {
+  final color = int.parse(name.substring(6));
+  final parts = [color >> 16, color >> 8 & 0xff, color & 0xff]..sort();
+  return parts.first > 180 && parts.last - parts.first < 12;
 }

@@ -102,6 +102,9 @@ class Look {
   /// The numbers of the shapes that it consists of.
   final Set<int> shapes;
 
+  /// The shapes that are the whole symbol, if it is drawn in several ways.
+  final forms = <int>{};
+
   /// It is a letter of a font, so its shape is always the same.
   bool isLetter = false;
 
@@ -543,6 +546,7 @@ class _CellReader {
     });
     final look = result.looks[id];
     look.isLetter = sights.length == 1 && sights.first.isChar;
+    if (sights.length == 1) look.forms.add(sights.first.shape);
     if (look.samples.length < 12) {
       look.samples.add(area);
       look.squares.add(sights.first.square);

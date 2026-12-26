@@ -60,7 +60,9 @@ void uniteLooks(CellMap cells, PdfFile file) {
       final least = isColored && background != 0xffffff
           ? .45
           : !isLoose && !other.shapes.any(pieces.contains)
-          ? (background == 0xffffff ? 1 : .92)
+          ? (background == 0xffffff && (look.ink == 0 || look.ink != other.ink)
+                ? 1
+                : .92)
           : background == 0xffffff
           ? .8
           : .6;
@@ -78,6 +80,7 @@ void uniteLooks(CellMap cells, PdfFile file) {
     } else {
       into[look.id] = same.id;
       same.shapes.addAll(look.shapes);
+      same.forms.addAll(look.forms);
       look.inks.forEach(
         (ink, n) => same!.inks[ink] = (same.inks[ink] ?? 0) + n,
       );
@@ -87,7 +90,7 @@ void uniteLooks(CellMap cells, PdfFile file) {
       );
     }
   }
-    if (isColored) {
+  if (isColored) {
     // A symbol can be drawn as one line through many squares, so that only the
     // colour is found in some of them.
     final byColor = <int, List<int>>{};

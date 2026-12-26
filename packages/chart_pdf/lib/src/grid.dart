@@ -98,6 +98,16 @@ List<Grid> findGrids(PdfPage page, {double? pitch}) {
         ..add(squares);
     }
   }
+  // Lines that are at the same height in two charts can look like one chart.
+  bool isIn(Grid a, Grid b) =>
+      a != b &&
+      a.count < b.count &&
+      b.has((a.left + a.right) / 2, (a.top + a.bottom) / 2);
+  final both = [
+    for (final grid in grids)
+      if (grids.where((other) => isIn(other, grid)).length > 1) grid,
+  ];
+  grids.removeWhere(both.contains);
   return [
     for (final grid in grids)
       if (pitch != null

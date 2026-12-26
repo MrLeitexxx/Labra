@@ -14,9 +14,12 @@ enum ListKind { stitches, quarters, halves, knots, beads, lines }
 
 /// A thread number, or several for a blend.
 class CodeWord {
-  CodeWord(this.words, this.brand, this.codes);
+  CodeWord(this.words, this.brand, this.codes, {this.above});
 
   final List<Word> words;
+
+  /// The brand, if that is on the line above it. The rest is below it then.
+  final Word? above;
 
   /// Empty if it doesn't say.
   final String brand;
@@ -26,7 +29,7 @@ class CodeWord {
   double get left => words.first.left;
   double get right => words.last.right;
   double get x => (left + right) / 2;
-  double get y => words.last.y;
+  double get y => above == null ? words.last.y : (above!.y + words.last.y) / 2;
 }
 
 /// A line of the thread list in a PDF.
@@ -103,7 +106,7 @@ class ThreadListReader {
   /// Finds the threads of [cells], which has [counts] squares of each look.
   List<ListedThread> read(CellMap cells, Map<int, int> counts) {
     final all = _codeColumns;
-    final known = _knownSymbols(cells, all);
+    final known = _knownSymbols(cells, counts, all);
     final columns = [
       for (final column in all)
         if (_isList(column, known)) column,
@@ -144,6 +147,12 @@ class ThreadListReader {
   /// Whether these are the numbers of a thread list.
   bool _isList(_Column column, Set<_ListedSymbol> known) {
     final words = column.words;
+    // Numbers of pages, for example.
+    if (words.length < 3 &&
+        !column.isNamed &&
+        words.every((w) => w.codes.join().length < 2)) {
+      return false;
+    }
     // One of the symbols of the chart right before it is the best sign.
     final hits = words
         .where(
@@ -180,6 +189,27 @@ class ThreadListReader {
         if (brand.isEmpty && isNext && ThreadBrand.named(before.text) != null) {
           brand = before.text;
         }
+        // Each thread can also be a block of text, with the brand on top.
+        Word? above;
+        if (brand.isEmpty) {
+          above = words
+              .where(
+                (w) =>
+                    w.baseline < word.baseline - word.size * .8 &&
+                    w.baseline > word.baseline - word.size * 1.8 &&
+                    (w.left - word.left).abs() < 1.5 &&
+                    ThreadBrand.named(w.text) != null &&
+                    // Not the heading of a column.
+                    words.any(
+                      (o) =>
+                          o != w &&
+                          o.text == w.text &&
+                          (o.left - w.left).abs() < 1.5,
+                    ),
+              )
+              .firstOrNull;
+          if (above != null) brand = above.text;
+        }
         if (brand.isNotEmpty && ThreadBrand.named(brand) == null) {
           // Such as "count41" or "KRE-002".
           if (!word.text.contains('-') || brand.length > 4) continue;
@@ -208,7 +238,7 @@ class ThreadListReader {
           );
           continue;
         }
-        found.add(CodeWord([word], brand, codes));
+        found.add(CodeWord([word], brand, codes, above: above));
       }
       // In one column if they start, end or are centred at the same place.
       final columns = <List<CodeWord>>[];
@@ -253,10 +283,12 @@ class ThreadListReader {
     bool isNumber(String text) => int.tryParse(text) != null;
     return isTimes(at(1)) && isNumber(at(2)) ||
         isTimes(at(-1)) && i > 1 && isNumber(at(-2)) ||
-        RegExp(r'^(stitch(es)?|colou?rs?|count|ct\.?)$').hasMatch(at(1));
+        RegExp(r'^(stitch(es)?|colou?rs?|count|ct\.?|strands?|skeins?)$')
+            .hasMatch(at(1));
   }
 
   static bool _isBelow(CodeWord a, CodeWord b) =>
+      (a.above == null) == (b.above == null) &&
       (a.words.first.size - b.words.first.size).abs() < 1 &&
       ((a.left - b.left).abs() < 2 ||
           (a.right - b.right).abs() < 2 ||
@@ -486,11 +518,21 @@ class ThreadListReader {
   }
 
   /// The letters, shapes and colours of the chart that are in a list too.
-  Set<_ListedSymbol> _knownSymbols(CellMap cells, List<_Column> columns) {
-    final byShape = <int, Look>{
-      for (final look in cells.looks)
-        if (look.shapes.length == 1) look.shapes.single: look,
-    };
+  Set<_ListedSymbol> _knownSymbols(
+    CellMap cells,
+    Map<int, int> counts,
+    List<_Column> columns,
+  ) {
+    final byShape = <int, Look>{};
+    final doubtful = <int>{};
+    for (final look in cells.looks) {
+      if (look.fill != null || !counts.containsKey(look.id)) continue;
+      for (final shape in look.forms) {
+        if (byShape.containsKey(shape)) doubtful.add(shape);
+        byShape[shape] = look;
+      }
+    }
+    byShape.removeWhere((shape, _) => doubtful.contains(shape));
     final byFill = <int, Look>{
       for (final look in cells.looks)
         if (look.fill != null) look.fill!: look,
@@ -721,7 +763,10 @@ class ThreadListReader {
                       2 >
                   column.words.length,
         );
-        if (!isBeside) threads.addAll(_pair(column, const []));
+        // A symbol can be a number too.
+        final isAlone =
+            !column.isNamed && column.words.length < 3 && threads.isNotEmpty;
+        if (!isBeside && !isAlone) threads.addAll(_pair(column, const []));
       }
     }
     return threads;
@@ -820,9 +865,14 @@ class ThreadListReader {
   }
 
   void _details(List<ListedThread> threads, Map<int, int> counts) {
-    final numbers = <ListedThread, List<(double x, int value)>>{};
+    // The numbers of each thread, with how far they are from its code.
+    final numbers = <ListedThread, List<(double offset, int value)>>{};
     for (final thread in threads) {
       final code = thread.codes.last;
+      if (code.above != null) {
+        numbers[thread] = _blockDetails(thread, threads);
+        continue;
+      }
       final row = [
         for (final w in words[thread.page])
           if ((w.y - code.y).abs() < 3 ||
@@ -830,7 +880,15 @@ class ThreadListReader {
             w,
       ]..sort((a, b) => a.left.compareTo(b.left));
       thread.name = _nameAfter(code, row);
-      for (final w in row) {
+      for (final (i, w) in row.indexed) {
+        // "(1+1)" for a blend, and "use 2 strands".
+        final each = RegExp(r'^\((\d)\+(\d)\)$').firstMatch(w.text);
+        if (each != null) {
+          thread.strands ??= int.parse(each[1]!) + int.parse(each[2]!);
+        }
+        if (i > 0 && w.text.toLowerCase().startsWith('strand')) {
+          thread.strands ??= int.tryParse(row[i - 1].text);
+        }
         final strands = RegExp(r'^[\[(]?(\d)[\])]?$').firstMatch(w.text);
         if (strands == null || w.left > code.left && w.left < code.right) {
           continue;
@@ -849,7 +907,7 @@ class ThreadListReader {
                   w.text.replaceAll(RegExp("[()]|[,.'](?=\\d{3})"), ''),
                 )
                 case final value?)
-              (w.x, value),
+              ((w.x - code.x) / 12, value),
       ];
     }
     _printedCounts(threads, numbers, counts);
@@ -883,6 +941,45 @@ class ThreadListReader {
       }
       rows.single.look = look;
     });
+  }
+
+  /// Reads the lines below the code: a name, the strands and other numbers.
+  List<(double, int)> _blockDetails(
+    ListedThread thread,
+    List<ListedThread> all,
+  ) {
+    final code = thread.codes.last;
+    final end = [
+      for (final other in all)
+        if (other.page == thread.page &&
+            other.y > thread.y + 1 &&
+            (other.codes.last.left - code.left).abs() < 3)
+          other.codes.first.above?.y ?? other.y,
+    ].fold(code.words.last.y + code.words.last.size * 9, min);
+    final lines = <List<Word>>[];
+    for (final w in words[thread.page]) {
+      if (w.y < code.words.last.y + 2 || w.y > end - 2) continue;
+      if (w.left < code.left - 2 || w.left > code.left + 200) continue;
+      if (lines.isNotEmpty &&
+          (lines.last.first.baseline - w.baseline).abs() < 1) {
+        lines.last.add(w);
+      } else {
+        lines.add([w]);
+      }
+    }
+    final numbers = <(double, int)>[];
+    for (final (i, line) in lines.indexed) {
+      line.sort((a, b) => a.left.compareTo(b.left));
+      final text = line.map((w) => w.text).join(' ');
+      final value = int.tryParse(text);
+      if (value == null) {
+        if (thread.name.isEmpty) thread.name = text;
+        continue;
+      }
+      if (value > 0 && value < 9) thread.strands ??= value;
+      numbers.add((100 + i * 4, value));
+    }
+    return numbers;
   }
 
   bool _isUnder(Word word, String heading) => words[word.page].any(
@@ -949,14 +1046,13 @@ class ThreadListReader {
   ) {
     // How far they are from the thread number.
     final offsets = <int, int>{};
-    double offsetOf(ListedThread thread, double x) =>
-        (x - thread.codes.last.x) / 12;
+
     for (final thread in threads) {
       final count = counts[thread.look];
       if (count == null || thread.kind != ListKind.stitches) continue;
-      for (final (x, value) in numbers[thread]!) {
+      for (final (offset, value) in numbers[thread]!) {
         if (value != count) continue;
-        final key = offsetOf(thread, x).round();
+        final key = offset.round();
         offsets[key] = (offsets[key] ?? 0) + 1;
       }
     }
@@ -964,8 +1060,8 @@ class ThreadListReader {
     final best = offsets.entries.reduce((a, b) => b.value > a.value ? b : a);
     if (best.value < 2 && threads.length > 2) return;
     for (final thread in threads) {
-      for (final (x, value) in numbers[thread]!) {
-        final isThere = (offsetOf(thread, x) - best.key).abs() < 1.6;
+      for (final (offset, value) in numbers[thread]!) {
+        final isThere = (offset - best.key).abs() < 1.6;
         if (isThere && value < 1000000) thread.printed = value;
       }
     }
