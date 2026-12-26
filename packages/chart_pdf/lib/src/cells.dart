@@ -115,6 +115,9 @@ class Look {
   /// Some of the squares with it.
   final squares = <Area>[];
 
+  /// A letter that is alone in its square, and that square.
+  (Area letter, Area square)? inSquare;
+
   /// The colour, if there is no symbol.
   final int? fill;
 
@@ -327,6 +330,12 @@ class _CellReader {
       }
       result.whole[(column, row)] = look;
       result.squares[(column, row)] = sights.first.square;
+      if (sights.length == 1) {
+        result.looks[look].inSquare ??= (
+          sights.first.area,
+          sights.first.square,
+        );
+      }
     }
 
     _knotsOnDiscs(cells);

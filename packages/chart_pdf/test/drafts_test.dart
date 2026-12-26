@@ -45,6 +45,36 @@ int _count(int width, int height, int thread) => [
       if (threadAt(x, y) == thread) thread,
 ].length;
 
+/// Which points of a grid are in the outline [path], such as “M1 1L5 1L3 4Z”.
+Set<(int, int)> _pointsIn(String path) {
+  final outlines = [
+    for (final part in path.split('Z'))
+      if (part.isNotEmpty)
+        [
+          for (final point in part.substring(1).split('L'))
+            [for (final value in point.split(' ')) double.parse(value)],
+        ],
+  ];
+  bool isIn(double x, double y) {
+    var result = false;
+    for (final outline in outlines) {
+      for (final (i, [x1, y1]) in outline.indexed) {
+        final [x2, y2] = outline[(i + 1) % outline.length];
+        if ((y1 > y) != (y2 > y) && x < x1 + (y - y1) / (y2 - y1) * (x2 - x1)) {
+          result = !result;
+        }
+      }
+    }
+    return result;
+  }
+
+  return {
+    for (var y = 0; y < 50; y++)
+      for (var x = 0; x < 50; x++)
+        if (isIn(x / 5 + .1, y / 5 + .1)) (x, y),
+  };
+}
+
 void main() {
   test('symbols and their thread list', () {
     final maker = PdfMaker()
@@ -178,6 +208,39 @@ void main() {
       {for (final l in chart.lines) chart.palette[l.color - 1].code},
       {'DMC 820'},
     );
+  });
+
+  test('backstitch through a symbol is not drawn as a part of it', () {
+    Map<int, String?> pathsOf({required bool withLines}) {
+      final maker = PdfMaker()..page();
+      final (left, top) = maker.chart(columns: 40, rows: 50);
+      if (withLines) {
+        for (var y = 0; y < 50; y++) {
+          for (var x = y % 4; x < 40; x += 4) {
+            maker.line(
+              left + x * 9,
+              top + y * 9,
+              left + (x + 1) * 9,
+              top + (y + 1) * 9,
+              width: 1.6,
+            );
+          }
+        }
+      }
+      // Without a list, there are only the squares of the chart to go by.
+      return {for (final s in _read(maker).single.symbols) s.count: s.path};
+    }
+
+    final clean = pathsOf(withLines: false);
+    expect(clean, hasLength(3));
+    final crossed = pathsOf(withLines: true);
+    expect(crossed.keys.toSet(), clean.keys.toSet());
+    clean.forEach((count, path) {
+      final points = _pointsIn(path!), others = _pointsIn(crossed[count]!);
+      final different =
+          points.difference(others).length + others.difference(points).length;
+      expect(different, lessThan(points.length * .04), reason: '$count');
+    });
   });
 
   test('a small symbol in a corner is a part stitch', () {

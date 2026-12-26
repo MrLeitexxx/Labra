@@ -13,11 +13,10 @@ import 'lines.dart';
 import 'pdf_file.dart';
 import 'pdf_page.dart';
 import 'picture_cells.dart';
-import 'pictures.dart';
 import 'place.dart';
 import 'same_looks.dart';
+import 'symbol_drawings.dart';
 import 'thread_list.dart';
-import 'tracing.dart';
 
 /// Called while a PDF is read, with how much is done, from 0 to 1. It can throw
 /// to stop.
@@ -441,33 +440,7 @@ class _Assembly {
       for (final look in cells.looks)
         if (uses.containsKey(look.id)) look,
     ];
-    final areas = {
-      for (final look in looks)
-        if (look.fill == null && look.samples.isNotEmpty)
-          // In the list there are no lines through it.
-          look:
-              reader.symbolAreas[look.id] ??
-              (look.isLetter || look.squares.isEmpty
-                  ? look.samples.first
-                  : look.squares.first),
-    };
-    bool isAlone(Look look) =>
-        look.isLetter || reader.symbolAreas.containsKey(look.id);
-    final drawn =
-        drawAreas(file, [
-          for (final MapEntry(key: look, value: area) in areas.entries)
-            if (isAlone(look)) area,
-        ], 72)..addAll(
-          drawAreas(
-            file,
-            [
-              for (final MapEntry(key: look, value: area) in areas.entries)
-                if (!isAlone(look)) area,
-            ],
-            72,
-            edge: -.1,
-          ),
-        );
+    final paths = drawSymbols(file, cells, looks, reader.symbolAreas);
     return {
       for (final look in looks)
         look.id: () {
@@ -486,12 +459,13 @@ class _Assembly {
           return DraftSymbol(
             color: color,
             ink: look.ink,
-            path: drawn[areas[look]] == null
-                ? null
-                : onLines.contains(look.id) && !isAlone(look)
+            path:
+                onLines.contains(look.id) &&
+                    !look.isLetter &&
+                    !reader.symbolAreas.containsKey(look.id)
                 // What is next to it on the chart would be in the picture too.
                 ? _dot
-                : traceSymbol(drawn[areas[look]]!),
+                : paths[look],
             count: uses[look.id]!,
             use: !isKnot
                 ? listed.isNotEmpty && kinds.every((k) => k == ListKind.halves)

@@ -30,6 +30,16 @@ class SymbolPicture {
     final darkness = inkOf(pixels);
     final Pixels(:width, :height) = pixels;
     if (isSquare) _removeEdgeLines(darkness, width, height);
+    return ofInk(darkness, width, height, isWhole: isWhole);
+  }
+
+  /// The symbol in what [inkOf] returns.
+  static SymbolPicture? ofInk(
+    List<double> darkness,
+    int width,
+    int height, {
+    bool isWhole = false,
+  }) {
     var left = width, top = height, right = -1, bottom = -1;
     for (var y = 0; y < height; y++) {
       for (var x = 0; x < width; x++) {
@@ -229,7 +239,11 @@ class SymbolPicture {
 
 /// How much each point differs from the background, which is the colour that
 /// most of the edge has. From 0 to 1.
-List<double> inkOf(Pixels pixels) {
+///
+/// The background isn't [notPaper] if there is something else: a line along the
+/// edge can have the colour of the symbol. A [background] that isn't white is
+/// used if the picture has it, because what is outside of it can be there too.
+List<double> inkOf(Pixels pixels, {int? notPaper, int background = 0xffffff}) {
   final Pixels(:width, :height, :colors) = pixels;
   final edge = <int, int>{};
   void count(int x, int y) {
@@ -246,15 +260,40 @@ List<double> inkOf(Pixels pixels) {
     count(0, y);
     count(width - 1, y);
   }
-  final paper = edge.entries.reduce((a, b) => b.value > a.value ? b : a).key;
-  int difference(int color) => [
-    ((color >> 16) - (paper >> 16)).abs(),
-    ((color >> 8 & 0xff) - (paper >> 8 & 0xff)).abs(),
-    ((color & 0xff) - (paper & 0xff)).abs(),
-  ].reduce(max);
+  int distance(int a, int b) {
+    final red = ((a >> 16 & 0xff) - (b >> 16 & 0xff)).abs();
+    final green = ((a >> 8 & 0xff) - (b >> 8 & 0xff)).abs();
+    final blue = ((a & 0xff) - (b & 0xff)).abs();
+    return max(red, max(green, blue));
+  }
 
-  final values = [for (final color in colors) difference(color)];
-  final most = max(48, values.fold(0, max));
+  var candidates = edge.entries.toList();
+  if (notPaper != null) {
+    final others = [
+      for (final entry in candidates)
+        if (distance(entry.key, notPaper) > 96) entry,
+    ];
+    final most = others.fold(0, (most, entry) => max(most, entry.value));
+    if (most > (width + height) * .2) candidates = others;
+  }
+  var paper = candidates.reduce((a, b) => b.value > a.value ? b : a).key;
+  if (background != 0xffffff && distance(paper, background) > 32) {
+    final like = <int, int>{};
+    for (final color in colors) {
+      if (distance(color, background) > 32) continue;
+      like[color] = (like[color] ?? 0) + 1;
+    }
+    final found = like.values.fold(0, (sum, n) => sum + n);
+    if (found > colors.length * .15) {
+      paper = like.entries.reduce((a, b) => b.value > a.value ? b : a).key;
+    }
+  }
+
+  final values = [for (final color in colors) distance(color, paper)];
+  var most = 48;
+  for (final value in values) {
+    if (value > most) most = value;
+  }
   return [for (final value in values) value / most];
 }
 

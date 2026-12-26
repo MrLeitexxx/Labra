@@ -4,14 +4,75 @@ import 'pdf_page.dart';
 import 'pictures.dart';
 import 'shape_book.dart' show Point;
 
-/// The outline of the symbol in a picture, as SVG path data in a square of
-/// 10 by 10. Null if there is nothing.
+/// What can be along the edge of a picture, besides the symbol.
+enum Around {
+  nothing,
+
+  /// Lines at some of the sides, such as backstitch between two squares.
+  lines,
+
+  /// Also a frame at all of them.
+  frame,
+}
+
+/// The symbol in a picture, without what else is along the edge.
+///
+/// [color] is what the symbol is drawn in, if something else in the picture can
+/// have the same colour, and [background] what is behind it. What is nearer to the edge than [margin] pixels isn't
+/// a part of the symbol.
+class SymbolInk {
+  /// [around] is what else can be there, and isn't kept.
+  factory SymbolInk(
+    Pixels pixels, {
+    int? color,
+    int background = 0xffffff,
+    int margin = 0,
+    Around around = Around.lines,
+  }) {
+    final Pixels(:width, :height) = pixels;
+    final ink = inkOf(pixels, notPaper: color, background: background);
+    for (var y = 0; y < height; y++) {
+      for (var x = 0; x < width; x++) {
+        if (min(min(x, width - 1 - x), min(y, height - 1 - y)) < margin) {
+          ink[y * width + x] = 0;
+        }
+      }
+    }
+    if (around != Around.nothing) {
+      _removeEdgeLines(ink, width, height, isFrame: around == Around.frame);
+    }
+    return SymbolInk._(ink, width, height, margin);
+  }
+
+  SymbolInk._(this.values, this.width, this.height, this._margin);
+
+  /// From 0 for the background to 1.
+  final List<double> values;
+  final int width, height, _margin;
+
+  /// Whether it is dark all around, such as in a frame.
+  late final bool isFramed = _sidesOf(
+    values,
+    width,
+    height,
+    _margin,
+  ).every((side) => side.$1 > 0);
+
+  /// For comparing it.
+  late final SymbolPicture? picture = SymbolPicture.ofInk(
+    values,
+    width,
+    height,
+  );
+}
+
+/// The outline of [symbol], as SVG path data in a square of 10 by 10. Null if
+/// there is nothing.
 ///
 /// Every program has other fonts and shapes, so drawing the symbol and going
 /// around it is the only way that works for all of them.
-String? traceSymbol(Pixels pixels) {
-  final Pixels(:width, :height) = pixels;
-  final ink = inkOf(pixels);
+String? traceSymbol(SymbolInk symbol) {
+  final SymbolInk(values: ink, :width, :height) = symbol;
   double at(int x, int y) =>
       x < 0 || y < 0 || x >= width || y >= height ? 0 : ink[y * width + x];
 
@@ -104,7 +165,60 @@ String? traceSymbol(Pixels pixels) {
   return path.isEmpty ? null : '$path';
 }
 
-const _half = .5;
+/// How many points deep the ink is along each side, the size of the picture in
+/// that direction, and where its points are. Starts [from] points inside.
+List<(int, int, int Function(int depth, int i))> _sidesOf(
+  List<double> ink,
+  int width,
+  int height, [
+  int from = 0,
+]) {
+  int depthOf(int size, int across, int Function(int depth, int i) at) {
+    for (var depth = from; depth < size; depth++) {
+      var n = 0;
+      for (var i = 0; i < across; i++) {
+        if (ink[at(depth, i)] > _half) n++;
+      }
+      if (n < (across - 2 * from) * .85) return depth - from;
+    }
+    return size;
+  }
+
+  int top(int d, int i) => d * width + i;
+  int bottom(int d, int i) => (height - 1 - d) * width + i;
+  int left(int d, int i) => i * width + d;
+  int right(int d, int i) => i * width + width - 1 - d;
+  return [
+    for (final at in [top, bottom]) (depthOf(height, width, at), height, at),
+    for (final at in [left, right]) (depthOf(width, height, at), width, at),
+  ];
+}
+
+void _removeEdgeLines(
+  List<double> ink,
+  int width,
+  int height, {
+  required bool isFrame,
+}) {
+  final sides = _sidesOf(ink, width, height);
+  // In a square of the chart, a frame is a symbol.
+  if (!isFrame && sides.every((side) => side.$1 > 0)) return;
+  for (final (depth, size, at) in sides) {
+    // Half a black square isn't a line.
+    if (depth > size * .25) continue;
+    // The edge of a line is a little softer.
+    final last = depth == 0 ? 0 : depth + 1;
+    for (var d = 0; d < last; d++) {
+      for (var i = 0; i < width * height ~/ size; i++) {
+        ink[at(d, i)] = 0;
+      }
+    }
+  }
+}
+
+/// How dark a point of the symbol is at least. Thin lines are often only grey when
+/// they are drawn small.
+const _half = .36;
 
 String _short(double value) {
   final text = value.toStringAsFixed(2);
