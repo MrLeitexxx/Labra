@@ -1,11 +1,10 @@
 import 'dart:math';
 
-import 'package:chart/chart.dart' hide Area;
 import 'package:chart_pdf/chart_pdf.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../chart/stitch_colors.dart';
 import '../l10n/app_localizations.dart';
+import '../widgets/thread_search.dart';
 import 'page_view.dart';
 import 'pdf_import.dart';
 
@@ -29,14 +28,6 @@ class ThreadPicker extends StatefulWidget {
 }
 
 class _ThreadPickerState extends State<ThreadPicker> {
-  final _search = TextEditingController();
-
-  @override
-  void dispose() {
-    _search.dispose();
-    super.dispose();
-  }
-
   DraftThread? get _current => widget.symbol?.thread ?? widget.line?.thread;
 
   void _choose(DraftThread thread) {
@@ -64,7 +55,22 @@ class _ThreadPickerState extends State<ThreadPicker> {
   @override
   Widget build(BuildContext context) {
     final texts = AppLocalizations.of(context);
-    final wanted = _search.text.trim();
+    // Each once, also if it is for crosses and for lines.
+    final listed = {
+      for (final thread in widget.pdf.draft.threads) thread.key: thread,
+    }.values;
+    final choices = {
+      for (final thread in listed)
+        ThreadChoice(thread.threads, thread.color): thread,
+    };
+    DraftThread draftOf(ThreadChoice choice) {
+      if (choices[choice] case final listed?) return listed;
+      final thread = choice.threads.single;
+      return thread.brand.isEmpty
+          ? DraftThread(threads: [thread], color: choice.color)
+          : widget.pdf.threadOf(thread, choice.color!);
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: Text(texts.chooseThread),
@@ -82,162 +88,16 @@ class _ThreadPickerState extends State<ThreadPicker> {
         ],
       ),
       body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 700),
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                  child: TextField(
-                    controller: _search,
-                    onChanged: (_) => setState(() {}),
-                    decoration: InputDecoration(
-                      hintText: texts.findThread,
-                      prefixIcon: const Icon(Icons.search),
-                      isDense: true,
-                      border: const OutlineInputBorder(),
-                    ),
-                  ),
-                ),
-                Expanded(child: _list(texts, wanted)),
-              ],
-            ),
-          ),
+        child: ThreadSearch(
+          header: _kinds(texts),
+          listed: [...choices.keys],
+          listedTitle: texts.inPdfList,
+          color: _color,
+          isSelected: (choice) => draftOf(choice).key == _current?.key,
+          onChosen: (choice) => _choose(draftOf(choice)),
         ),
       ),
     );
-  }
-
-  Widget _list(AppLocalizations texts, String wanted) {
-    final items = <Widget Function()>[];
-    if (wanted.isEmpty) items.add(() => _kinds(texts));
-
-    final small = wanted.toLowerCase();
-    bool fits(Iterable<Thread> threads) =>
-        small.isEmpty ||
-        threads.any(
-          (t) =>
-              t.fullCode.toLowerCase().contains(small) ||
-              t.name.toLowerCase().contains(small),
-        );
-    // Each once, also if it is for crosses and for lines.
-    final listed = {
-      for (final thread in widget.pdf.draft.threads)
-        if (fits(thread.threads)) thread.key: thread,
-    }.values.toList();
-    if (listed.isNotEmpty) {
-      items
-        ..add(() => _heading(texts.inPdfList))
-        ..addAll([
-          for (final thread in listed) () => _tile(thread.threads, thread),
-        ]);
-    }
-    if (wanted.isEmpty) {
-      if (_color case final color?) {
-        items
-          ..add(() => _heading(texts.similarThreads))
-          ..addAll([
-            for (final known in _nearest(color)) () => _knownTile(known),
-          ]);
-      }
-    } else {
-      items.add(
-        () => ListTile(
-          leading: const Icon(Icons.edit_outlined),
-          title: Text(texts.useAsTyped(wanted)),
-          onTap: () => _choose(
-            DraftThread(
-              threads: [Thread(brand: '', code: wanted)],
-              color: _color,
-            ),
-          ),
-        ),
-      );
-    }
-    final known = [
-      for (final brand in ThreadBrand.values)
-        for (final thread in brand.threads)
-          if (fits([thread.withStrands(null)])) thread,
-    ];
-    // The number itself first, and not each one that has it inside.
-    if (small.isNotEmpty) {
-      int rank(KnownThread t) => t.code.toLowerCase() == small
-          ? 0
-          : t.code.toLowerCase().startsWith(small)
-          ? 1
-          : 2;
-      final sorted = [
-        for (final r in [0, 1, 2])
-          for (final t in known)
-            if (rank(t) == r) t,
-      ];
-      known
-        ..clear()
-        ..addAll(sorted);
-    }
-    if (known.isNotEmpty) {
-      items
-        ..add(() => _heading(texts.allThreads))
-        ..addAll([for (final thread in known) () => _knownTile(thread)]);
-    }
-    return ListView.builder(
-      itemCount: items.length,
-      itemBuilder: (_, i) => items[i](),
-    );
-  }
-
-  Widget _heading(String text) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-    child: Semantics(
-      header: true,
-      child: Text(text, style: Theme.of(context).textTheme.titleSmall),
-    ),
-  );
-
-  Widget _knownTile(KnownThread known) {
-    final thread = known.withStrands(null);
-    return _tile([thread], widget.pdf.threadOf(thread, known.color));
-  }
-
-  Widget _tile(List<Thread> threads, DraftThread thread) {
-    final color = thread.color;
-    final names = {
-      for (final t in threads)
-        if (t.name.isNotEmpty) t.name,
-    };
-    return ListTile(
-      leading: Container(
-        width: 32,
-        height: 32,
-        decoration: BoxDecoration(
-          color: color == null ? null : Color(opaque(color)),
-          border: Border.all(color: Theme.of(context).colorScheme.outline),
-          borderRadius: BorderRadius.circular(4),
-        ),
-      ),
-      title: Text(threads.map((t) => t.fullCode).join(' + ')),
-      subtitle: names.isEmpty ? null : Text(names.join(' + ')),
-      selected: thread.key == _current?.key,
-      onTap: () => _choose(thread),
-    );
-  }
-
-  /// DMC only, because three brands of the same colour help nobody.
-  static List<KnownThread> _nearest(int color) {
-    double distance(int other) {
-      final r = (color >> 16) - (other >> 16);
-      final g = (color >> 8 & 0xff) - (other >> 8 & 0xff);
-      final b = (color & 0xff) - (other & 0xff);
-      // The eye sees red differently in dark and light colours.
-      final red = ((color >> 16) + (other >> 16)) / 2 / 256;
-      return (2 + red) * r * r + 4 * g * g + (3 - red) * b * b;
-    }
-
-    return (ThreadBrand.dmc.threads.toList()
-          ..sort((a, b) => distance(a.color).compareTo(distance(b.color))))
-        .take(8)
-        .toList();
   }
 
   Widget _kinds(AppLocalizations texts) {
@@ -291,7 +151,7 @@ class _ThreadPickerState extends State<ThreadPicker> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _heading(texts.whatIsIt),
+        SearchHeading(texts.whatIsIt),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: choice,

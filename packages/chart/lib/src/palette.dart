@@ -9,6 +9,7 @@ class ChartColor {
     this.symbol,
     this.lineColor,
     this.lineStrands,
+    this.original,
   });
 
   /// How it looks on screen, written as `0xRRGGBB`.
@@ -28,15 +29,61 @@ class ChartColor {
   /// The number of strands for lines, if it's known.
   final int? lineStrands;
 
+  /// What the pattern has here, if the user chose other threads.
+  final OriginalThreads? original;
+
   ChartColor withSymbol(String symbol) => ChartColor(
     color: color,
     threads: threads,
     symbol: symbol,
     lineColor: lineColor,
     lineStrands: lineStrands,
+    original: original,
   );
 
+  /// The same line of the list with other threads. Remembers those of the
+  /// pattern.
+  ChartColor replacedBy(List<Thread> threads, int color) => ChartColor(
+    color: color,
+    threads: threads,
+    symbol: symbol,
+    lineStrands: lineStrands,
+    original:
+        original ??
+        OriginalThreads(
+          color: this.color,
+          threads: this.threads,
+          lineColor: lineColor,
+        ),
+  );
+
+  /// With the threads of the pattern again.
+  ChartColor get restored => switch (original) {
+    null => this,
+    final original => ChartColor(
+      color: original.color,
+      threads: original.threads,
+      symbol: symbol,
+      lineColor: original.lineColor,
+      lineStrands: lineStrands,
+    ),
+  };
+
   /// Such as `DMC 310`, or `DMC 823 + DMC 3799` for a blend.
+  String get code => threads.map((thread) => thread.fullCode).join(' + ');
+}
+
+class OriginalThreads {
+  const OriginalThreads({
+    required this.color,
+    required this.threads,
+    this.lineColor,
+  });
+
+  final int color;
+  final List<Thread> threads;
+  final int? lineColor;
+
   String get code => threads.map((thread) => thread.fullCode).join(' + ');
 }
 
@@ -59,6 +106,11 @@ class Thread {
   final int? strands;
 
   String get fullCode => brand.isEmpty ? code : '$brand $code';
+
+  /// Whether both are the same to buy, whatever the number of strands.
+  bool isSameAs(Thread other) =>
+      brand.toLowerCase() == other.brand.toLowerCase() &&
+      code.toLowerCase() == other.code.toLowerCase();
 }
 
 class Fabric {

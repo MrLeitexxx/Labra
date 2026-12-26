@@ -539,6 +539,112 @@ void main() {
     });
   }
 
+  // Everything about a project: threads, what to buy, progress, corrections.
+  for (final (name, size, locale, text, brightness) in const [
+    ('project_phone', phone, 'en', 1.0, Brightness.light),
+    ('project_desktop', desktop, 'en', 1.0, Brightness.dark),
+    ('project_small', Size(320, 480), 'it', 2.0, Brightness.dark),
+  ]) {
+    look(
+      name,
+      'chart_a.oxs',
+      size,
+      2,
+      locale: Locale(locale),
+      text: text,
+      brightness: brightness,
+      (tester, session, shot) async {
+        final texts = AppLocalizations.of(
+          tester.element(find.byType(ChartScreen)),
+        );
+        final chart = session.chart;
+        final stitches = [
+          for (var i = 0; i < chart.numberCount; i++)
+            if (chart.colorOf(i) > 0) i,
+        ];
+        var at = 0;
+        for (final (day, count) in const [
+          (40, 300), (24, 180), (20, 12), (17, 420), (11, 95), (10, 260), //
+          (6, 1204), (3, 77), (1, 340), (0, 150),
+        ]) {
+          session.history
+            ..begin(Mark.done, DateTime.now().subtract(Duration(days: day)))
+            ..add(stitches.skip(at).take(count))
+            ..end();
+          at += count;
+        }
+        Future<void> menu(String text) async {
+          await tester.tap(find.byTooltip(texts.moreForProject));
+          await tester.pumpAndSettle();
+          if (text == texts.whatToBuy) await shot('1_menu');
+          await tester.tap(find.text(text));
+          await tester.pumpAndSettle();
+        }
+
+        Future<void> back() async {
+          await tester.tap(find.byType(BackButton));
+          await tester.pumpAndSettle();
+        }
+
+        if (find.byTooltip(texts.threads).evaluate().isNotEmpty) {
+          await tester.tap(find.byTooltip(texts.threads));
+          await tester.pumpAndSettle();
+        }
+        await tester.tap(find.byTooltip(texts.sortThreads));
+        await tester.pumpAndSettle();
+        await shot('2_order');
+        await tester.tap(find.text(texts.orderNearlyDone));
+        await tester.pumpAndSettle();
+        await shot('3_threads');
+        await tester.tap(find.byIcon(Icons.info_outline).first);
+        await tester.pumpAndSettle();
+        await shot('4_thread');
+        await tester.ensureVisible(find.text(texts.replace));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(texts.replace));
+        await tester.pumpAndSettle();
+        await shot('5_replace');
+        await tester.tap(find.byType(ListTile).first);
+        await tester.pumpAndSettle();
+        await shot('6_replaced');
+        await tester.tap(find.text(texts.close));
+        await tester.pumpAndSettle();
+        if (find.byTooltip(texts.close).evaluate().isNotEmpty) {
+          await tester.tap(find.byTooltip(texts.close));
+          await tester.pumpAndSettle();
+        }
+        await menu(texts.whatToBuy);
+        await shot('7_needs');
+        await back();
+        await menu(texts.progressTitle);
+        await shot('8_progress');
+        await tester.drag(find.byType(ListView), const Offset(0, -420));
+        await tester.pumpAndSettle();
+        await shot('9_calendar');
+        await back();
+        position(tester).animateTo(
+          Offset(chart.width / 2, chart.height / 2),
+          size.width < 600 ? 34 : 40,
+        );
+        await tester.pumpAndSettle();
+        await menu(texts.correctChart);
+        final middle = tester.getCenter(find.byType(ChartView));
+        await tester.tapAt(middle);
+        await tester.tap(find.byTooltip(texts.stitchThreeQuarter));
+        await tester.tapAt(middle + const Offset(60, 10));
+        await tester.tap(find.byTooltip(texts.stitchBack));
+        await tester.pump();
+        await tester.tapAt(middle + const Offset(-80, -40));
+        await tester.pump();
+        await tester.tapAt(middle + const Offset(80, -40));
+        await tester.pumpAndSettle();
+        await shot('a_correct');
+        await back();
+        await shot('b_after');
+      },
+    );
+  }
+
   for (final (name, size, locale, text) in [
     ('home', phone, 'en', 1.0),
     ('home_it', const Size(320, 480), 'it', 2.0),
@@ -597,7 +703,17 @@ void main() {
           ),
         );
       }
+      await tester.runAsync(
+        () => data.store.setStatus('p1', ProjectStatus.paused),
+      );
       await show('2');
+      await tester.tap(find.byIcon(Icons.more_vert).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(locale == 'it' ? 'Stato' : 'Status'));
+      await tester.pumpAndSettle();
+      await shoot(tester, '${name}_4');
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
       await tester.tap(find.byIcon(Icons.more_vert).first);
       await tester.pumpAndSettle();
       await tester.tap(find.text(locale == 'it' ? 'Elimina' : 'Delete'));

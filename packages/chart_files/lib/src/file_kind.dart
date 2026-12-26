@@ -73,7 +73,10 @@ enum FileKind {
       if (zip.findFile('pattern.json') != null) return embroiderly;
       final manifest = zip.findFile('manifest.json');
       if (manifest == null || manifest.size > 1 << 24) return unknown;
-      final json = jsonDecode(utf8.decode(manifest.readBytes()!));
+      // There is nothing to read if its place in the file is damaged.
+      final text = manifest.readBytes();
+      if (text == null) return unknown;
+      final json = jsonDecode(utf8.decode(text));
       return switch (json) {
         {'format': 'labra'} => labra,
         {'format': 'bizzilla'} => bizzilla,

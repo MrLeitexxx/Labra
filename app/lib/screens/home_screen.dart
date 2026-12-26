@@ -65,6 +65,31 @@ class _HomeScreenState extends State<HomeScreen> {
     await _load();
   }
 
+  Future<void> _setStatus(ProjectInfo project) async {
+    final texts = AppLocalizations.of(context);
+    final status = await showDialog<ProjectStatus>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text(texts.status),
+        children: [
+          for (final status in ProjectStatus.values)
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+              leading: Icon(
+                status == project.status ? Icons.check : status.icon,
+              ),
+              title: Text(status.title(texts)),
+              selected: status == project.status,
+              onTap: () => Navigator.pop(context, status),
+            ),
+        ],
+      ),
+    );
+    if (status == null || status == project.status) return;
+    await _tryTo(() => _store.setStatus(project.id, status));
+    await _load();
+  }
+
   Future<void> _copy(ProjectInfo project) async {
     final texts = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
@@ -188,13 +213,19 @@ class _HomeScreenState extends State<HomeScreen> {
     ),
   );
 
+  bool get _hasRoom =>
+      MediaQuery.sizeOf(context).width >=
+      MediaQuery.textScalerOf(context).scale(240);
+
   Widget _item(AppLocalizations texts, ProjectInfo project) {
     final percent = percentOf(texts.localeName, project.done, project.total);
     final day = DateFormat.yMMMd(texts.localeName).format(project.opened);
     return Card(
       clipBehavior: Clip.antiAlias,
       child: ListTile(
-        contentPadding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
+        contentPadding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
+        // With large text on a small phone, the words need the room.
+        leading: _hasRoom ? _Picture(_store, project) : null,
         title: Text(
           project.title,
           maxLines: 2,
@@ -204,7 +235,13 @@ class _HomeScreenState extends State<HomeScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 6,
           children: [
-            Text('${texts.percentDone(percent)} · ${texts.lastOpened(day)}'),
+            Text(
+              [
+                project.status.title(texts),
+                texts.percentDone(percent),
+                texts.lastOpened(day),
+              ].join(' · '),
+            ),
             ExcludeSemantics(
               child: LinearProgressIndicator(
                 value: project.total == 0 ? 0 : project.done / project.total,
@@ -218,6 +255,7 @@ class _HomeScreenState extends State<HomeScreen> {
           tooltip: texts.options(project.title),
           onSelected: (action) => action(project),
           itemBuilder: (_) => [
+            PopupMenuItem(value: _setStatus, child: Text(texts.status)),
             PopupMenuItem(value: _rename, child: Text(texts.rename)),
             PopupMenuItem(value: _copy, child: Text(texts.saveCopy)),
             PopupMenuItem(value: _delete, child: Text(texts.delete)),
@@ -257,6 +295,77 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
+}
+
+extension on ProjectStatus {
+  IconData get icon => switch (this) {
+    ProjectStatus.planned => Icons.schedule,
+    ProjectStatus.active => Icons.play_arrow_outlined,
+    ProjectStatus.paused => Icons.pause,
+    ProjectStatus.finished => Icons.check_circle_outline,
+  };
+
+  String title(AppLocalizations texts) => switch (this) {
+    ProjectStatus.planned => texts.statusPlanned,
+    ProjectStatus.active => texts.statusActive,
+    ProjectStatus.paused => texts.statusPaused,
+    ProjectStatus.finished => texts.statusFinished,
+  };
+}
+
+/// How the finished pattern looks.
+class _Picture extends StatefulWidget {
+  _Picture(this.store, this.project) : super(key: ValueKey(project.id));
+
+  final ProjectStore store;
+  final ProjectInfo project;
+
+  @override
+  State<_Picture> createState() => _PictureState();
+}
+
+class _PictureState extends State<_Picture> {
+  Uint8List? _bytes;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void didUpdateWidget(_Picture old) {
+    super.didUpdateWidget(old);
+    // The chart may be another one since it was opened.
+    if (old.project.opened != widget.project.opened) _load();
+  }
+
+  Future<void> _load() async {
+    final bytes = await widget.store.pictureOf(widget.project.id);
+    if (mounted && bytes != null) setState(() => _bytes = bytes);
+  }
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: SizedBox.square(
+      dimension: 64,
+      child: switch (_bytes) {
+        null => Icon(
+          Icons.grid_on,
+          color: Theme.of(context).colorScheme.outline,
+        ),
+        final bytes => ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: Image.memory(
+            bytes,
+            fit: BoxFit.contain,
+            gaplessPlayback: true,
+            filterQuality: FilterQuality.medium,
+          ),
+        ),
+      },
+    ),
+  );
 }
 
 class _NameDialog extends StatefulWidget {

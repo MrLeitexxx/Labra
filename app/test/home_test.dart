@@ -241,6 +241,81 @@ void main() {
     await closeApp(tester, data);
   });
 
+  testWidgets('keeps corrections, other threads and what the user says', (
+    tester,
+  ) async {
+    final data = await start(tester);
+    await openBoat(tester);
+    Future<void> menu(String name) async {
+      await tester.tap(find.byTooltip('More for this project'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(name));
+      await tester.pumpAndSettle();
+    }
+
+    // A stitch that the file has in the wrong colour.
+    screen(tester).session.markAll([0, 19], Mark.done);
+    await menu('Correct the chart');
+    final view = tester.widget<ChartView>(find.byType(ChartView));
+    await tester.tapAt(
+      tester.getTopLeft(find.byType(ChartView)) +
+          ChartView.rulerSize.bottomRight(Offset.zero) +
+          view.position.toView(const Offset(9.5, 1.5)),
+    );
+    await tester.pump();
+    expect(view.session.chart.full[19], 1);
+    await tester.binding.handlePopRoute();
+    await waitFor(tester, find.byType(ChartScreen));
+    expect(screen(tester).session.chart.full[19], 1);
+    await tester.pumpAndSettle();
+    screen(tester).session.markAll([5], Mark.done);
+
+    await tester.tap(find.byTooltip('Threads'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('About DMC 820'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Use another thread'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '824');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('DMC 824'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    screen(tester).session.markAll([6], Mark.done);
+
+    await menu('What to buy');
+    await tester.tap(find.byType(DropdownButtonFormField<double>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('18').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await goBack(tester, find.textContaining('In progress · 20% done'));
+
+    await choose(tester, 'Status');
+    await tester.tap(find.text('Paused'));
+    await waitFor(tester, find.textContaining('Paused · 20% done'));
+    await waitFor(tester, find.byType(Image));
+    await closeApp(tester, data);
+
+    await start(tester, data: data);
+    await tester.tap(find.text('Boat'));
+    await waitForChart(tester);
+    final session = screen(tester).session;
+    expect(session.chart.full[19], 1);
+    expect(session.chart.palette[1].code, 'DMC 824');
+    expect(session.chart.palette[1].original!.code, 'DMC 820');
+    for (final number in [0, 5, 6, 19]) {
+      expect(session.marks.isDone(number), isTrue);
+    }
+    expect(screen(tester).project!.details.countPerInch, 18);
+    await goBack(tester, find.textContaining('Paused'));
+    await closeApp(tester, data);
+  });
+
   testWidgets('saves a copy that opens again with all marks', (tester) async {
     final data = await start(tester);
     await openBoat(tester);

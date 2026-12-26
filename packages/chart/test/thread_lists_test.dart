@@ -2,6 +2,19 @@ import 'package:chart/chart.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('sorts threads by brand and number, as in a shop', () {
+    final threads = [
+      for (final (brand, code) in const [
+        ('DMC', '3865'), ('DMC', 'B5200'), ('Anchor', '403'), ('DMC', '310'), //
+        ('DMC', '08'), ('dmc', '99'), ('Anchor', '1'), ('DMC', '99a'),
+      ])
+        Thread(brand: brand, code: code),
+    ]..sort(compareThreads);
+    expect(threads.map((thread) => thread.code), [
+      '1', '403', '08', '99', '99a', '310', '3865', 'B5200', //
+    ]);
+  });
+
   test('each brand has its threads, and no number twice', () {
     for (final (brand, least) in [
       (ThreadBrand.dmc, 480),

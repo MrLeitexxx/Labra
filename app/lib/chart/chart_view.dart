@@ -391,6 +391,13 @@ class _ChartPainter extends CustomPainter {
         );
     }
 
+    if (session.anchor case final anchor?) {
+      final at = position.toView(anchor);
+      canvas
+        ..drawCircle(at, 9, Paint()..color = Colors.white)
+        ..drawCircle(at, 6.5, Paint()..color = accent);
+    }
+
     if (pulse.value case (final point, final progress)) {
       final at = position.toView(point);
       final radius = scale / 2 + 6 + 34 * progress;

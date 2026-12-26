@@ -25,6 +25,103 @@ class OriginalFile {
   final Uint8List bytes;
 }
 
+enum ProjectStatus { planned, active, paused, finished }
+
+/// What the user says about a project, apart from the marks.
+class ProjectDetails {
+  const ProjectDetails({
+    this.status,
+    this.countPerInch,
+    this.strands,
+    this.lineStrands,
+  });
+
+  /// Null if it follows from what is done.
+  final ProjectStatus? status;
+
+  /// Stitches per inch on the user's own fabric. Null for what the pattern
+  /// says.
+  final double? countPerInch;
+
+  /// The strands for crosses and for backstitch. Null for what the pattern
+  /// says.
+  final int? strands, lineStrands;
+
+  static const largestCount = 100.0, mostStrands = 12;
+
+  /// The status that shows, with [done] of [all] stitches.
+  ProjectStatus statusFor(int done, int all) =>
+      status ??
+      (done == 0
+          ? ProjectStatus.planned
+          : done >= all
+          ? ProjectStatus.finished
+          : ProjectStatus.active);
+
+  /// How [chart] is stitched.
+  StitchingStyle styleFor(Chart chart) => StitchingStyle(
+    countPerInch: countPerInch ?? chart.fabric.countPerInch,
+    strands: strands,
+    lineStrands: lineStrands,
+  );
+
+  ProjectDetails withStatus(ProjectStatus? status) => ProjectDetails(
+    status: status,
+    countPerInch: countPerInch,
+    strands: strands,
+    lineStrands: lineStrands,
+  );
+
+  ProjectDetails withStyle({
+    required double? countPerInch,
+    required int? strands,
+    required int? lineStrands,
+  }) => ProjectDetails(
+    status: status,
+    countPerInch: countPerInch,
+    strands: strands,
+    lineStrands: lineStrands,
+  );
+
+  Map<String, Object?> toJson() => {
+    'status': ?status?.name,
+    'countPerInch': ?countPerInch,
+    'strands': ?strands,
+    'lineStrands': ?lineStrands,
+  };
+
+  /// Leaves out what it doesn't understand, since nothing in here is worth
+  /// refusing a project.
+  factory ProjectDetails.fromJson(Object? json) {
+    final map = json is Map ? json : const <Object?, Object?>{};
+    int? strands(String key) => switch (map[key]) {
+      final int count when count > 0 && count <= mostStrands => count,
+      _ => null,
+    };
+    return ProjectDetails(
+      status: ProjectStatus.values.asNameMap()[map['status']],
+      countPerInch: switch (map['countPerInch']) {
+        final num count when count >= 1 && count <= largestCount =>
+          count.toDouble(),
+        _ => null,
+      },
+      strands: strands('strands'),
+      lineStrands: strands('lineStrands'),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is ProjectDetails &&
+      other.status == status &&
+      other.countPerInch == countPerInch &&
+      other.strands == strands &&
+      other.lineStrands == lineStrands;
+
+  @override
+  int get hashCode => Object.hash(status, countPerInch, strands, lineStrands);
+}
+
 /// A chart that someone is stitching, with everything that belongs to it.
 class LabraProject {
   LabraProject({
@@ -32,6 +129,7 @@ class LabraProject {
     required this.title,
     required this.marks,
     MarkHistory? history,
+    this.details = const ProjectDetails(),
     this.revision = 0,
     this.original,
     this.extra = const {},
@@ -65,6 +163,7 @@ class LabraProject {
       history: zip.contains(_historyFile)
           ? _readHistory(marks, zip.read(_historyFile))
           : null,
+      details: ProjectDetails.fromJson(manifest.map['details']),
       revision: manifest.map['revision'] == null
           ? 0
           : manifest.integer('revision', min: 0),
@@ -73,6 +172,7 @@ class LabraProject {
           : OriginalFile(originalName, zip.read(_originalFile)),
       extra: manifest.without(const {
         'format', 'version', 'id', 'title', 'original', 'revision', //
+        'details',
       }),
       otherFiles: {for (final name in zip.unread) name: zip.read(name)},
     );
@@ -101,6 +201,8 @@ class LabraProject {
   /// What can be undone.
   final MarkHistory history;
 
+  final ProjectDetails details;
+
   /// How often the app has written new marks into this file.
   final int revision;
   final OriginalFile? original;
@@ -119,6 +221,7 @@ class LabraProject {
     title: title ?? this.title,
     marks: marks,
     history: history,
+    details: details,
     revision: revision,
     original: original,
     extra: extra,
@@ -138,6 +241,7 @@ class LabraProject {
         'version': {'major': formatMajor, 'minor': formatMinor},
         'id': id,
         'title': title,
+        'details': details.toJson(),
         'revision': revision,
         'original': ?original?.name,
       }),
@@ -150,7 +254,8 @@ class LabraProject {
     return ZipEncoder().encodeBytes(archive);
   }
 
-  /// Writes new marks, or a new [title], into the project file [bytes].
+  /// Writes new marks, or a new [title], into the project file [bytes]. If the
+  /// [chart] changed too, it needs the marks for it.
   ///
   /// Everything else is copied as it is, without unpacking the chart or the
   /// original file. That is many times faster than [encode].
@@ -158,6 +263,8 @@ class LabraProject {
     Uint8List bytes, {
     String? title,
     MarksCopy? marks,
+    Chart? chart,
+    ProjectDetails? details,
     int? revision,
   }) => guard(() {
     final old = ZipDecoder().decodeBytes(bytes, throwOnError: true);
@@ -168,8 +275,10 @@ class LabraProject {
       _manifestFile: encodeJson({
         ...manifest.map,
         'title': ?title,
+        'details': ?details?.toJson(),
         'revision': ?revision,
       }),
+      if (chart != null) _chartFile: encodeJson(_chartToJson(chart)),
       if (marks != null) ...{
         _marksFile: encodeJson({
           'runs': Marks.runsOf(marks._marks, marks._times),
@@ -241,18 +350,17 @@ Map<String, Object?> _chartToJson(Chart chart) => {
     for (final item in chart.palette)
       {
         'color': colorToJson(item.color),
-        'threads': [
-          for (final thread in item.threads)
-            {
-              'brand': thread.brand,
-              'code': thread.code,
-              'name': thread.name,
-              'strands': ?thread.strands,
-            },
-        ],
+        'threads': _threadsToJson(item.threads),
         'symbol': ?item.symbol,
         if (item.lineColor case final color?) 'lineColor': colorToJson(color),
         'lineStrands': ?item.lineStrands,
+        if (item.original case final original?)
+          'original': {
+            'color': colorToJson(original.color),
+            'threads': _threadsToJson(original.threads),
+            if (original.lineColor case final color?)
+              'lineColor': colorToJson(color),
+          },
       },
   ],
   'full': _runs(chart.full),
@@ -278,6 +386,16 @@ Map<String, Object?> _chartToJson(Chart chart) => {
       [item.x, item.y, item.kind.name, item.color, ?item.millimetres],
   ],
 };
+
+List<Object> _threadsToJson(List<Thread> threads) => [
+  for (final thread in threads)
+    {
+      'brand': thread.brand,
+      'code': thread.code,
+      'name': thread.name,
+      'strands': ?thread.strands,
+    },
+];
 
 List<List<int>> _runs(Uint16List cells) {
   final runs = <List<int>>[];
@@ -393,23 +511,39 @@ Chart _readChart(JsonObject o) {
 
 ChartColor _readColor(Object? json) {
   final o = JsonObject.from(json);
-  final lineColor = o.map['lineColor'];
+  final original = o.map['original'];
   return ChartColor(
     color: colorFromJson(o.map['color']),
-    threads: o.list('threads', (item) {
-      final thread = JsonObject.from(item);
-      return Thread(
-        brand: thread.get('brand'),
-        code: thread.get('code'),
-        name: thread.get('name'),
-        strands: thread.get('strands'),
-      );
-    }),
+    threads: _readThreads(o),
     symbol: o.get('symbol'),
-    lineColor: lineColor == null ? null : colorFromJson(lineColor),
+    lineColor: _readLineColor(o),
     lineStrands: o.get('lineStrands'),
+    original: original == null
+        ? null
+        : switch (JsonObject.from(original)) {
+            final before => OriginalThreads(
+              color: colorFromJson(before.map['color']),
+              threads: _readThreads(before),
+              lineColor: _readLineColor(before),
+            ),
+          },
   );
 }
+
+int? _readLineColor(JsonObject o) => switch (o.map['lineColor']) {
+  null => null,
+  final color => colorFromJson(color),
+};
+
+List<Thread> _readThreads(JsonObject o) => o.list('threads', (item) {
+  final thread = JsonObject.from(item);
+  return Thread(
+    brand: thread.get('brand'),
+    code: thread.get('code'),
+    name: thread.get('name'),
+    strands: thread.get('strands'),
+  );
+});
 
 PartStitch _readPart(String kind, String text, int color) {
   final corners = {

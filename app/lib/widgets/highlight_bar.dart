@@ -147,6 +147,6 @@ class HighlightBar extends StatelessWidget {
       final count = session.counts[color - 1];
       return sum + count.all.total - count.done.total;
     });
-    return left == 0 ? texts.allDone : texts.notInView;
+    return left == 0 ? texts.nothingLeft : texts.notInView;
   }
 }

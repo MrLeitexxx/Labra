@@ -11,7 +11,7 @@ The file is a ZIP file. Text is JSON in UTF-8.
 | File | Contents |
 |---|---|
 | `manifest.json` | What this is, and which version |
-| `chart.json` | The chart. It never changes while you stitch |
+| `chart.json` | The chart. It only changes if you correct a stitch or replace a thread |
 | `marks.json` | What is done, parked or a mistake, and since when |
 | `history.json` | What can be undone and redone. Optional |
 | `original` | The file that was imported, unchanged. Optional. Its real name is in the manifest |
@@ -27,7 +27,8 @@ Keeping the original means that a later version of Labra can read more from it.
   "id": "3f0c5a9e41d27b8860f1c2d3e4a5b697",
   "title": "Cottage",
   "original": "cottage.oxs",
-  "revision": 12
+  "revision": 12,
+  "details": {"status": "paused", "countPerInch": 18, "strands": 1}
 }
 ```
 
@@ -37,6 +38,15 @@ Keeping the original means that a later version of Labra can read more from it.
 | `title` | The user's name for the project. The chart has a title of its own |
 | `original` | Left out if there is no original file |
 | `revision` | Goes up by one each time the app writes the marks. It tells which journals belong to the file, see [Saving](#saving). Left out means 0 |
+| `details` | What the user said about the project. Every field in it is optional, and a reader leaves out what it doesn't understand |
+
+In `details`:
+
+| Field | Meaning |
+|---|---|
+| `status` | `planned`, `active`, `paused` or `finished`. Left out if it follows from the marks |
+| `countPerInch` | Stitches per inch on the user's fabric. Left out if it's as in the chart |
+| `strands`, `lineStrands` | For crosses and for backstitch. Left out if they are as in the chart |
 
 ## chart.json
 
@@ -67,6 +77,7 @@ Positions count from the top left corner of the chart. One unit is one square, s
 | `threads` | More than one for a blend. `strands` is left out if unknown |
 | `symbol` | An SVG path in a square of 10 × 10. Left out if there is none |
 | `lineColor`, `lineStrands` | For backstitch, if they differ. Optional |
+| `original` | If the user replaced a thread: the `color`, `threads` and `lineColor` that the pattern has. Optional |
 | `full` | Full stitches as `[how many, colour]`, square by square, row by row. Together they must fill the chart exactly |
 | `parts` | `[column, row, kind, corners, colour]`. A square can have several. Kinds: `quarter`, `half`, `threeQuarter`, `petite`. Corners are those that the stitch covers |
 | `lines` | `[x1, y1, x2, y2, kind, colour]`. Kinds: `backstitch`, and `straight` for one long stitch |
@@ -112,6 +123,8 @@ You can mark a part of a long line, so lines are divided into pieces from start 
 
 **These rules can't change in version 1.** If they did, marks would move to other stitches.
 
+If the user corrects the chart, stitches get other numbers. The app writes the chart, the marks and the history with the new ones together.
+
 ## history.json
 
 ```json
@@ -144,6 +157,7 @@ Each project has a folder with its ID as the name, see [project_store.dart](../a
 | `journal.<revision>` | The changes since that revision of the project file |
 | `copies/<date>.labra` | The project file as it was before the app first wrote it on that day. The last three are kept |
 | `info.json`, `view.json` | The line in the list of projects, and what was on screen. The app can do without them |
+| `picture.png` | A small picture of the finished pattern. The app makes it again if it's missing |
 | `lock` | Prevents that two windows change the same project |
 
 **The app adds a line to the journal before it goes on after a change.** If it stops at any moment, it does everything in the journal again the next time. Each line is a checksum (CRC-32 in 8 hexadecimal digits), a space, and one of these:
@@ -152,9 +166,12 @@ Each project has a folder with its ID as the name, see [project_store.dart](../a
 |---|---|
 | `["mark", mark, when, [[first number, how many], ...]]` | These stitches changed |
 | `["undo"]`, `["redo"]` | As it says |
+| `["earlier", from, to]` | What was marked as done in this time was stitched earlier. Its time becomes 0. Both are in seconds since 1970, and `to` doesn't belong to it |
 
 A last line that is damaged or incomplete doesn't count.
 
 When the user leaves a project, the app writes the project file with the next revision, and only then deletes the journals before it. Until that is done, new changes go to the journal of the next revision, so both are read if the app stops in between.
+
+A corrected chart doesn't go to a journal. The app writes the whole project file right away, and the journal starts again after that. If this fails, the old chart stays with its own journal, and the app tries again with the next change.
 
 If the project file is damaged, the app takes the newest good copy, and tells the user.

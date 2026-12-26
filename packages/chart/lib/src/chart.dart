@@ -107,6 +107,35 @@ class Chart {
   late final bool hasKnots = ornaments.any((o) => o.kind == OrnamentKind.knot);
   late final bool hasBeads = ornaments.any((o) => o.kind != OrnamentKind.knot);
 
+  /// The same chart with some other stitches or colours. The size stays.
+  Chart changed({
+    List<ChartColor>? palette,
+    Uint16List? full,
+    Map<int, List<PartStitch>>? parts,
+    List<LineStitch>? lines,
+    List<Ornament>? ornaments,
+  }) => Chart(
+    title: title,
+    author: author,
+    copyright: copyright,
+    width: width,
+    height: height,
+    fabric: fabric,
+    palette: palette ?? this.palette,
+    full: full ?? this.full,
+    parts: parts ?? _partsByCell,
+    lines: lines ?? this.lines,
+    ornaments: ornaments ?? this.ornaments,
+  );
+
+  Map<int, List<PartStitch>> get _partsByCell {
+    final result = <int, List<PartStitch>>{};
+    for (final (i, stitch) in parts.indexed) {
+      (result[partCells[i]] ??= []).add(stitch);
+    }
+    return result;
+  }
+
   /// The steps of all [lines].
   late final List<LinePiece> pieces = [
     for (final line in lines) ...line.pieces,

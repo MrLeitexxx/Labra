@@ -305,7 +305,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get pdfNote =>
-      'Un PDF dice solo che cosa è disegnato e dove. Il resto lo ha dedotto Labra, quindi confronta alcuni punti con il tuo schema prima di iniziare.';
+      'Un PDF dice solo che cosa è disegnato e dove. Il resto lo ha dedotto Labra, quindi confronta alcuni punti con il tuo schema prima di iniziare. Potrai correggere singoli punti anche dopo.';
 
   @override
   String get tapToCorrect => 'Tocca una riga per correggerla.';
@@ -503,12 +503,7 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get allDone => 'Tutto fatto';
-
-  @override
-  String leftOf(String left, String all) {
-    return 'ne restano $left su $all';
-  }
+  String get allDone => 'tutti fatti';
 
   @override
   String get layerEverything => 'Tutto';
@@ -834,11 +829,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get doneHidden => 'Nascosti';
 
   @override
-  String backstitchLeft(String left, String all) {
-    return 'ne restano $left su $all quadretti di punto scritto';
-  }
-
-  @override
   String get moreForColor => 'Altro per questo colore';
 
   @override
@@ -985,4 +975,266 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get onlyHighlighted => 'Si segna solo il colore evidenziato.';
+
+  @override
+  String amountLeft(String left) {
+    return '$left da fare';
+  }
+
+  @override
+  String get orderPattern => 'Come nello schema';
+
+  @override
+  String get orderNumber => 'Per numero';
+
+  @override
+  String get orderMostLeft => 'Più punti da fare';
+
+  @override
+  String get orderNearlyDone => 'Quasi finiti';
+
+  @override
+  String get sortThreads => 'Ordina i filati';
+
+  @override
+  String aboutThread(String thread) {
+    return 'Dettagli di $thread';
+  }
+
+  @override
+  String aboutSkeins(String number) {
+    return 'circa $number matassine';
+  }
+
+  @override
+  String lessSkeins(String number) {
+    return 'meno di $number matassine';
+  }
+
+  @override
+  String needsOf(String thread, String amount) {
+    return '$thread in tutto lo schema: $amount';
+  }
+
+  @override
+  String get whichThread => 'Quale filato?';
+
+  @override
+  String replaceTitle(String thread) {
+    return 'Al posto di $thread';
+  }
+
+  @override
+  String get replace => 'Usa un altro filato';
+
+  @override
+  String originalThread(String thread) {
+    return 'Lo schema dice $thread.';
+  }
+
+  @override
+  String get originalNone => 'Lo schema non indica nessun filato qui.';
+
+  @override
+  String get restoreThread => 'Torna a quello dello schema';
+
+  @override
+  String get whatToBuy => 'Cosa comprare';
+
+  @override
+  String get stitchesPerInch => 'Punti per pollice';
+
+  @override
+  String get asInPattern => 'Da schema';
+
+  @override
+  String get countHint =>
+      'Per l’Aida è il suo numero di “count”. Per il lino su due fili è la metà: 14 per una tela da 28.';
+
+  @override
+  String get onlyForLeft => 'Solo per i punti ancora da fare';
+
+  @override
+  String get nothingToBuy => 'Non serve altro';
+
+  @override
+  String needsTotal(String threads, String skeins) {
+    return '$threads, $skeins';
+  }
+
+  @override
+  String threadsNeeded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count filati',
+      one: '$count filato',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String skeinCount(int count, String countText) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countText matassine',
+      one: '$countText matassina',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String beadCount(int count, String countText) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countText pezzi',
+      one: '$countText pezzo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get copyList => 'Copia l’elenco';
+
+  @override
+  String get listCopied =>
+      'L’elenco è copiato. Puoi incollarlo in un messaggio o in una nota.';
+
+  @override
+  String get needsNote =>
+      'È una stima, con un po’ di filo in più per iniziare, finire e passare da un punto all’altro. Conta matassine da 8 metri, e da 10 per Madeira. Se il numero è vicino alla prossima matassina intera, comprane una in più.';
+
+  @override
+  String get progressTitle => 'Avanzamento';
+
+  @override
+  String get today => 'Oggi';
+
+  @override
+  String get stitchesLeft => 'Da fare';
+
+  @override
+  String get expectedEnd => 'Fine prevista';
+
+  @override
+  String get allFinished => 'È tutto fatto';
+
+  @override
+  String atThisPace(int count, String countText) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Se continui con circa $countText punti al giorno, come nelle ultime quattro settimane',
+      one:
+          'Se continui con circa $countText punto al giorno, come nelle ultime quattro settimane',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notKnownYet => 'Non si sa ancora';
+
+  @override
+  String get needsDays =>
+      'Labra ha bisogno di almeno tre giorni con punti nelle ultime quattro settimane.';
+
+  @override
+  String get byKind => 'Per tipo di punto';
+
+  @override
+  String get backstitchSteps => 'Punto scritto';
+
+  @override
+  String doneOfAll(String done, String all) {
+    return '$done di $all';
+  }
+
+  @override
+  String get stitchesPerDay => 'Punti al giorno';
+
+  @override
+  String inThisMonth(String stitches) {
+    return '$stitches in questo mese';
+  }
+
+  @override
+  String withoutDay(int count, String countText) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countText punti sono stati fatti prima e non hanno un giorno.',
+      one: '$countText punto è stato fatto prima e non ha un giorno.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get stitchedEarlier => 'Fatti prima';
+
+  @override
+  String get earlierText =>
+      'Li hai ricamati prima, e quel giorno li hai solo segnati? Allora scegli “Fatti prima”. Restano fatti, ma non contano più per quel giorno né per il tuo ritmo. Non si può annullare.';
+
+  @override
+  String get moreForProject => 'Altro per questo progetto';
+
+  @override
+  String get correctChart => 'Correggi lo schema';
+
+  @override
+  String get cameCloser => 'Era troppo piccolo per toccarlo. Tocca di nuovo.';
+
+  @override
+  String get inThisChart => 'In questo schema';
+
+  @override
+  String get removeStitch => 'Togli un punto';
+
+  @override
+  String get hintCross => 'Tocca un quadretto. Trascinando sposti lo schema.';
+
+  @override
+  String get hintCorner =>
+      'Tocca nel quadretto, vicino all’angolo che il punto riempie.';
+
+  @override
+  String get hintHalf =>
+      'Tocca nel quadretto, vicino a un angolo dove il punto inizia o finisce.';
+
+  @override
+  String get hintLineStart =>
+      'Tocca l’angolo di un quadretto dove inizia la linea.';
+
+  @override
+  String get hintLineEnd =>
+      'Tocca l’angolo dove finisce. Per iniziare altrove, tocca il pallino.';
+
+  @override
+  String get hintKnot =>
+      'Tocca il centro, un lato o un angolo di un quadretto.';
+
+  @override
+  String get hintErase =>
+      'Tocca ciò che non ci va. Di una linea, toglie un passo.';
+
+  @override
+  String get status => 'Stato';
+
+  @override
+  String get statusPlanned => 'Da iniziare';
+
+  @override
+  String get statusActive => 'In corso';
+
+  @override
+  String get statusPaused => 'In pausa';
+
+  @override
+  String get statusFinished => 'Finito';
+
+  @override
+  String get nothingLeft => 'Tutto fatto';
 }

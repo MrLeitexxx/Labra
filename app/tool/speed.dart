@@ -18,6 +18,7 @@ import 'package:chart_files/chart_files.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:labra/app.dart';
+import 'package:labra/chart/chart_editor.dart';
 import 'package:labra/chart/chart_look.dart';
 import 'package:labra/chart/chart_session.dart';
 import 'package:labra/chart/chart_view.dart';
@@ -26,6 +27,7 @@ import 'package:labra/chart/view_position.dart';
 import 'package:labra/l10n/app_localizations.dart';
 import 'package:labra/saving/project_store.dart';
 import 'package:labra/screens/chart_screen.dart';
+import 'package:labra/widgets/thread_list.dart' show ThreadOrder;
 import 'package:material_ui/material_ui.dart';
 
 final _report = StringBuffer();
@@ -252,6 +254,23 @@ Future<void> main() async {
   time('Marking everything', () => session.markAll(all, Mark.done));
   await scene('After marking everything', (t) => goAround(t, 9));
   time('Undoing that', session.undo);
+  final editor = ChartEditor(session);
+  final corner = Offset(size.width / 2 + 0.3, size.height / 2 + 0.3);
+  time('Correcting a cross', () => editor.place(corner));
+  editor.tool = EditTool.threeQuarter;
+  time('Correcting a part', () => editor.place(corner));
+  await scene('After a correction', (t) => goAround(t, 9));
+  time('Undoing a correction', editor.undo);
+  watch.reset();
+  await project.changeChart(session.history);
+  _report.writeln('Saving a correction takes ${watch.elapsedMilliseconds} ms');
+  time('What to buy', () {
+    needsOf(session.marks, const StitchingStyle(countPerInch: 14));
+  });
+  time('Progress', () => Progress.of(session.marks, DateTime.now()));
+  for (final order in ThreadOrder.values) {
+    time('Threads, ${order.name}', () => order.of(session));
+  }
   time('Starting to save', project.save);
   watch.reset();
   await project.save();

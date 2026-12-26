@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'chart.dart';
 import 'marks.dart';
 
 /// One change that the user can undo: stitches that all got the same mark.
@@ -90,6 +91,32 @@ class MarkStep {
       );
     }
     throw FormatException('Bad step', json);
+  }
+}
+
+extension on MarkStep {
+  /// The same step for another chart, or null if nothing of it is left.
+  MarkStep? movedTo(Marks marks, int? Function(int number) to) {
+    final numbers = <int>[], before = <int>[], times = <int>[];
+    for (var i = 0; i < this.numbers.length; i++) {
+      final next = to(this.numbers[i]);
+      if (next == null ||
+          !marks.accepts(next, mark) ||
+          !marks.accepts(next, Mark.values[_before[i]])) {
+        continue;
+      }
+      numbers.add(next);
+      before.add(_before[i]);
+      times.add(_times[i]);
+    }
+    if (numbers.isEmpty) return null;
+    return MarkStep._(
+      mark,
+      seconds,
+      Uint32List.fromList(numbers),
+      Uint8List.fromList(before),
+      Uint32List.fromList(times),
+    );
   }
 }
 
@@ -226,6 +253,24 @@ class MarkHistory {
     }
     _push(step);
     return change;
+  }
+
+  /// The same marks and steps for [chart], which differs in some stitches.
+  /// [to] gives the new number of a stitch, or null if it's gone.
+  MarkHistory movedTo(Chart chart, int? Function(int number) to) {
+    end();
+    final result = MarkHistory(marks.movedTo(chart, to));
+    for (final step in _undo) {
+      if (step.movedTo(result.marks, to) case final moved?) {
+        result._push(moved);
+      }
+    }
+    for (final step in _redo) {
+      if (step.movedTo(result.marks, to) case final moved?) {
+        result._redo.add(moved);
+      }
+    }
+    return result;
   }
 
   /// The steps to undo and to do again. They never change, so this is also a

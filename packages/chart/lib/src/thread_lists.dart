@@ -49,6 +49,61 @@ enum ThreadBrand {
   }
 }
 
+/// The threads of all brands with [text] in their number or name. The number
+/// itself comes first, and not each one that has it inside.
+List<KnownThread> searchThreads(String text) {
+  final wanted = text.trim().toLowerCase();
+  int? rank(KnownThread thread) {
+    final code = thread.code.toLowerCase();
+    if (code == wanted) return 0;
+    if (code.startsWith(wanted)) return 1;
+    final whole = '${thread.brand.label} $code ${thread.name}'.toLowerCase();
+    return whole.contains(wanted) ? 2 : null;
+  }
+
+  final found = [
+    for (final brand in ThreadBrand.values)
+      for (final thread in brand.threads)
+        if (rank(thread) case final rank?) (rank, thread),
+  ];
+  return [
+    for (final wanted in [0, 1, 2])
+      for (final (rank, thread) in found)
+        if (rank == wanted) thread,
+  ];
+}
+
+/// The order in which a shop has them: by brand, and then by number.
+int compareThreads(Thread a, Thread b) {
+  int numberOf(Thread thread) =>
+      int.tryParse(RegExp(r'^\d+').stringMatch(thread.code) ?? '') ?? 1 << 30;
+  final byBrand = a.brand.toLowerCase().compareTo(b.brand.toLowerCase());
+  if (byBrand != 0) return byBrand;
+  final byNumber = numberOf(a).compareTo(numberOf(b));
+  return byNumber != 0 ? byNumber : a.code.compareTo(b.code);
+}
+
+/// The threads of [brand] that look most like [color], the nearest first.
+List<KnownThread> nearestThreads(
+  int color, {
+  ThreadBrand brand = ThreadBrand.dmc,
+  int count = 8,
+}) {
+  double distance(int other) {
+    final r = (color >> 16) - (other >> 16);
+    final g = (color >> 8 & 0xff) - (other >> 8 & 0xff);
+    final b = (color & 0xff) - (other & 0xff);
+    // The eye sees red differently in dark and light colours.
+    final red = ((color >> 16) + (other >> 16)) / 2 / 256;
+    return (2 + red) * r * r + 4 * g * g + (3 - red) * b * b;
+  }
+
+  return (brand.threads.toList()
+        ..sort((a, b) => distance(a.color).compareTo(distance(b.color))))
+      .take(count)
+      .toList();
+}
+
 final _lists = <ThreadBrand, List<KnownThread>>{};
 final _byCode = <ThreadBrand, Map<String, KnownThread>>{};
 
