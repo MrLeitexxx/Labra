@@ -7,7 +7,7 @@
 3. Run the checks in the [README](../README.md#building).
 4. Run `pwsh tool/release.ps1`. Add `-Only Windows` or `-Only Android` to build one of them.
 5. Install both on top of the version before, and check that a project is still there.
-6. Publish a GitHub release with the tag `v<version>`, containing the installer and the APK. Mark versions below 1.0 as a pre-release.
+6. Push the tag `v<version>`. Then make a release from it on GitHub's website, signed in, and add the installer and the APK there. Mark versions below 1.0 as a pre-release.
 7. In [Labra-site](https://github.com/MrLeitexxx/Labra-site), put the new version in the download links in `index.html`. If the help changed, run `python tool/build_help.py <folder of the website>` here.
 
 Publish the release before the website, or its download links lead nowhere.

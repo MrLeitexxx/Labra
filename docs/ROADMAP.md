@@ -255,7 +255,7 @@ Version 0.9.0 is for a few testers. What they find is fixed before 1.0.
 - ☑ A double-click opens Labra's projects. Charts of other programs keep opening as before, and Labra is one more choice under "Open with"
 - ☑ "About Labra" shows the version and all licences, with links to the website, the privacy policy, the source code and a place to report problems
 - ☑ [A page for testers](TESTING.md)
-- ☐ Version 0.9.0 is on GitHub, and the website has the downloads
+- ☑ Version 0.9.0 is on GitHub, and the website has the downloads
 - ☐ A few stitchers have tried it with their own patterns
 - ☐ The app is registered for Android's developer verification, which Google plans for all apps in 2027
 - ☐ Version 1.0.0
