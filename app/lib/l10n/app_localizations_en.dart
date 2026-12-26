@@ -24,6 +24,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'Labra is Maltese for needle. The app is free software, under the GNU General Public License, version 3 or later. It comes without any warranty.';
 
   @override
+  String get website => 'Website';
+
+  @override
+  String get reportProblem => 'Report a problem';
+
+  @override
+  String get privacyPolicy => 'Privacy policy';
+
+  @override
+  String get sourceCode => 'Source code';
+
+  @override
   String get openChart => 'Open a chart';
 
   @override

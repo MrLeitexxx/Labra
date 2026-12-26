@@ -1,7 +1,7 @@
 name: labra
 description: "Stitch from a cross stitch chart and mark what is done"
 publish_to: none
-version: 0.1.0+1
+version: 0.9.0+1
 
 environment:
   sdk: ^3.14.3
@@ -24,6 +24,7 @@ dependencies:
   material_ui: ^1.1.0
   path_parsing: ^1.1.0
   path_provider: ^2.1.7
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   archive: ^4.8.0
@@ -36,3 +37,4 @@ flutter:
   assets:
     - assets/icon.png
     - assets/DEJAVU_LICENSE.txt
+    - assets/PDFIUM_LICENSES.txt

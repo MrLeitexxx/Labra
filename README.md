@@ -4,7 +4,7 @@ Stitch from a cross stitch chart and mark what is done, on Windows and Android. 
 
 *Labra* is Maltese for needle.
 
-**Early version.** The app opens charts from Bizzilla, Pattern Maker, PCStitch and FlossCross, OXS files and PDF charts. It highlights colours, shows backstitch on its own, and marks what is done. New here? Open the sample pattern on the first screen, or read the help in the app. See the [roadmap](docs/ROADMAP.md) and the [feature list](docs/FEATURES.md).
+**Test version.** The [website](https://mrleitexxx.github.io/Labra-site/) has the downloads, and [this page](docs/TESTING.md) says how you can help. The app opens charts from Bizzilla, Pattern Maker, PCStitch and FlossCross, OXS files and PDF charts. It highlights colours, shows backstitch on its own, and marks what is done. New here? Open the sample pattern on the first screen, or read the help in the app. See the [roadmap](docs/ROADMAP.md) and the [feature list](docs/FEATURES.md).
 
 ## Building
 
@@ -40,7 +40,8 @@ To see screens with your own files without starting the app, or to measure the s
 | `packages/chart_pdf` | Reads charts from PDFs, with Google's PDFium |
 | `data/threads` | Thread lists of DMC, Anchor and Madeira |
 | `branding` | Icon. `python branding/render.py` makes all sizes |
-| `docs` | Roadmap, feature list, [project file format](docs/LABRA_FORMAT.md) and [PDF trial](docs/PDF_TRIAL.md) |
+| `docs` | Roadmap, feature list, [project file format](docs/LABRA_FORMAT.md), [PDF trial](docs/PDF_TRIAL.md) and [how to make a release](docs/RELEASE.md) |
+| `tool` | Scripts for a release and for the website's help |
 | `tool/pdf_trial` | The trial with PDFs. Not part of the app |
 | `test_files` | Patterns to test with. Git ignores them, because many are copyrighted |
 

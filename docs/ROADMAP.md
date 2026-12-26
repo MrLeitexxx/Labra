@@ -22,7 +22,7 @@ Written 25 December 2026. What the app does is in [FEATURES.md](FEATURES.md).
 | ☑ 6. Threads, progress, projects | M | Thread list, statistics, all projects in one place |
 | ◐ 7. Project files | S | A project moves to another device as one file |
 | ◐ 8. Completeness | M | Help, a sample pattern, accessibility |
-| ☐ 9. Release | M | Version 1.0 |
+| ◐ 9. Release | M | Version 0.9 to test, then version 1.0 |
 
 Size is relative effort. Phase 5 is the largest and least certain.
 
@@ -241,7 +241,7 @@ Tests do this. It still has to be tried with a real phone and PC.
 
 **Finished when** every 1.0 line in the feature list is in the app.
 
-Double-clicking a file works as soon as Windows knows that Labra opens it. The installer of phase 9 tells it.
+Double-clicking a Labra project works with the installer of phase 9.
 
 Tests check on every screen, in light and dark, that each button has a name and is large enough for a finger, and that texts stand out from what is behind them. On a phone, the rows with six views and eight tools have buttons that are 40 instead of 48 pixels wide, because no more fits.
 
@@ -249,9 +249,18 @@ What OXS can't keep: parked threads, mistakes, days, symbols, and sizes of beads
 
 ### Phase 9: release
 
-- Website, privacy policy, installer and APK.
-- A few stitchers try it with their own patterns.
-- Register the app for Android's developer verification, which is planned for all apps in 2027.
+Version 0.9.0 is for a few testers. What they find is fixed before 1.0.
+
+- ☑ An installer for Windows and an APK for Android, made by one script
+- ☑ A double-click opens Labra's projects. Charts of other programs keep opening as before, and Labra is one more choice under "Open with"
+- ☑ "About Labra" shows the version and all licences, with links to the website, the privacy policy, the source code and a place to report problems
+- ☑ [A page for testers](TESTING.md)
+- ☐ Version 0.9.0 is on GitHub, and the website has the downloads
+- ☐ A few stitchers have tried it with their own patterns
+- ☐ The app is registered for Android's developer verification, which Google plans for all apps in 2027
+- ☐ Version 1.0.0
+
+[How to make a release](RELEASE.md) lists everything that has to be done before 1.0.
 
 ### After 1.0
 
