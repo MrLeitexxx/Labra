@@ -104,7 +104,7 @@ abstract class AppLocalizations {
   /// No description provided for @earlyVersion.
   ///
   /// In en, this message translates to:
-  /// **'This is an early version. It opens charts from Bizzilla, Pattern Maker, PCStitch and FlossCross, and OXS files. PDF comes later.'**
+  /// **'This is an early version. It opens charts from Bizzilla, Pattern Maker, PCStitch and FlossCross, OXS files and PDF charts.'**
   String get earlyVersion;
 
   /// No description provided for @about.
@@ -190,12 +190,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This is a file from {program}. Labra will open these in a later version. Until then, save the chart as OXS in that program, and open that file here.'**
   String notYetOxs(String program);
-
-  /// No description provided for @pdfNotYet.
-  ///
-  /// In en, this message translates to:
-  /// **'Labra will open PDF charts in a later version.'**
-  String get pdfNotYet;
 
   /// No description provided for @useOxs.
   ///
@@ -340,6 +334,306 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Labra can’t use the symbols of this file, so it chose its own. They may differ from your printed chart.'**
   String get ownSymbols;
+
+  /// No description provided for @readingPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading the PDF…'**
+  String get readingPdf;
+
+  /// No description provided for @readingPdfLong.
+  ///
+  /// In en, this message translates to:
+  /// **'This can take a while for a large pattern.'**
+  String get readingPdfLong;
+
+  /// No description provided for @damagedPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'This PDF is damaged, or made in a way that Labra can’t read. Copy or download it again.'**
+  String get damagedPdf;
+
+  /// No description provided for @pdfPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'This PDF has a password'**
+  String get pdfPassword;
+
+  /// No description provided for @password.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get password;
+
+  /// No description provided for @wrongPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'This isn’t the right password.'**
+  String get wrongPassword;
+
+  /// No description provided for @showPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the password'**
+  String get showPassword;
+
+  /// No description provided for @hidePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the password'**
+  String get hidePassword;
+
+  /// No description provided for @open.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get open;
+
+  /// No description provided for @noChartFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No chart found'**
+  String get noChartFound;
+
+  /// No description provided for @noChartFoundText.
+  ///
+  /// In en, this message translates to:
+  /// **'Labra found no chart in this PDF by itself. If there is one, you can show Labra where it is. This works with clear pictures, but not yet with scans or photos of paper.'**
+  String get noChartFoundText;
+
+  /// No description provided for @showChart.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the chart'**
+  String get showChart;
+
+  /// No description provided for @showChartHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the corners to the outer edge of the squares, without the numbers around them.'**
+  String get showChartHint;
+
+  /// No description provided for @chartOnPage.
+  ///
+  /// In en, this message translates to:
+  /// **'A part of the chart is on this page'**
+  String get chartOnPage;
+
+  /// No description provided for @squaresAcross.
+  ///
+  /// In en, this message translates to:
+  /// **'Columns'**
+  String get squaresAcross;
+
+  /// No description provided for @squaresDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Rows'**
+  String get squaresDown;
+
+  /// No description provided for @firstColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'First column'**
+  String get firstColumn;
+
+  /// No description provided for @firstRow.
+  ///
+  /// In en, this message translates to:
+  /// **'First row'**
+  String get firstRow;
+
+  /// No description provided for @firstSquareHint.
+  ///
+  /// In en, this message translates to:
+  /// **'If the chart goes over several pages, show it on each one. The first column and row say where a page belongs: after a page with columns 1 to 60, the next one starts at column 61.'**
+  String get firstSquareHint;
+
+  /// No description provided for @cantCountSquares.
+  ///
+  /// In en, this message translates to:
+  /// **'Labra can’t count the squares here. Move the corners, or type the numbers.'**
+  String get cantCountSquares;
+
+  /// No description provided for @readChart.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the chart'**
+  String get readChart;
+
+  /// No description provided for @noStitchesThere.
+  ///
+  /// In en, this message translates to:
+  /// **'Labra found no stitches there. Check the corners and the numbers.'**
+  String get noStitchesThere;
+
+  /// No description provided for @pageNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page} of {all}'**
+  String pageNumber(int page, int all);
+
+  /// No description provided for @previousPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous page'**
+  String get previousPage;
+
+  /// No description provided for @nextPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Next page'**
+  String get nextPage;
+
+  /// No description provided for @seePdf.
+  ///
+  /// In en, this message translates to:
+  /// **'See the PDF'**
+  String get seePdf;
+
+  /// No description provided for @chartWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'The chart isn’t right'**
+  String get chartWrong;
+
+  /// No description provided for @checkThis.
+  ///
+  /// In en, this message translates to:
+  /// **'Please check this'**
+  String get checkThis;
+
+  /// No description provided for @pdfNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A PDF only says what is drawn where. Labra worked out the rest, so compare a few places with your pattern before you start.'**
+  String get pdfNote;
+
+  /// No description provided for @tapToCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a line to correct it.'**
+  String get tapToCorrect;
+
+  /// No description provided for @symbolsWithoutThread.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} symbol or colour has no thread yet. Tap it below to choose one} other{{count} symbols or colours have no thread yet. Tap them below to choose}}'**
+  String symbolsWithoutThread(int count);
+
+  /// No description provided for @linesWithoutThread.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} kind of backstitch has no thread yet. Tap it below to choose one} other{{count} kinds of backstitch have no thread yet. Tap them below to choose}}'**
+  String linesWithoutThread(int count);
+
+  /// No description provided for @threadsNotOnChart.
+  ///
+  /// In en, this message translates to:
+  /// **'In the PDF’s thread list, but not found on the chart: {names}. Stitches may be missing'**
+  String threadsNotOnChart(String names);
+
+  /// No description provided for @problemUnclearSquare.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{countText} square that can be read in two ways. Labra shows one of them} other{{countText} squares that can be read in two ways. Labra shows one of them}}'**
+  String problemUnclearSquare(int count, String countText);
+
+  /// No description provided for @guessedThreads.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} thread was chosen only by its colour. It’s marked below} other{{count} threads were chosen only by their colour. They’re marked below}}'**
+  String guessedThreads(int count);
+
+  /// No description provided for @countsMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{The number of stitches in the PDF’s thread list is the same as here.} other{All {count} numbers of stitches in the PDF’s thread list are the same as here.}}'**
+  String countsMatch(int count);
+
+  /// No description provided for @countsDiffer.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {all} numbers of stitches in the PDF’s thread list are different here. They’re marked below'**
+  String countsDiffer(int count, int all);
+
+  /// No description provided for @listSays.
+  ///
+  /// In en, this message translates to:
+  /// **'The PDF’s list says {number}'**
+  String listSays(String number);
+
+  /// No description provided for @chosenByColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Chosen by its colour. Please check'**
+  String get chosenByColor;
+
+  /// No description provided for @noThreadYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No thread yet'**
+  String get noThreadYet;
+
+  /// No description provided for @halvesNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The PDF doesn’t say which way the ½ stitches go. Labra shows them all like this: /'**
+  String get halvesNote;
+
+  /// No description provided for @cornerQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{countText} symbol is in only one corner of a square. Is that a ¾ or a ¼ stitch?} other{{countText} symbols are in only one corner of a square. Are these ¾ or ¼ stitches?}}'**
+  String cornerQuestion(int count, String countText);
+
+  /// No description provided for @chooseThread.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the thread'**
+  String get chooseThread;
+
+  /// No description provided for @whatIsIt.
+  ///
+  /// In en, this message translates to:
+  /// **'What is it?'**
+  String get whatIsIt;
+
+  /// No description provided for @crossOrPart.
+  ///
+  /// In en, this message translates to:
+  /// **'Cross or part stitch'**
+  String get crossOrPart;
+
+  /// No description provided for @notAStitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a stitch'**
+  String get notAStitch;
+
+  /// No description provided for @inPdfList.
+  ///
+  /// In en, this message translates to:
+  /// **'In the PDF’s thread list'**
+  String get inPdfList;
+
+  /// No description provided for @similarThreads.
+  ///
+  /// In en, this message translates to:
+  /// **'Most like its colour'**
+  String get similarThreads;
+
+  /// No description provided for @allThreads.
+  ///
+  /// In en, this message translates to:
+  /// **'Threads of DMC, Anchor and Madeira'**
+  String get allThreads;
+
+  /// No description provided for @useAsTyped.
+  ///
+  /// In en, this message translates to:
+  /// **'Use “{text}”'**
+  String useAsTyped(String text);
 
   /// No description provided for @chartLabel.
   ///

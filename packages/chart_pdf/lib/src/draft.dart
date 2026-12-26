@@ -91,7 +91,7 @@ class PdfDraft {
       symbols.every(
         (s) => s.count == 0 || s.thread != null || s.use == SymbolUse.nothing,
       ) &&
-      lineLooks.every((l) => l.thread != null);
+      lineLooks.every((l) => l.thread != null || !l.isStitch);
 
   /// The threads of the list that aren't used, although they should be: for a
   /// colour that the PDF shows without a symbol, for example.
@@ -115,7 +115,11 @@ class PdfDraft {
     return result;
   }
 
-  OpenedChart build() {
+  /// Makes the chart from what is known now.
+  OpenedChart build() => buildAll().opened;
+
+  /// Makes the chart, and tells which of its colours everything got.
+  BuiltDraft buildAll() {
     final palette = <ChartColor>[];
     final places = <String, int>{};
 
@@ -150,6 +154,7 @@ class PdfDraft {
     final lineColors = [
       for (final look in lineLooks)
         () {
+          if (!look.isStitch) return 0;
           final thread = look.thread;
           final key = thread?.key;
           final place = places[key];
@@ -215,7 +220,7 @@ class PdfDraft {
       );
     }
     final unclear = isCornerSure ? 0 : singleCorners;
-    return OpenedChart(
+    final opened = OpenedChart(
       Chart(
         title: title,
         width: width,
@@ -236,7 +241,8 @@ class PdfDraft {
         },
         lines: [
           for (final (x1, y1, x2, y2, look) in lines)
-            LineStitch(x1, y1, x2, y2, lineColors[look]),
+            if (lineLooks[look].isStitch)
+              LineStitch(x1, y1, x2, y2, lineColors[look]),
         ],
         ornaments: ornaments,
       ),
@@ -245,6 +251,7 @@ class PdfDraft {
         if (unclear > 0) Problem(ProblemKind.unclearPart, unclear),
       ],
     );
+    return BuiltDraft(opened, colors, lineColors);
   }
 
   List<PartStitch> _partsAt(int cell, Set<Corner> corners, int color) {
@@ -273,6 +280,17 @@ class PdfDraft {
       _ => [for (final c in corners) PartStitch.quarter(c, color)],
     };
   }
+}
+
+/// A chart, and what each symbol of the PDF became.
+class BuiltDraft {
+  const BuiltDraft(this.opened, this.symbolColors, this.lineColors);
+
+  final OpenedChart opened;
+
+  /// For each of the [PdfDraft.symbols] and [PdfDraft.lineLooks], its place in
+  /// the palette counted from 1, or 0 if it isn't on the chart.
+  final List<int> symbolColors, lineColors;
 }
 
 /// Some charts draw a ¾ stitch as a small symbol in its own corner, just like
@@ -340,6 +358,9 @@ class DraftLineLook {
   final int color;
   final bool isDashed;
   final int count;
+
+  /// Not if it is a frame, or an arrow.
+  bool isStitch = true;
   DraftThread? thread;
   bool isGuess;
 }

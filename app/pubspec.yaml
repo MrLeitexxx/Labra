@@ -13,6 +13,8 @@ dependencies:
     path: ../packages/chart
   chart_files:
     path: ../packages/chart_files
+  chart_pdf:
+    path: ../packages/chart_pdf
   file_picker: ^13.6.3
   flutter:
     sdk: flutter

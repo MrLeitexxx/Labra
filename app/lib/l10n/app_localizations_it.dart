@@ -14,7 +14,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get earlyVersion =>
-      'Questa è una versione iniziale. Apre gli schemi di Bizzilla, Pattern Maker, PCStitch e FlossCross, e i file OXS. I PDF arriveranno più avanti.';
+      'Questa è una versione iniziale. Apre gli schemi di Bizzilla, Pattern Maker, PCStitch e FlossCross, i file OXS e gli schemi in PDF.';
 
   @override
   String get about => 'Informazioni su Labra';
@@ -68,10 +68,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String notYetOxs(String program) {
     return 'Questo è un file di $program. Labra aprirà questi file in una versione successiva. Per ora, salva lo schema come OXS in quel programma e apri quel file qui.';
   }
-
-  @override
-  String get pdfNotYet =>
-      'Labra aprirà gli schemi in PDF in una versione successiva.';
 
   @override
   String useOxs(String program) {
@@ -201,6 +197,233 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get ownSymbols =>
       'Labra non può usare i simboli di questo file, quindi ne ha scelti di suoi. Possono essere diversi da quelli del tuo schema stampato.';
+
+  @override
+  String get readingPdf => 'Lettura del PDF…';
+
+  @override
+  String get readingPdfLong => 'Per uno schema grande può volerci un po’.';
+
+  @override
+  String get damagedPdf =>
+      'Questo PDF è danneggiato, oppure è fatto in un modo che Labra non può leggere. Copialo o scaricalo di nuovo.';
+
+  @override
+  String get pdfPassword => 'Questo PDF ha una password';
+
+  @override
+  String get password => 'Password';
+
+  @override
+  String get wrongPassword => 'Questa non è la password giusta.';
+
+  @override
+  String get showPassword => 'Mostra la password';
+
+  @override
+  String get hidePassword => 'Nascondi la password';
+
+  @override
+  String get open => 'Apri';
+
+  @override
+  String get noChartFound => 'Nessuno schema trovato';
+
+  @override
+  String get noChartFoundText =>
+      'Labra non ha trovato da sola uno schema in questo PDF. Se c’è, puoi mostrarle dov’è. Funziona con immagini nitide, ma non ancora con scansioni o foto di fogli.';
+
+  @override
+  String get showChart => 'Mostra lo schema';
+
+  @override
+  String get showChartHint =>
+      'Sposta gli angoli sul bordo esterno dei quadretti, senza i numeri intorno.';
+
+  @override
+  String get chartOnPage => 'Una parte dello schema è in questa pagina';
+
+  @override
+  String get squaresAcross => 'Colonne';
+
+  @override
+  String get squaresDown => 'Righe';
+
+  @override
+  String get firstColumn => 'Prima colonna';
+
+  @override
+  String get firstRow => 'Prima riga';
+
+  @override
+  String get firstSquareHint =>
+      'Se lo schema occupa più pagine, mostralo in ognuna. La prima colonna e la prima riga dicono dove va la pagina: dopo una pagina con le colonne da 1 a 60, la successiva inizia dalla colonna 61.';
+
+  @override
+  String get cantCountSquares =>
+      'Labra non riesce a contare i quadretti qui. Sposta gli angoli o scrivi i numeri.';
+
+  @override
+  String get readChart => 'Leggi lo schema';
+
+  @override
+  String get noStitchesThere =>
+      'Labra non ha trovato punti lì. Controlla gli angoli e i numeri.';
+
+  @override
+  String pageNumber(int page, int all) {
+    return 'Pagina $page di $all';
+  }
+
+  @override
+  String get previousPage => 'Pagina precedente';
+
+  @override
+  String get nextPage => 'Pagina successiva';
+
+  @override
+  String get seePdf => 'Guarda il PDF';
+
+  @override
+  String get chartWrong => 'Lo schema non è giusto';
+
+  @override
+  String get checkThis => 'Da controllare';
+
+  @override
+  String get pdfNote =>
+      'Un PDF dice solo che cosa è disegnato e dove. Il resto lo ha dedotto Labra, quindi confronta alcuni punti con il tuo schema prima di iniziare.';
+
+  @override
+  String get tapToCorrect => 'Tocca una riga per correggerla.';
+
+  @override
+  String symbolsWithoutThread(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count simboli o colori non hanno ancora un filato. Toccali qui sotto per scegliere',
+      one:
+          '$count simbolo o colore non ha ancora un filato. Toccalo qui sotto per sceglierne uno',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String linesWithoutThread(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count tipi di punto scritto non hanno ancora un filato. Toccali qui sotto per scegliere',
+      one:
+          '$count tipo di punto scritto non ha ancora un filato. Toccalo qui sotto per sceglierne uno',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String threadsNotOnChart(String names) {
+    return 'Nell’elenco dei filati del PDF, ma non trovati sullo schema: $names. Potrebbero mancare dei punti';
+  }
+
+  @override
+  String problemUnclearSquare(int count, String countText) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$countText quadretti che si possono leggere in due modi. Labra ne mostra uno',
+      one:
+          '$countText quadretto che si può leggere in due modi. Labra ne mostra uno',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String guessedThreads(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count filati sono stati scelti solo in base al colore. Sono segnati qui sotto',
+      one:
+          '$count filato è stato scelto solo in base al colore. È segnato qui sotto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String countsMatch(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Tutti i $count numeri di punti nell’elenco dei filati del PDF sono uguali a quelli qui.',
+      one: 'Il numero di punti nell’elenco dei filati del PDF è uguale a quello qui.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String countsDiffer(int count, int all) {
+    return '$count su $all numeri di punti nell’elenco dei filati del PDF sono diversi qui. Sono segnati qui sotto';
+  }
+
+  @override
+  String listSays(String number) {
+    return 'L’elenco del PDF dice $number';
+  }
+
+  @override
+  String get chosenByColor => 'Scelto in base al colore. Controlla';
+
+  @override
+  String get noThreadYet => 'Ancora nessun filato';
+
+  @override
+  String get halvesNote =>
+      'Il PDF non dice in che direzione vanno i mezzi punti. Labra li mostra tutti così: /';
+
+  @override
+  String cornerQuestion(int count, String countText) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$countText simboli sono in un solo angolo di un quadretto. Sono punti ¾ o ¼?',
+      one:
+          '$countText simbolo è in un solo angolo di un quadretto. È un punto ¾ o ¼?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chooseThread => 'Scegli il filato';
+
+  @override
+  String get whatIsIt => 'Che cos’è?';
+
+  @override
+  String get crossOrPart => 'Punto croce o parziale';
+
+  @override
+  String get notAStitch => 'Non è un punto';
+
+  @override
+  String get inPdfList => 'Nell’elenco dei filati del PDF';
+
+  @override
+  String get similarThreads => 'I più simili al suo colore';
+
+  @override
+  String get allThreads => 'Filati DMC, Anchor e Madeira';
+
+  @override
+  String useAsTyped(String text) {
+    return 'Usa “$text”';
+  }
 
   @override
   String chartLabel(int width, int height) {

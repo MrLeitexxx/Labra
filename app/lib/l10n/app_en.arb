@@ -1,7 +1,7 @@
 {
   "@@locale": "en",
   "tagline": "Stitch from your chart, and mark what is done",
-  "earlyVersion": "This is an early version. It opens charts from Bizzilla, Pattern Maker, PCStitch and FlossCross, and OXS files. PDF comes later.",
+  "earlyVersion": "This is an early version. It opens charts from Bizzilla, Pattern Maker, PCStitch and FlossCross, OXS files and PDF charts.",
   "about": "About Labra",
   "aboutText": "Labra is Maltese for needle. The app is free software, under the GNU General Public License, version 3 or later. It comes without any warranty.",
   "openChart": "Open a chart",
@@ -44,7 +44,6 @@
       }
     }
   },
-  "pdfNotYet": "Labra will open PDF charts in a later version.",
   "useOxs": "This is a file from {program}, and nobody has published how to read it. Save the chart as OXS in that program, and open that file here.",
   "@useOxs": {
     "placeholders": {
@@ -160,6 +159,145 @@
     }
   },
   "ownSymbols": "Labra can’t use the symbols of this file, so it chose its own. They may differ from your printed chart.",
+  "readingPdf": "Reading the PDF…",
+  "readingPdfLong": "This can take a while for a large pattern.",
+  "damagedPdf": "This PDF is damaged, or made in a way that Labra can’t read. Copy or download it again.",
+  "pdfPassword": "This PDF has a password",
+  "password": "Password",
+  "wrongPassword": "This isn’t the right password.",
+  "showPassword": "Show the password",
+  "hidePassword": "Hide the password",
+  "open": "Open",
+  "noChartFound": "No chart found",
+  "noChartFoundText": "Labra found no chart in this PDF by itself. If there is one, you can show Labra where it is. This works with clear pictures, but not yet with scans or photos of paper.",
+  "showChart": "Show the chart",
+  "showChartHint": "Move the corners to the outer edge of the squares, without the numbers around them.",
+  "chartOnPage": "A part of the chart is on this page",
+  "squaresAcross": "Columns",
+  "squaresDown": "Rows",
+  "firstColumn": "First column",
+  "firstRow": "First row",
+  "firstSquareHint": "If the chart goes over several pages, show it on each one. The first column and row say where a page belongs: after a page with columns 1 to 60, the next one starts at column 61.",
+  "cantCountSquares": "Labra can’t count the squares here. Move the corners, or type the numbers.",
+  "readChart": "Read the chart",
+  "noStitchesThere": "Labra found no stitches there. Check the corners and the numbers.",
+  "pageNumber": "Page {page} of {all}",
+  "@pageNumber": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "all": {
+        "type": "int"
+      }
+    }
+  },
+  "previousPage": "Previous page",
+  "nextPage": "Next page",
+  "seePdf": "See the PDF",
+  "chartWrong": "The chart isn’t right",
+  "checkThis": "Please check this",
+  "pdfNote": "A PDF only says what is drawn where. Labra worked out the rest, so compare a few places with your pattern before you start.",
+  "tapToCorrect": "Tap a line to correct it.",
+  "symbolsWithoutThread": "{count, plural, one{{count} symbol or colour has no thread yet. Tap it below to choose one} other{{count} symbols or colours have no thread yet. Tap them below to choose}}",
+  "@symbolsWithoutThread": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "linesWithoutThread": "{count, plural, one{{count} kind of backstitch has no thread yet. Tap it below to choose one} other{{count} kinds of backstitch have no thread yet. Tap them below to choose}}",
+  "@linesWithoutThread": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "threadsNotOnChart": "In the PDF’s thread list, but not found on the chart: {names}. Stitches may be missing",
+  "@threadsNotOnChart": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "problemUnclearSquare": "{count, plural, one{{countText} square that can be read in two ways. Labra shows one of them} other{{countText} squares that can be read in two ways. Labra shows one of them}}",
+  "@problemUnclearSquare": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "countText": {
+        "type": "String"
+      }
+    }
+  },
+  "guessedThreads": "{count, plural, one{{count} thread was chosen only by its colour. It’s marked below} other{{count} threads were chosen only by their colour. They’re marked below}}",
+  "@guessedThreads": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "countsMatch": "{count, plural, one{The number of stitches in the PDF’s thread list is the same as here.} other{All {count} numbers of stitches in the PDF’s thread list are the same as here.}}",
+  "@countsMatch": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "countsDiffer": "{count} of {all} numbers of stitches in the PDF’s thread list are different here. They’re marked below",
+  "@countsDiffer": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "all": {
+        "type": "int"
+      }
+    }
+  },
+  "listSays": "The PDF’s list says {number}",
+  "@listSays": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "chosenByColor": "Chosen by its colour. Please check",
+  "noThreadYet": "No thread yet",
+  "halvesNote": "The PDF doesn’t say which way the ½ stitches go. Labra shows them all like this: /",
+  "cornerQuestion": "{count, plural, one{{countText} symbol is in only one corner of a square. Is that a ¾ or a ¼ stitch?} other{{countText} symbols are in only one corner of a square. Are these ¾ or ¼ stitches?}}",
+  "@cornerQuestion": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "countText": {
+        "type": "String"
+      }
+    }
+  },
+  "chooseThread": "Choose the thread",
+  "whatIsIt": "What is it?",
+  "crossOrPart": "Cross or part stitch",
+  "notAStitch": "Not a stitch",
+  "inPdfList": "In the PDF’s thread list",
+  "similarThreads": "Most like its colour",
+  "allThreads": "Threads of DMC, Anchor and Madeira",
+  "useAsTyped": "Use “{text}”",
+  "@useAsTyped": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
   "chartLabel": "Chart, {width} by {height} squares",
   "@chartLabel": {
     "placeholders": {

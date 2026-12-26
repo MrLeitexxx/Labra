@@ -113,6 +113,11 @@ bool _isMostlyPicture(List<ChartPart> parts, int found) {
   return covered > all * .5 && found < all * .1;
 }
 
+/// A round dot, as most charts show a French knot.
+const _dot =
+    'M5 2.2C6.55 2.2 7.8 3.45 7.8 5C7.8 6.55 6.55 7.8 5 7.8'
+    'C3.45 7.8 2.2 6.55 2.2 5C2.2 3.45 3.45 2.2 5 2.2Z';
+
 class _Assembly {
   _Assembly(
     this.file,
@@ -274,7 +279,9 @@ class _Assembly {
   String get _title {
     final title = file.title.trim();
     return RegExp(
-          r'untitled|^microsoft|\.(pdf|docx?|xsd|pat|indd)$|^chart$|^pattern$',
+          r'untitled|^microsoft|\.(pdf|docx?|xsd|pat|indd|ai|psd)$|'
+          // The names of files.
+          r'^(chart|pattern|document|layout)\d*$|^[^ ]*_[^ ]*$',
           caseSensitive: false,
         ).hasMatch(title)
         ? ''
@@ -481,6 +488,9 @@ class _Assembly {
             ink: look.ink,
             path: drawn[areas[look]] == null
                 ? null
+                : onLines.contains(look.id) && !isAlone(look)
+                // What is next to it on the chart would be in the picture too.
+                ? _dot
                 : traceSymbol(drawn[areas[look]]!),
             count: uses[look.id]!,
             use: !isKnot

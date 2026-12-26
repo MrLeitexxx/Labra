@@ -265,6 +265,36 @@ void main() {
       _expectSquares(draft.build().chart, 40, 50);
     });
 
+    test('its squares are counted from any corners near it', () {
+      // Fine lines, and wide ones.
+      for (final size in const [10, 30]) {
+        final file = PdfFile(
+          (PdfMaker()
+                ..page()
+                ..picture(100, 100, 400, 500, 40 * size, 50 * size, (x, y) {
+                  if (x % size < size / 10 || y % size < size / 10) {
+                    return 0x999999;
+                  }
+                  final thread = threadAt(x ~/ size, y ~/ size);
+                  return thread == 0 ? 0xffffff : threads[thread - 1].color;
+                }))
+              .build(),
+        );
+        for (final (l, t, r, b) in const [
+          (102.0, 98.0, 497.0, 603.0),
+          (100.0, 100.0, 500.0, 600.0),
+          (103.0, 97.0, 502.0, 597.0),
+          (96.0, 104.0, 504.0, 603.0),
+        ]) {
+          final place = measurePlace(file, 0, l, t, r, b)!;
+          expect((place.columns, place.rows), (40, 50), reason: '$size $l $t');
+          expect(place.left, closeTo(100, 1.5));
+          expect(place.bottom, closeTo(600, 1.5));
+        }
+        file.close();
+      }
+    });
+
     test('the same thread twice becomes one', () {
       final file = PdfFile(maker().build());
       addTearDown(file.close);

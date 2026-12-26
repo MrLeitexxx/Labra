@@ -201,13 +201,16 @@ const _enough = 60;
   double? pitch,
 }) {
   final length = to - from;
+  // A wide line changes only at its two edges. So the most within a tenth of a
+  // square counts.
+  var wide = changes;
+  int widthAt(double step) => max(1, (step * .1).round());
+  final byWidth = <int, Float64List>{};
+  void widen(double step) =>
+      wide = byWidth[widthAt(step)] ??= _mostNear(changes, widthAt(step));
   double at(double x) {
     final i = x.round();
-    var most = .0;
-    for (var j = max(0, i - 1); j <= min(changes.length - 1, i + 1); j++) {
-      most = max(most, changes[j]);
-    }
-    return most;
+    return i < 0 || i >= wide.length ? 0 : wide[i];
   }
 
   final average = changes.fold(.0, (a, b) => a + b) / changes.length;
@@ -226,8 +229,9 @@ const _enough = 60;
 
   (double, double, double)? bestOf(int n) {
     final step = length / n;
-    // Half a square to each side, or a few pixels if the squares are tiny.
-    final reach = max(min(step * .6, length * .025), 3.0),
+    widen(step);
+    // Nearly half a square to each side, or a few pixels if the squares are tiny.
+    final reach = max(min(step * .45, length * .025), 3.0),
         move = max(1.0, step / 12);
     (double, double, double)? best;
     for (var a = from - reach; a <= from + reach; a += move) {
@@ -259,7 +263,7 @@ const _enough = 60;
   // Every second or tenth line gives as much, so the finest one is right.
   if (pitch != null || count != null) {
     final (n, (a, b, _)) = all.firstWhere((e) => e.$2.$3 == most);
-    return (a, b, n);
+    return _centred(changes, a, b, n);
   }
   // The middle of the squares can look like a line too, because the symbols
   // are there. It is weaker than the real ones.
@@ -274,6 +278,7 @@ const _enough = 60;
       final (a, b, value) = other.$2;
       if (other.$1 < 8 || value < best.$2.$3 * .7) continue;
       final step = (b - a) / other.$1;
+      widen(step);
       final lines = [for (var i = 0; i <= other.$1; i++) at(a + i * step)];
       final between = [
         for (var i = 0; i < other.$1; i++)
@@ -293,7 +298,47 @@ const _enough = 60;
     }
   }
   final (n, (a, b, _)) = best;
-  return (a, b, n);
+  return _centred(changes, a, b, n);
+}
+
+/// Moves a rule to the middle of its lines, which can be wide.
+(double, double, int) _centred(Float64List changes, double a, double b, int n) {
+  final step = (b - a) / n, reach = max(2, (step * .2).round());
+  final sums = [
+    for (var by = -reach; by <= reach; by++)
+      () {
+        var sum = .0;
+        for (var i = 0; i <= n; i++) {
+          final x = (a + i * step).round() + by;
+          if (x >= 0 && x < changes.length) sum += changes[x];
+        }
+        return sum;
+      }(),
+  ];
+  // Without what is there everywhere.
+  final least = sums.reduce(min) * .5 + sums.reduce(max) * .5;
+  var weight = .0, place = .0;
+  for (final (i, sum) in sums.indexed) {
+    if (sum <= least) continue;
+    weight += sum - least;
+    place += (sum - least) * (i - reach);
+  }
+  final by = weight == 0 ? 0 : place / weight;
+  return (a + by, b + by, n);
+}
+
+/// For each place the most of what is up to [width] away.
+Float64List _mostNear(Float64List values, int width) {
+  final result = Float64List(values.length);
+  for (var i = 0; i < values.length; i++) {
+    var most = .0;
+    final last = min(values.length - 1, i + width);
+    for (var j = max(0, i - width); j <= last; j++) {
+      most = max(most, values[j]);
+    }
+    result[i] = most;
+  }
+  return result;
 }
 
 /// The value that [part] of all [values] are below.

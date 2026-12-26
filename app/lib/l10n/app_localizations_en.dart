@@ -14,7 +14,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get earlyVersion =>
-      'This is an early version. It opens charts from Bizzilla, Pattern Maker, PCStitch and FlossCross, and OXS files. PDF comes later.';
+      'This is an early version. It opens charts from Bizzilla, Pattern Maker, PCStitch and FlossCross, OXS files and PDF charts.';
 
   @override
   String get about => 'About Labra';
@@ -68,9 +68,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String notYetOxs(String program) {
     return 'This is a file from $program. Labra will open these in a later version. Until then, save the chart as OXS in that program, and open that file here.';
   }
-
-  @override
-  String get pdfNotYet => 'Labra will open PDF charts in a later version.';
 
   @override
   String useOxs(String program) {
@@ -201,6 +198,232 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get ownSymbols =>
       'Labra can’t use the symbols of this file, so it chose its own. They may differ from your printed chart.';
+
+  @override
+  String get readingPdf => 'Reading the PDF…';
+
+  @override
+  String get readingPdfLong => 'This can take a while for a large pattern.';
+
+  @override
+  String get damagedPdf =>
+      'This PDF is damaged, or made in a way that Labra can’t read. Copy or download it again.';
+
+  @override
+  String get pdfPassword => 'This PDF has a password';
+
+  @override
+  String get password => 'Password';
+
+  @override
+  String get wrongPassword => 'This isn’t the right password.';
+
+  @override
+  String get showPassword => 'Show the password';
+
+  @override
+  String get hidePassword => 'Hide the password';
+
+  @override
+  String get open => 'Open';
+
+  @override
+  String get noChartFound => 'No chart found';
+
+  @override
+  String get noChartFoundText =>
+      'Labra found no chart in this PDF by itself. If there is one, you can show Labra where it is. This works with clear pictures, but not yet with scans or photos of paper.';
+
+  @override
+  String get showChart => 'Show the chart';
+
+  @override
+  String get showChartHint =>
+      'Move the corners to the outer edge of the squares, without the numbers around them.';
+
+  @override
+  String get chartOnPage => 'A part of the chart is on this page';
+
+  @override
+  String get squaresAcross => 'Columns';
+
+  @override
+  String get squaresDown => 'Rows';
+
+  @override
+  String get firstColumn => 'First column';
+
+  @override
+  String get firstRow => 'First row';
+
+  @override
+  String get firstSquareHint =>
+      'If the chart goes over several pages, show it on each one. The first column and row say where a page belongs: after a page with columns 1 to 60, the next one starts at column 61.';
+
+  @override
+  String get cantCountSquares =>
+      'Labra can’t count the squares here. Move the corners, or type the numbers.';
+
+  @override
+  String get readChart => 'Read the chart';
+
+  @override
+  String get noStitchesThere =>
+      'Labra found no stitches there. Check the corners and the numbers.';
+
+  @override
+  String pageNumber(int page, int all) {
+    return 'Page $page of $all';
+  }
+
+  @override
+  String get previousPage => 'Previous page';
+
+  @override
+  String get nextPage => 'Next page';
+
+  @override
+  String get seePdf => 'See the PDF';
+
+  @override
+  String get chartWrong => 'The chart isn’t right';
+
+  @override
+  String get checkThis => 'Please check this';
+
+  @override
+  String get pdfNote =>
+      'A PDF only says what is drawn where. Labra worked out the rest, so compare a few places with your pattern before you start.';
+
+  @override
+  String get tapToCorrect => 'Tap a line to correct it.';
+
+  @override
+  String symbolsWithoutThread(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count symbols or colours have no thread yet. Tap them below to choose',
+      one:
+          '$count symbol or colour has no thread yet. Tap it below to choose one',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String linesWithoutThread(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count kinds of backstitch have no thread yet. Tap them below to choose',
+      one:
+          '$count kind of backstitch has no thread yet. Tap it below to choose one',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String threadsNotOnChart(String names) {
+    return 'In the PDF’s thread list, but not found on the chart: $names. Stitches may be missing';
+  }
+
+  @override
+  String problemUnclearSquare(int count, String countText) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$countText squares that can be read in two ways. Labra shows one of them',
+      one:
+          '$countText square that can be read in two ways. Labra shows one of them',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String guessedThreads(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count threads were chosen only by their colour. They’re marked below',
+      one: '$count thread was chosen only by its colour. It’s marked below',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String countsMatch(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'All $count numbers of stitches in the PDF’s thread list are the same as here.',
+      one: 'The number of stitches in the PDF’s thread list is the same as here.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String countsDiffer(int count, int all) {
+    return '$count of $all numbers of stitches in the PDF’s thread list are different here. They’re marked below';
+  }
+
+  @override
+  String listSays(String number) {
+    return 'The PDF’s list says $number';
+  }
+
+  @override
+  String get chosenByColor => 'Chosen by its colour. Please check';
+
+  @override
+  String get noThreadYet => 'No thread yet';
+
+  @override
+  String get halvesNote =>
+      'The PDF doesn’t say which way the ½ stitches go. Labra shows them all like this: /';
+
+  @override
+  String cornerQuestion(int count, String countText) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$countText symbols are in only one corner of a square. Are these ¾ or ¼ stitches?',
+      one:
+          '$countText symbol is in only one corner of a square. Is that a ¾ or a ¼ stitch?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chooseThread => 'Choose the thread';
+
+  @override
+  String get whatIsIt => 'What is it?';
+
+  @override
+  String get crossOrPart => 'Cross or part stitch';
+
+  @override
+  String get notAStitch => 'Not a stitch';
+
+  @override
+  String get inPdfList => 'In the PDF’s thread list';
+
+  @override
+  String get similarThreads => 'Most like its colour';
+
+  @override
+  String get allThreads => 'Threads of DMC, Anchor and Madeira';
+
+  @override
+  String useAsTyped(String text) {
+    return 'Use “$text”';
+  }
 
   @override
   String chartLabel(int width, int height) {

@@ -34,19 +34,21 @@ class PdfReader {
   /// The size of each page in points.
   final List<(double width, double height)> pages;
 
-  static Future<void> _last = Future.value();
+  /// The end of the last one that was opened. Null if none is open.
+  static Future<void>? _last;
 
   /// Opens a PDF. Throws a [PdfPasswordException] if [password] isn't the right
   /// one, and a [FormatException] if the file is damaged.
   static Future<PdfReader> open(Uint8List bytes, {String password = ''}) async {
     final before = _last, done = Completer<void>();
     _last = done.future;
-    await before;
+    if (before != null) await before;
     final stop = calloc<ffi.Int32>();
     final first = ReceivePort(), ended = ReceivePort();
     unawaited(
       ended.first.then((_) {
         calloc.free(stop);
+        if (_last == done.future) _last = null;
         done.complete();
       }),
     );

@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import '../chart/chart_session.dart';
 import '../chart/small_chart.dart';
 import '../l10n/app_localizations.dart';
+import '../pdf/pdf_check.dart';
+import '../pdf/pdf_import.dart';
 import '../widgets/symbol_box.dart';
 import '../widgets/thread_list.dart';
 
@@ -17,10 +19,15 @@ class CheckScreen extends StatefulWidget {
     required this.opened,
     required this.title,
     required this.onStart,
+    this.pdf,
   });
 
   final OpenedChart opened;
   final String title;
+
+  /// Where the chart comes from, if it's a PDF. The user can correct it then,
+  /// and [PdfImport.opened] is the chart.
+  final PdfImport? pdf;
 
   /// Called when the user wants to use this chart. Going back means that they
   /// don't.
@@ -31,10 +38,35 @@ class CheckScreen extends StatefulWidget {
 }
 
 class _CheckScreenState extends State<CheckScreen> {
-  late final _session = ChartSession(
-    MarkHistory(widget.opened.marks),
-    title: widget.title,
-  );
+  late var _session = _newSession();
+
+  OpenedChart get _opened => widget.pdf?.opened ?? widget.opened;
+
+  ChartSession _newSession() =>
+      ChartSession(MarkHistory(_opened.marks), title: widget.title);
+
+  /// Shows the chart after the user has corrected something.
+  void _update() {
+    if (!mounted) return;
+    final old = _session;
+    setState(() => _session = _newSession());
+    // The picture of the chart still listens to it until then.
+    WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+  }
+
+  /// Opens [screen], where the user can change the PDF's chart.
+  Future<void> _correct(Widget screen) async {
+    final before = _opened;
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(builder: (_) => screen),
+    );
+    if (!identical(before, _opened)) _update();
+  }
+
+  Future<void> _showPlace() async {
+    if (await showWhereChartIs(context, widget.pdf!)) _update();
+  }
 
   @override
   void dispose() {
@@ -48,7 +80,10 @@ class _CheckScreenState extends State<CheckScreen> {
     final styles = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
     final palette = _session.chart.palette;
-    final (:leftOut, :notes) = describeProblems(texts, widget.opened);
+    final pdf = widget.pdf;
+    final (:leftOut, :notes) = pdf == null
+        ? describeProblems(texts, _opened)
+        : describePdf(texts, pdf);
     final above = [
       _summary(texts, styles),
       if (leftOut.isEmpty)
@@ -61,7 +96,7 @@ class _CheckScreenState extends State<CheckScreen> {
       else
         _Note(
           icon: Icons.warning_amber,
-          title: texts.leftOut,
+          title: pdf == null ? texts.leftOut : texts.checkThis,
           lines: leftOut,
           color: colors.errorContainer,
           onColor: colors.onErrorContainer,
@@ -74,6 +109,8 @@ class _CheckScreenState extends State<CheckScreen> {
           color: colors.surfaceContainerHighest,
           onColor: colors.onSurface,
         ),
+      if (pdf != null)
+        PdfTools(pdf: pdf, onChanged: _update, onShowPlace: _showPlace),
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
         child: Column(
@@ -87,11 +124,22 @@ class _CheckScreenState extends State<CheckScreen> {
                 style: styles.titleMedium,
               ),
             ),
-            Text(texts.compareCounts),
+            Text(pdf == null ? texts.compareCounts : texts.tapToCorrect),
           ],
         ),
       ),
     ];
+    final rows = pdf == null
+        ? [for (var i = 0; i < palette.length; i++) () => _thread(texts, i)]
+        : [
+            for (final row in rowsOf(pdf))
+              () => PdfRow(
+                pdf: pdf,
+                row: row,
+                session: _session,
+                onOpen: _correct,
+              ),
+          ];
     return Scaffold(
       appBar: AppBar(title: Text(texts.checkChart)),
       body: SafeArea(
@@ -103,10 +151,9 @@ class _CheckScreenState extends State<CheckScreen> {
                   constraints: const BoxConstraints(maxWidth: 700),
                   child: ListView.builder(
                     padding: const EdgeInsets.only(bottom: 16),
-                    itemCount: above.length + palette.length,
-                    itemBuilder: (context, i) => i < above.length
-                        ? above[i]
-                        : _thread(texts, i - above.length),
+                    itemCount: above.length + rows.length,
+                    itemBuilder: (context, i) =>
+                        i < above.length ? above[i] : rows[i - above.length](),
                   ),
                 ),
               ),
@@ -276,6 +323,8 @@ class _Note extends StatelessWidget {
         leftOut.add(texts.problemUnknownColor(count, number));
       case ProblemKind.twice:
         leftOut.add(texts.problemTwice(count, number));
+      case ProblemKind.unclearSquare:
+        leftOut.add(texts.problemUnclearSquare(count, number));
       case ProblemKind.other:
         leftOut.add(texts.problemOther);
       case ProblemKind.unclearPart:

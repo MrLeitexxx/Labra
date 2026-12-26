@@ -237,7 +237,7 @@ void main() {
   });
 
   for (final (name, bytes, message) in [
-    ('a.pdf', utf8.encode('%PDF-1.7 and so on'), 'PDF charts in a later'),
+    ('a.pdf', utf8.encode('%PDF-1.7 and so on'), 'This PDF is damaged'),
     ('a.txt', utf8.encode('hello'), 'isn’t a chart that Labra knows'),
     ('empty', <int>[], 'isn’t a chart that Labra knows'),
     (

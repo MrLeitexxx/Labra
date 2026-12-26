@@ -13,6 +13,7 @@ import '../chart/chart_look.dart';
 import '../chart/chart_session.dart';
 import '../chart/tool.dart';
 import '../l10n/app_localizations.dart';
+import '../pdf/pdf_import.dart';
 import '../percent.dart';
 import '../saving/project_store.dart';
 import '../saving/settings.dart';
@@ -47,10 +48,13 @@ Future<void> showChart(
   final texts = AppLocalizations.of(context);
   Uint8List? bytes;
   _File? file;
+  var isPdf = false;
   String? problem;
   await _wait(context, texts.opening, () async {
     try {
       bytes = await read();
+      isPdf = FileKind.of(bytes!) == FileKind.pdf;
+      if (isPdf) return;
       file = await _openInBackground(bytes!);
     } on UnsupportedFileException catch (e) {
       problem = _adviceFor(texts, e.kind);
@@ -68,17 +72,50 @@ Future<void> showChart(
     }
   });
   if (!context.mounted) return;
-  if (file == null || file!.charts.isEmpty) {
-    return tell(context, texts.cantOpen, [problem ?? texts.damagedFile]);
+  PdfImport? pdf;
+  if (isPdf) {
+    pdf = await openPdf(context, bytes!);
+    if (pdf == null) return;
+    file = _File([
+      if (pdf.drafts.isEmpty)
+        pdf.opened
+      else
+        for (final draft in pdf.drafts) draft.build(),
+    ], null);
   }
-  final _File(:charts, :project) = file!;
-  final chart = charts.length == 1
+  try {
+    if (!context.mounted) return;
+    if (file == null || file!.charts.isEmpty) {
+      return await tell(context, texts.cantOpen, [
+        problem ?? texts.damagedFile,
+      ]);
+    }
+    await _useFile(context, data, name, bytes!, file!, pdf);
+  } finally {
+    pdf?.reader.close();
+  }
+}
+
+/// Makes a project from a [file] with at least one chart.
+Future<void> _useFile(
+  BuildContext context,
+  AppData data,
+  String name,
+  Uint8List bytes,
+  _File file,
+  PdfImport? pdf,
+) async {
+  final texts = AppLocalizations.of(context);
+  final _File(:charts, :project) = file;
+  final chosen = charts.length == 1
       ? charts.single
       : await _chooseChart(context, charts);
-  if (chart == null || !context.mounted) return;
+  if (chosen == null || !context.mounted) return;
+  final number = charts.indexOf(chosen);
+  if (pdf != null && pdf.drafts.isNotEmpty) pdf.draft = pdf.drafts[number];
 
   // Someone who opens the same file again usually wants to go on.
-  final source = ProjectStore.sourceOf(bytes!, charts.indexOf(chart));
+  final source = ProjectStore.sourceOf(bytes, number);
   final known = (await data.store.list())
       .where((info) => info.source == source || info.id == project?.id)
       .firstOrNull;
@@ -90,18 +127,21 @@ Future<void> showChart(
   }
 
   // Labra's own files were checked when their chart was new.
-  final title = _titleOf(chart, name);
+  final title = _titleOf(chosen, name);
   final check = project == null
-      ? await _check(Navigator.of(context), chart, title)
+      ? await _check(Navigator.of(context), chosen, title, pdf)
       : null;
   if (!context.mounted || check == null && project == null) return;
+  // The user may have corrected it.
+  final chart = pdf?.opened ?? chosen;
+  pdf?.reader.close();
 
   final next = project == null
       ? LabraProject(
           id: LabraProject.newId(),
           title: title,
           marks: chart.marks,
-          original: OriginalFile(name, bytes!),
+          original: OriginalFile(name, bytes),
         )
       : project.copyWith(
           id: known?.id == project.id ? LabraProject.newId() : null,
@@ -130,6 +170,7 @@ Future<Route<void>?> _check(
   NavigatorState navigator,
   OpenedChart chart,
   String title,
+  PdfImport? pdf,
 ) async {
   final isWanted = Completer<bool>();
   void answer(bool answer) {
@@ -137,8 +178,12 @@ Future<Route<void>?> _check(
   }
 
   final route = MaterialPageRoute<void>(
-    builder: (_) =>
-        CheckScreen(opened: chart, title: title, onStart: () => answer(true)),
+    builder: (_) => CheckScreen(
+      opened: chart,
+      title: title,
+      pdf: pdf,
+      onStart: () => answer(true),
+    ),
   );
   navigator.push(route).then((_) => answer(false)).ignore();
   return await isWanted.future ? route : null;
@@ -317,7 +362,6 @@ String _titleOf(OpenedChart chart, String fileName) {
 }
 
 String _adviceFor(AppLocalizations texts, FileKind kind) => switch (kind) {
-  FileKind.pdf => texts.pdfNotYet,
   FileKind.embroiderly => texts.notYetOxs('Embroiderly'),
   FileKind.kxStitch => texts.notYet('KXStitch'),
   FileKind.winStitch => texts.useOxs('WinStitch / MacStitch'),
