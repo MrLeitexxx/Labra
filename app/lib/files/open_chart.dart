@@ -17,6 +17,7 @@ import '../percent.dart';
 import '../saving/project_store.dart';
 import '../saving/settings.dart';
 import '../screens/chart_screen.dart';
+import '../screens/check_screen.dart';
 
 /// Asks for a file, and opens the chart in it as a project.
 Future<void> pickChart(BuildContext context, AppData data) async {
@@ -55,8 +56,15 @@ Future<void> showChart(
       problem = _adviceFor(texts, e.kind);
     } on NewerFileException {
       problem = texts.newerFile;
+    } on UnknownVersionException catch (e) {
+      final program = _programOf(FileKind.of(bytes!)) ?? '';
+      problem = texts.unknownVersion('$program ${e.version}'.trim());
     } catch (_) {
-      problem = texts.damagedFile;
+      final kind = bytes == null ? null : FileKind.of(bytes!);
+      final program = kind == null ? null : _programOf(kind);
+      problem = program == null
+          ? texts.damagedFile
+          : texts.damagedFrom(program);
     }
   });
   if (!context.mounted) return;
@@ -81,17 +89,23 @@ Future<void> showChart(
     if (goesOn) return openProject(context, data, known.id);
   }
 
-  final notes = describeProblems(context, chart);
+  // Labra's own files were checked when their chart was new.
+  final title = _titleOf(chart, name);
+  final check = project == null
+      ? await _check(Navigator.of(context), chart, title)
+      : null;
+  if (!context.mounted || check == null && project == null) return;
+
   final next = project == null
       ? LabraProject(
           id: LabraProject.newId(),
-          title: _titleOf(chart, name),
+          title: title,
           marks: chart.marks,
           original: OriginalFile(name, bytes!),
         )
       : project.copyWith(
           id: known?.id == project.id ? LabraProject.newId() : null,
-          title: project.title.trim().isEmpty ? _titleOf(chart, name) : null,
+          title: project.title.trim().isEmpty ? title : null,
         );
   var isSaved = false;
   await _wait(context, texts.opening, () async {
@@ -103,17 +117,44 @@ Future<void> showChart(
     }
   });
   if (!context.mounted) return;
-  if (!isSaved) return tell(context, texts.cantOpen, [texts.cantSaveProject]);
-  await openProject(context, data, next.id, notes: notes);
+  if (!isSaved) {
+    _remove(check);
+    return tell(context, texts.cantOpen, [texts.cantSaveProject]);
+  }
+  await openProject(context, data, next.id, instead: check);
 }
 
-/// Shows a project, with [notes] about its chart. Ends when the user comes
-/// back.
+/// Shows what is in a new chart. Gives the screen, which stays until the chart
+/// is there, or null if the user doesn't want it.
+Future<Route<void>?> _check(
+  NavigatorState navigator,
+  OpenedChart chart,
+  String title,
+) async {
+  final isWanted = Completer<bool>();
+  void answer(bool answer) {
+    if (!isWanted.isCompleted) isWanted.complete(answer);
+  }
+
+  final route = MaterialPageRoute<void>(
+    builder: (_) =>
+        CheckScreen(opened: chart, title: title, onStart: () => answer(true)),
+  );
+  navigator.push(route).then((_) => answer(false)).ignore();
+  return await isWanted.future ? route : null;
+}
+
+void _remove(Route<void>? route) {
+  if (route != null && route.isActive) route.navigator?.removeRoute(route);
+}
+
+/// Shows a project, in place of the screen [instead] if it's there. Ends when
+/// the user comes back.
 Future<void> openProject(
   BuildContext context,
   AppData data,
   String id, {
-  List<String> notes = const [],
+  Route<void>? instead,
 }) async {
   final texts = AppLocalizations.of(context);
   final navigator = Navigator.of(context);
@@ -132,18 +173,19 @@ Future<void> openProject(
   });
   final opened = project;
   if (!context.mounted) return opened?.close();
-  if (opened == null) return tell(context, texts.cantOpenProject, [problem!]);
+  if (opened == null) {
+    _remove(instead);
+    return tell(context, texts.cantOpenProject, [problem!]);
+  }
 
   final session = _sessionOf(opened, data.settings);
-  final shown = navigator.push(
-    MaterialPageRoute<void>(
-      builder: (_) => ChartScreen(
-        session: session,
-        project: opened,
-        settings: data.settings,
-      ),
-    ),
+  final screen = MaterialPageRoute<void>(
+    builder: (_) =>
+        ChartScreen(session: session, project: opened, settings: data.settings),
   );
+  final shown = instead != null && instead.isCurrent
+      ? navigator.pushReplacement(screen)
+      : navigator.push(screen);
   final day = opened.restoredFrom;
   if (day != null) {
     await tell(context, opened.title, [
@@ -151,9 +193,6 @@ Future<void> openProject(
         DateFormat.yMMMMd(texts.localeName).format(DateTime.parse(day)),
       ),
     ]);
-  }
-  if (notes.isNotEmpty && context.mounted) {
-    await tell(context, texts.notEverything, notes);
   }
   await shown;
   session.endDrag();
@@ -279,10 +318,7 @@ String _titleOf(OpenedChart chart, String fileName) {
 
 String _adviceFor(AppLocalizations texts, FileKind kind) => switch (kind) {
   FileKind.pdf => texts.pdfNotYet,
-  FileKind.patternMaker => texts.notYet('Pattern Maker'),
-  FileKind.pcStitch => texts.notYet('PCStitch'),
-  FileKind.flossCross => texts.notYet('FlossCross'),
-  FileKind.embroiderly => texts.notYet('Embroiderly'),
+  FileKind.embroiderly => texts.notYetOxs('Embroiderly'),
   FileKind.kxStitch => texts.notYet('KXStitch'),
   FileKind.winStitch => texts.useOxs('WinStitch / MacStitch'),
   FileKind.crossStitchProfessional => texts.useOxs('Cross Stitch Professional'),
@@ -291,37 +327,14 @@ String _adviceFor(AppLocalizations texts, FileKind kind) => switch (kind) {
   _ => texts.damagedFile,
 };
 
-/// What the user should know before stitching from [opened].
-List<String> describeProblems(BuildContext context, OpenedChart opened) {
-  final texts = AppLocalizations.of(context);
-  final numbers = NumberFormat.decimalPattern(texts.localeName);
-  return [
-    for (final Problem(:kind, :count, :detail) in opened.problems)
-      switch (kind) {
-        ProblemKind.unknownStitch => texts.problemUnknownStitch(
-          count,
-          numbers.format(count),
-          detail,
-        ),
-        ProblemKind.outside => texts.problemOutside(
-          count,
-          numbers.format(count),
-        ),
-        ProblemKind.unknownColor => texts.problemUnknownColor(
-          count,
-          numbers.format(count),
-        ),
-        ProblemKind.twice => texts.problemTwice(count, numbers.format(count)),
-        ProblemKind.unclearPart => texts.problemUnclear(
-          count,
-          numbers.format(count),
-        ),
-        ProblemKind.other => texts.problemOther,
-      },
-    if (opened.chart.palette.any((color) => color.symbol == null))
-      texts.ownSymbols,
-  ];
-}
+/// The program that makes these files, if Labra can read them.
+String? _programOf(FileKind kind) => switch (kind) {
+  FileKind.bizzilla => 'Bizzilla',
+  FileKind.patternMaker => 'Pattern Maker',
+  FileKind.pcStitch => 'PCStitch',
+  FileKind.flossCross => 'FlossCross',
+  _ => null,
+};
 
 /// Tells the user something, and waits until they have read it.
 Future<void> tell(BuildContext context, String title, List<String> texts) =>

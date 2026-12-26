@@ -14,7 +14,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get earlyVersion =>
-      'Questa è una versione iniziale. Apre gli schemi dei file Bizzilla e OXS. I PDF e altri arriveranno più avanti.';
+      'Questa è una versione iniziale. Apre gli schemi di Bizzilla, Pattern Maker, PCStitch e FlossCross, e i file OXS. I PDF arriveranno più avanti.';
 
   @override
   String get about => 'Informazioni su Labra';
@@ -46,12 +46,27 @@ class AppLocalizationsIt extends AppLocalizations {
       'Non è uno schema che Labra conosce, oppure è danneggiato.';
 
   @override
+  String unknownVersion(String program) {
+    return 'Questo è un file di $program, in una versione che Labra non conosce. Leggerlo comunque potrebbe dare punti sbagliati. Se hai $program, prova a salvare lo schema in un’altra versione. Se lo schema ha anche un file OXS, apri quello.';
+  }
+
+  @override
+  String damagedFrom(String program) {
+    return 'Questo è un file di $program, ma è danneggiato oppure è fatto in un modo che Labra non conosce. Copialo o scaricalo di nuovo. Se hai $program, aprilo lì e salvalo di nuovo.';
+  }
+
+  @override
   String get newerFile =>
       'È stato creato da una versione più recente del programma. Aggiorna Labra e riprova.';
 
   @override
   String notYet(String program) {
     return 'Questo è un file di $program. Labra aprirà questi file in una versione successiva.';
+  }
+
+  @override
+  String notYetOxs(String program) {
+    return 'Questo è un file di $program. Labra aprirà questi file in una versione successiva. Per ora, salva lo schema come OXS in quel programma e apri quel file qui.';
   }
 
   @override
@@ -80,7 +95,32 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get notEverything => 'Controlla questo schema';
+  String get checkChart => 'Controlla lo schema';
+
+  @override
+  String chartSize(int width, int height) {
+    return '$width × $height quadretti';
+  }
+
+  @override
+  String get noStitches => 'Nessun punto';
+
+  @override
+  String get leftOut => 'Labra ha tralasciato qualcosa';
+
+  @override
+  String get goodToKnow => 'Da sapere';
+
+  @override
+  String get nothingLeftOut =>
+      'In questo file Labra non ha trovato niente che non possa mostrare.';
+
+  @override
+  String get compareCounts =>
+      'Se il tuo schema ha un elenco dei filati con i numeri, confrontali con questi.';
+
+  @override
+  String get startStitching => 'Inizia a ricamare';
 
   @override
   String problemUnknownStitch(int count, String countText, String name) {
@@ -143,8 +183,24 @@ class AppLocalizationsIt extends AppLocalizations {
   String get problemOther => 'Testi o immagini nel file che Labra non mostra';
 
   @override
+  String get specialStitches => 'punti speciali';
+
+  @override
+  String get curvedLines => 'linee curve';
+
+  @override
+  String problemUntested(String program) {
+    return 'Labra non è stata provata con file veri di $program. Confronta lo schema con l’originale prima di iniziare.';
+  }
+
+  @override
+  String problemUntestedOxs(String program) {
+    return 'Labra non è stata provata abbastanza con i file di $program. Confronta lo schema con l’originale prima di iniziare. Se qualcosa è sbagliato, salvalo lì come OXS e apri quel file qui.';
+  }
+
+  @override
   String get ownSymbols =>
-      'Questo file non contiene i suoi simboli, quindi li ha scelti Labra. Possono essere diversi da quelli del tuo schema stampato.';
+      'Labra non può usare i simboli di questo file, quindi ne ha scelti di suoi. Possono essere diversi da quelli del tuo schema stampato.';
 
   @override
   String chartLabel(int width, int height) {

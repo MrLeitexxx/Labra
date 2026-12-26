@@ -79,6 +79,120 @@ void main() {
     }
   }, skip: skip);
 
+  test('PCStitch charts have as many symbols as their PDFs', () {
+    // How often each symbol is on the page that PCStitch printed.
+    const printed = {
+      '1': [
+        576, 391, 235, 227, 219, 218, 217, 205, 191, 163, 147, 143, 101, //
+        100, 97, 86, 63, 62,
+      ],
+      '2': [
+        4419, 897, 514, 406, 200, 135, 122, 119, 109, 36, 32, 14, //
+      ],
+      '3': [161, 88, 79, 74, 23, 1],
+      '4': [693, 251, 224, 183, 89, 75, 60, 22],
+      '5': [748, 180],
+      '6': [
+        621, 584, 473, 441, 365, 359, 351, 261, 252, 226, 151, //
+      ],
+      '7': [152, 101, 40, 27, 16, 2],
+      '8': [
+        2177, 1629, 1293, 1281, 1097, 1073, 669, 573, 465, 445, 417, 357, //
+        329, 125, 97, 81, 9,
+      ],
+      '9': [541, 136, 65, 26, 23, 11, 3],
+      '10': [216, 161, 117, 38],
+      '11': [260, 196],
+      '12': [313, 148, 145, 135, 23, 19, 14, 6, 6, 3, 3, 3],
+      '13': [319, 319, 319, 70, 44, 25],
+      '14': [252, 119, 117, 94, 49, 43, 31, 29, 19, 19, 7, 6],
+    };
+    for (final MapEntry(key: name, value: expected) in printed.entries) {
+      final opened = _open('PCStitch/$name.pat');
+      expect(opened.problems, isEmpty, reason: name);
+      final bytes = File('$_folder/PCStitch/$name.pat').readAsBytesSync();
+      // Version 8 has the list of symbols on the same page, and another one
+      // for the knots.
+      final hasList = bytes[9] == '8'.codeUnitAt(0);
+      final counts = [
+        for (final ColorCount(all: Tally(:full, :parts, :ornaments))
+            in opened.chart.count())
+          if (full + parts + ornaments > 0)
+            full +
+                parts +
+                ornaments +
+                (hasList && full + parts > 0 ? 1 : 0) +
+                (hasList && ornaments > 0 ? 1 : 0),
+      ]..sort((a, b) => b - a);
+      expect(counts, expected, reason: name);
+    }
+  }, skip: skip);
+
+  test('a Pattern Maker chart has the counts of its PDF', () {
+    // Each line of the thread list: full stitches, and quarter stitches.
+    const printed = [
+      ('DMC 164', 376, 0), ('DMC 164', 47, 0), ('DMC 165', 92, 0), //
+      ('DMC 166', 121, 0), ('DMC 307', 200, 0), ('DMC 310', 3, 3),
+      ('DMC 336', 15, 0), ('DMC 371', 158, 0), ('DMC 372', 296, 0),
+      ('DMC 372', 86, 0), ('DMC 415', 125, 0), ('DMC 433', 55, 5),
+      ('DMC 435', 82, 0), ('DMC 445', 112, 0), ('DMC 445', 34, 0),
+      ('DMC 519', 34, 0), ('DMC 640', 241, 4), ('DMC 640', 92, 0),
+      ('DMC 772', 241, 0), ('DMC 772', 51, 0), ('DMC 825', 26, 0),
+      ('DMC 828', 11, 0), ('DMC 890', 24, 0), ('DMC 898', 64, 0),
+      ('DMC 904', 132, 0), ('DMC 905', 41, 0), ('DMC 906', 190, 0),
+      ('DMC 907', 127, 0), ('DMC 977', 18, 0), ('DMC 989', 140, 0),
+      ('DMC 995', 16, 0), ('DMC 996', 14, 0), ('DMC 3032', 129, 2),
+      ('DMC 3033', 168, 5), ('DMC 3046', 34, 0), ('DMC 3047', 93, 0),
+      ('DMC 3371', 71, 3), ('DMC 3776', 16, 6), ('DMC 3787', 64, 11),
+      ('DMC B5200', 82, 0), ('DMC 3776', 43, 0),
+      ('DMC 371 + DMC 435', 76, 0), ('DMC 307 + DMC 166', 83, 0),
+      ('DMC 3033 + DMC 372', 176, 0), ('DMC 164 + DMC 772', 224, 0),
+      ('DMC 519 + DMC 977', 12, 0), ('DMC 828 + DMC 3033', 72, 0),
+      ('DMC 825 + DMC 3776', 18, 0), ('DMC 825 + DMC 3843', 13, 0),
+    ];
+    // The length of the lines, as centimetres of 14 squares each
+    const printedLines = [33.8, 13.9, 55.1, 26.7, 0.7, 25.8];
+
+    final Chart(:palette, :lines, :parts, :ornaments, :count) = _open(
+      'Вишивка.xsd',
+    ).chart;
+    final counts = [
+      for (final (i, ColorCount(:all)) in count().indexed)
+        if (all.full + all.parts > 0) (palette[i].code, all.full, all.parts),
+    ];
+    expect(counts, unorderedEquals(printed));
+    expect(parts.every((stitch) => stitch.kind == PartKind.quarter), isTrue);
+    expect(ornaments, hasLength(2));
+    final lengths = <int, double>{};
+    for (final line in lines) {
+      lengths.update(
+        line.color,
+        (length) => length + line.length / 14,
+        ifAbsent: () => line.length / 14,
+      );
+    }
+    final colors = lengths.keys.toList()..sort();
+    for (final (i, color) in colors.indexed) {
+      expect(lengths[color], closeTo(printedLines[i], 0.06));
+    }
+  }, skip: skip);
+
+  test('piggies is the same from Pattern Maker and OXS', () {
+    final a = _open('other programs/piggies.xsd').chart;
+    final b = _open('other programs/Piggies.oxs').chart;
+    String codeAt(Chart chart, int i) =>
+        chart.full[i] == 0 ? '' : chart.palette[chart.full[i] - 1].code;
+    expect((a.width, a.height), (b.width, b.height));
+    for (var i = 0; i < a.full.length; i++) {
+      if (codeAt(a, i) != codeAt(b, i)) fail('Square $i differs');
+    }
+  }, skip: skip);
+
+  test('special stitches are counted, not forgotten', () {
+    final opened = _open('other programs/specials.xsd');
+    expect('${opened.problems}', '[76 × unknownStitch (special)]');
+  }, skip: skip);
+
   test('every file survives being saved as a project', () {
     final files = Directory(_folder).listSync(recursive: true);
     for (final file in files.whereType<File>()) {

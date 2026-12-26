@@ -1,7 +1,7 @@
 {
   "@@locale": "en",
   "tagline": "Stitch from your chart, and mark what is done",
-  "earlyVersion": "This is an early version. It opens charts from Bizzilla and OXS files. PDF and others come later.",
+  "earlyVersion": "This is an early version. It opens charts from Bizzilla, Pattern Maker, PCStitch and FlossCross, and OXS files. PDF comes later.",
   "about": "About Labra",
   "aboutText": "Labra is Maltese for needle. The app is free software, under the GNU General Public License, version 3 or later. It comes without any warranty.",
   "openChart": "Open a chart",
@@ -11,9 +11,33 @@
   "close": "Close",
   "cantOpen": "This file can’t be opened",
   "damagedFile": "It isn’t a chart that Labra knows, or it’s damaged.",
+  "unknownVersion": "This is a file from {program}, in a version that Labra doesn’t know. Reading it anyway could give wrong stitches. If you have {program}, try to save the chart as another version. If the pattern also came as an OXS file, open that one.",
+  "@unknownVersion": {
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "damagedFrom": "This is a file from {program}, but it’s damaged, or made in a way that Labra doesn’t know. Copy or download it again. If you have {program}, open it there and save it anew.",
+  "@damagedFrom": {
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
   "newerFile": "It was made by a newer version of the program. Update Labra and try again.",
   "notYet": "This is a file from {program}. Labra will open these in a later version.",
   "@notYet": {
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "notYetOxs": "This is a file from {program}. Labra will open these in a later version. Until then, save the chart as OXS in that program, and open that file here.",
+  "@notYetOxs": {
     "placeholders": {
       "program": {
         "type": "String"
@@ -40,7 +64,24 @@
       }
     }
   },
-  "notEverything": "Please check this chart",
+  "checkChart": "Check the chart",
+  "chartSize": "{width} × {height} squares",
+  "@chartSize": {
+    "placeholders": {
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      }
+    }
+  },
+  "noStitches": "No stitches",
+  "leftOut": "Labra left something out",
+  "goodToKnow": "Good to know",
+  "nothingLeftOut": "Labra found nothing in this file that it can’t show.",
+  "compareCounts": "If your pattern has a thread list with numbers, compare them with these.",
+  "startStitching": "Start stitching",
   "problemUnknownStitch": "{count, plural, one{{countText} stitch of a kind that Labra can’t show ({name})} other{{countText} stitches of a kind that Labra can’t show ({name})}}",
   "@problemUnknownStitch": {
     "placeholders": {
@@ -100,7 +141,25 @@
     }
   },
   "problemOther": "Texts or pictures in the file that Labra doesn’t show",
-  "ownSymbols": "This file doesn’t contain its symbols, so Labra chose some. They may differ from your printed chart.",
+  "specialStitches": "specialty stitches",
+  "curvedLines": "curved lines",
+  "problemUntested": "Labra hasn’t been tested with real files from {program}. Compare the chart with the original before you start.",
+  "@problemUntested": {
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "problemUntestedOxs": "Labra hasn’t been tested enough with files from {program}. Compare the chart with the original before you start. If something is wrong, save it as OXS there, and open that file here.",
+  "@problemUntestedOxs": {
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "ownSymbols": "Labra can’t use the symbols of this file, so it chose its own. They may differ from your printed chart.",
   "chartLabel": "Chart, {width} by {height} squares",
   "@chartLabel": {
     "placeholders": {

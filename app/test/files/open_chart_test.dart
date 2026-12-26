@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:labra/app_data.dart';
 import 'package:labra/files/open_chart.dart';
 import 'package:labra/screens/chart_screen.dart';
+import 'package:labra/screens/check_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../helpers.dart';
@@ -40,14 +41,15 @@ void main() {
       () =>
           find.byType(CircularProgressIndicator).evaluate().isEmpty &&
           (find.byType(ChartScreen).evaluate().isNotEmpty ||
+              find.byType(CheckScreen).evaluate().isNotEmpty ||
               find.bySubtype<Dialog>().evaluate().isNotEmpty),
     );
     await tester.pumpAndSettle();
   }
 
   Future<void> close(WidgetTester tester) async {
-    await closeNotes(tester);
-    if (find.byType(ChartScreen).evaluate().isNotEmpty) {
+    if (find.byType(ChartScreen).evaluate().isNotEmpty ||
+        find.byType(CheckScreen).evaluate().isNotEmpty) {
       await tester.pageBack();
       await tester.pumpAndSettle();
     }
@@ -60,20 +62,110 @@ void main() {
     marks: Marks(chart),
   ).encode();
 
-  testWidgets('opens a chart, and says that Labra chose the symbols', (
-    tester,
-  ) async {
-    await open(tester, 'my file.labra', project(smallChart()));
-    expect(find.text('Please check this chart'), findsOneWidget);
-    expect(find.textContaining('Labra chose some'), findsOneWidget);
-    await tester.tap(find.text('OK'));
-    await tester.pumpAndSettle();
-    expect(find.byType(ChartScreen), findsOneWidget);
-    expect(find.text('Small'), findsOneWidget);
+  /// Two squares, with stitches outside and without a colour.
+  const oxs = '''
+<chart>
+  <properties chartwidth="2" chartheight="1" palettecount="1"/>
+  <palette>
+    <palette_item index="0" number="cloth" color="FFFFFF"/>
+    <palette_item index="1" number="DMC 310" name="Black" color="000000"/>
+  </palette>
+  <fullstitches>
+    <stitch x="0" y="0" palindex="1"/>
+    <stitch x="7" y="0" palindex="1"/>
+    <stitch x="1" y="0" palindex="9"/>
+  </fullstitches>
+</chart>''';
 
+  testWidgets('shows what is in a new chart before it opens', (tester) async {
+    await open(tester, 'a.oxs', utf8.encode(oxs));
+    expect(find.text('Check the chart'), findsOneWidget);
+    expect(find.text('2 × 1 squares'), findsOneWidget);
+    expect(find.text('1 colour'), findsOneWidget);
+    expect(find.text('Labra left something out'), findsOneWidget);
+    expect(find.text('1 stitch outside the chart'), findsOneWidget);
+    expect(find.text('1 stitch without a known colour'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('DMC 310'), 100);
+    expect(find.textContaining('it chose its own'), findsOneWidget);
+    expect(find.text('Black\n1 full'), findsOneWidget);
+
+    await tester.tap(find.text('Start stitching'));
+    await waitFor(tester, find.byType(ChartScreen));
+    // Back goes to where the user came from, not to the check again.
     await tester.pageBack();
     await tester.pumpAndSettle();
+    expect(find.byType(CheckScreen), findsNothing);
+    expect(find.text('Start'), findsOneWidget);
+    expect(await tester.runAsync(data.store.list), hasLength(1));
+    await close(tester);
+  });
+
+  testWidgets('a chart that the user doesn’t want makes no project', (
+    tester,
+  ) async {
+    await open(tester, 'a.oxs', utf8.encode(oxs));
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CheckScreen), findsNothing);
     expect(find.byType(ChartScreen), findsNothing);
+    expect(await tester.runAsync(data.store.list), isEmpty);
+    await close(tester);
+  });
+
+  testWidgets('says so if nothing is missing', (tester) async {
+    await open(
+      tester,
+      'a.oxs',
+      utf8.encode(
+        oxs
+            .replaceFirst('<stitch x="7" y="0" palindex="1"/>', '')
+            .replaceFirst('<stitch x="1" y="0" palindex="9"/>', ''),
+      ),
+    );
+    expect(find.textContaining('found nothing in this file'), findsOneWidget);
+    expect(find.text('Labra left something out'), findsNothing);
+    await close(tester);
+  });
+
+  testWidgets('says what to do if Labra hardly knows the program', (
+    tester,
+  ) async {
+    const image = {
+      'name': 'dot',
+      'width': 1,
+      'height': 1,
+      'flossIndexes': [
+        {
+          'id': '310',
+          'name': 'Black',
+          'rgb': [0, 0, 0],
+          'sys': 'DMC',
+        },
+      ],
+      'crossIndexes': [
+        {'tp': 'cr', 'fi': 0},
+      ],
+      'layers': [
+        {
+          'width': 1,
+          'height': 1,
+          'cross': [0],
+          'backstitch': [1, 2],
+        },
+      ],
+    };
+    const file = {
+      'software': 'FlossCross',
+      'model': {
+        'images': [image],
+      },
+    };
+    await open(tester, 'a.fcjson', utf8.encode(jsonEncode(file)));
+    expect(find.textContaining('save it as OXS there'), findsOneWidget);
+    expect(
+      find.text('2 stitches of a kind that Labra can’t show (backstitch)'),
+      findsOneWidget,
+    );
     await close(tester);
   });
 
@@ -87,7 +179,8 @@ void main() {
       full: Uint16List.fromList([1]),
     );
     await open(tester, 'my.first.labra', project(chart));
-    expect(find.text('Please check this chart'), findsNothing);
+    // Labra's own file was checked when it was new.
+    expect(find.byType(CheckScreen), findsNothing);
     expect(find.text('my.first'), findsOneWidget);
     await close(tester);
   });
@@ -129,9 +222,7 @@ void main() {
     await open(tester, 'boat.bizzilla', bytes);
     expect(find.text('Which chart?'), findsOneWidget);
     await tester.tap(find.text('Boat · 2'));
-    await waitFor(tester, find.byType(ChartScreen));
-    // Bizzilla's own symbols, so there is nothing to tell about those.
-    expect(find.text('Please check this chart'), findsNothing);
+    await waitForChart(tester);
     expect(
       tester.widget<ChartScreen>(find.byType(ChartScreen)).session.chart.width,
       7,
@@ -139,30 +230,20 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('lists what is wrong with a chart', (tester) async {
-    const oxs = '''
-<chart>
-  <properties chartwidth="2" chartheight="1" palettecount="1"/>
-  <palette>
-    <palette_item index="0" number="cloth" color="FFFFFF"/>
-    <palette_item index="1" number="DMC 310" name="Black" color="000000"/>
-  </palette>
-  <fullstitches>
-    <stitch x="0" y="0" palindex="1"/>
-    <stitch x="7" y="0" palindex="1"/>
-    <stitch x="1" y="0" palindex="9"/>
-  </fullstitches>
-</chart>''';
-    await open(tester, 'a.oxs', utf8.encode(oxs));
-    expect(find.text('1 stitch outside the chart'), findsOneWidget);
-    expect(find.text('1 stitch without a known colour'), findsOneWidget);
-    await close(tester);
-  });
-
   for (final (name, bytes, message) in [
     ('a.pdf', utf8.encode('%PDF-1.7 and so on'), 'PDF charts in a later'),
     ('a.txt', utf8.encode('hello'), 'isn’t a chart that Labra knows'),
     ('empty', <int>[], 'isn’t a chart that Labra knows'),
+    (
+      'old.pat',
+      ascii.encode('PCStitch 4 Pattern File${' ' * 300}'),
+      'PCStitch 4, in a version that Labra doesn’t know',
+    ),
+    (
+      'half.pat',
+      ascii.encode('PCStitch 7 Pattern File'),
+      'from PCStitch, but it’s damaged',
+    ),
     (
       'a.png',
       [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0],

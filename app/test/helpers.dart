@@ -9,6 +9,8 @@ import 'package:labra/chart/chart_look.dart';
 import 'package:labra/chart/chart_session.dart';
 import 'package:labra/chart/tool.dart';
 import 'package:labra/l10n/app_localizations.dart';
+import 'package:labra/screens/chart_screen.dart';
+import 'package:labra/screens/check_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 const red = 0xc80000, blue = 0x0000c8, cream = 0xfffff0;
@@ -135,11 +137,18 @@ Future<void> closeApp(WidgetTester tester, AppData data) async {
   await tester.pump(const Duration(seconds: 2));
 }
 
-/// Closes the messages about a chart that was just opened, if there are any.
-Future<void> closeNotes(WidgetTester tester) async {
+/// Waits for the chart that was just chosen. A new one has a screen to check
+/// it first.
+Future<void> waitForChart(WidgetTester tester) async {
+  await waitUntil(
+    tester,
+    () =>
+        find.byType(CheckScreen).evaluate().isNotEmpty ||
+        find.byType(ChartScreen).evaluate().isNotEmpty,
+  );
   await tester.pumpAndSettle();
-  while (find.text('OK').evaluate().isNotEmpty) {
-    await tester.tap(find.text('OK'));
-    await tester.pumpAndSettle();
+  if (find.byType(ChartScreen).evaluate().isEmpty) {
+    await tester.tap(find.text('Start stitching'));
   }
+  await waitFor(tester, find.byType(ChartScreen));
 }

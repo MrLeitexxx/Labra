@@ -115,7 +115,7 @@ You can mark a part of a long line, so lines are divided into pieces from start 
 ## history.json
 
 ```json
-{"undo": [[1, 1798200000, [[0, 12, 0, 0], [40, 1, 2, 1798100000]]]], "redo": []}
+{"undo": [[1, 1798200000, [[0, 1, 0, 0], [5, 2, 2, 1798100000]]]], "redo": []}
 ```
 
 Each step is `[new mark, when, stitches]`, and the last step is the first to undo. The stitches are `[first number, how many, mark before, when that was set]`.

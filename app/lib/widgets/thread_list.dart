@@ -25,6 +25,33 @@ extension ThreadTexts on ChartColor {
   ].join(' · ');
 }
 
+/// How much there is of each kind of stitch, and how much of it is left. Such
+/// as `120 full` and `8 of 30 left part`.
+List<String> amountsOf(AppLocalizations texts, Tally all, Tally done) {
+  final numbers = NumberFormat.decimalPattern(texts.localeName);
+  String count(int all, int done) => done == 0
+      ? numbers.format(all)
+      : done == all
+      ? texts.allDone
+      : texts.leftOf(numbers.format(all - done), numbers.format(all));
+  return [
+    if (all.total == 0) texts.noStitches,
+    if (all.full > 0) '${count(all.full, done.full)} ${texts.fullStitches}',
+    if (all.parts > 0) '${count(all.parts, done.parts)} ${texts.partStitches}',
+    if (all.lines > 0)
+      done.lines == all.lines
+          ? '${texts.allDone} ${texts.backstitches}'
+          : done.lines == 0
+          ? texts.backstitchLength(numbers.format(all.length.round()))
+          : texts.backstitchLeft(
+              numbers.format((all.length - done.length).round()),
+              numbers.format(all.length.round()),
+            ),
+    if (all.ornaments > 0)
+      '${count(all.ornaments, done.ornaments)} ${texts.ornaments}',
+  ];
+}
+
 /// All threads of a chart. Tap one to highlight it.
 class ThreadList extends StatefulWidget {
   const ThreadList({super.key, required this.session, this.onChosen});
@@ -92,29 +119,7 @@ class _ThreadListState extends State<ThreadList> {
     final session = widget.session;
     final color = session.chart.palette[index];
     final subtitle = color.subtitle(texts);
-    final numbers = NumberFormat.decimalPattern(texts.localeName);
     final ColorCount(:all, :done) = session.counts[index];
-    String count(int all, int done) => done == 0
-        ? numbers.format(all)
-        : done == all
-        ? texts.allDone
-        : texts.leftOf(numbers.format(all - done), numbers.format(all));
-    final amounts = [
-      if (all.full > 0) '${count(all.full, done.full)} ${texts.fullStitches}',
-      if (all.parts > 0)
-        '${count(all.parts, done.parts)} ${texts.partStitches}',
-      if (all.lines > 0)
-        done.lines == all.lines
-            ? '${texts.allDone} ${texts.backstitches}'
-            : done.lines == 0
-            ? texts.backstitchLength(numbers.format(all.length.round()))
-            : texts.backstitchLeft(
-                numbers.format((all.length - done.length).round()),
-                numbers.format(all.length.round()),
-              ),
-      if (all.ornaments > 0)
-        '${count(all.ornaments, done.ornaments)} ${texts.ornaments}',
-    ];
     return ListTile(
       selected: session.look.highlighted.contains(index + 1),
       selectedTileColor: Theme.of(context).colorScheme.secondaryContainer,
@@ -126,7 +131,10 @@ class _ThreadListState extends State<ThreadList> {
       ),
       title: Text(color.title(texts, index + 1)),
       subtitle: Text(
-        [if (subtitle.isNotEmpty) subtitle, amounts.join(', ')].join('\n'),
+        [
+          if (subtitle.isNotEmpty) subtitle,
+          amountsOf(texts, all, done).join(', '),
+        ].join('\n'),
       ),
       onTap: () {
         session.toggleHighlight(index + 1);

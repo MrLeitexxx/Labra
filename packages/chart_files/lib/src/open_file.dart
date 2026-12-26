@@ -2,9 +2,12 @@ import 'dart:typed_data';
 
 import 'bizzilla.dart';
 import 'file_kind.dart';
+import 'floss_cross.dart';
 import 'labra_project.dart';
 import 'opened_chart.dart';
 import 'oxs.dart';
+import 'pattern_maker.dart';
+import 'pc_stitch.dart';
 
 /// Labra knows what this file is, but can't open it (yet).
 class UnsupportedFileException implements Exception {
@@ -31,6 +34,9 @@ List<OpenedChart> openCharts(Uint8List bytes) {
     FileKind.labra => [LabraProject.decode(bytes).opened],
     FileKind.bizzilla => readBizzilla(bytes),
     FileKind.oxs => [readOxs(bytes)],
+    FileKind.patternMaker => [readPatternMaker(bytes)],
+    FileKind.pcStitch => [readPcStitch(bytes)],
+    FileKind.flossCross => readFlossCross(bytes),
     _ => throw UnsupportedFileException(kind),
   };
 }

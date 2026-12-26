@@ -4,7 +4,7 @@ Stitch from a cross stitch chart and mark what is done, on Windows and Android. 
 
 *Labra* is Maltese for needle.
 
-**Early version.** The app opens charts from Bizzilla and OXS files, highlights colours, shows backstitch on its own, and marks what is done. See the [roadmap](docs/ROADMAP.md) and the [feature list](docs/FEATURES.md).
+**Early version.** The app opens charts from Bizzilla, Pattern Maker, PCStitch and FlossCross, and OXS files. It highlights colours, shows backstitch on its own, and marks what is done. See the [roadmap](docs/ROADMAP.md) and the [feature list](docs/FEATURES.md).
 
 ## Building
 

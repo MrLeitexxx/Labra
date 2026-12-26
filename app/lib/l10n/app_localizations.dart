@@ -104,7 +104,7 @@ abstract class AppLocalizations {
   /// No description provided for @earlyVersion.
   ///
   /// In en, this message translates to:
-  /// **'This is an early version. It opens charts from Bizzilla and OXS files. PDF and others come later.'**
+  /// **'This is an early version. It opens charts from Bizzilla, Pattern Maker, PCStitch and FlossCross, and OXS files. PDF comes later.'**
   String get earlyVersion;
 
   /// No description provided for @about.
@@ -161,6 +161,18 @@ abstract class AppLocalizations {
   /// **'It isn’t a chart that Labra knows, or it’s damaged.'**
   String get damagedFile;
 
+  /// No description provided for @unknownVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a file from {program}, in a version that Labra doesn’t know. Reading it anyway could give wrong stitches. If you have {program}, try to save the chart as another version. If the pattern also came as an OXS file, open that one.'**
+  String unknownVersion(String program);
+
+  /// No description provided for @damagedFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a file from {program}, but it’s damaged, or made in a way that Labra doesn’t know. Copy or download it again. If you have {program}, open it there and save it anew.'**
+  String damagedFrom(String program);
+
   /// No description provided for @newerFile.
   ///
   /// In en, this message translates to:
@@ -172,6 +184,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This is a file from {program}. Labra will open these in a later version.'**
   String notYet(String program);
+
+  /// No description provided for @notYetOxs.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a file from {program}. Labra will open these in a later version. Until then, save the chart as OXS in that program, and open that file here.'**
+  String notYetOxs(String program);
 
   /// No description provided for @pdfNotYet.
   ///
@@ -209,11 +227,53 @@ abstract class AppLocalizations {
   /// **'Chart {number}'**
   String chartNumber(int number);
 
-  /// No description provided for @notEverything.
+  /// No description provided for @checkChart.
   ///
   /// In en, this message translates to:
-  /// **'Please check this chart'**
-  String get notEverything;
+  /// **'Check the chart'**
+  String get checkChart;
+
+  /// No description provided for @chartSize.
+  ///
+  /// In en, this message translates to:
+  /// **'{width} × {height} squares'**
+  String chartSize(int width, int height);
+
+  /// No description provided for @noStitches.
+  ///
+  /// In en, this message translates to:
+  /// **'No stitches'**
+  String get noStitches;
+
+  /// No description provided for @leftOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Labra left something out'**
+  String get leftOut;
+
+  /// No description provided for @goodToKnow.
+  ///
+  /// In en, this message translates to:
+  /// **'Good to know'**
+  String get goodToKnow;
+
+  /// No description provided for @nothingLeftOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Labra found nothing in this file that it can’t show.'**
+  String get nothingLeftOut;
+
+  /// No description provided for @compareCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'If your pattern has a thread list with numbers, compare them with these.'**
+  String get compareCounts;
+
+  /// No description provided for @startStitching.
+  ///
+  /// In en, this message translates to:
+  /// **'Start stitching'**
+  String get startStitching;
 
   /// No description provided for @problemUnknownStitch.
   ///
@@ -251,10 +311,34 @@ abstract class AppLocalizations {
   /// **'Texts or pictures in the file that Labra doesn’t show'**
   String get problemOther;
 
+  /// No description provided for @specialStitches.
+  ///
+  /// In en, this message translates to:
+  /// **'specialty stitches'**
+  String get specialStitches;
+
+  /// No description provided for @curvedLines.
+  ///
+  /// In en, this message translates to:
+  /// **'curved lines'**
+  String get curvedLines;
+
+  /// No description provided for @problemUntested.
+  ///
+  /// In en, this message translates to:
+  /// **'Labra hasn’t been tested with real files from {program}. Compare the chart with the original before you start.'**
+  String problemUntested(String program);
+
+  /// No description provided for @problemUntestedOxs.
+  ///
+  /// In en, this message translates to:
+  /// **'Labra hasn’t been tested enough with files from {program}. Compare the chart with the original before you start. If something is wrong, save it as OXS there, and open that file here.'**
+  String problemUntestedOxs(String program);
+
   /// No description provided for @ownSymbols.
   ///
   /// In en, this message translates to:
-  /// **'This file doesn’t contain its symbols, so Labra chose some. They may differ from your printed chart.'**
+  /// **'Labra can’t use the symbols of this file, so it chose its own. They may differ from your printed chart.'**
   String get ownSymbols;
 
   /// No description provided for @chartLabel.

@@ -17,7 +17,7 @@ Written 25 December 2026. What the app does is in [FEATURES.md](FEATURES.md).
 | ☑ 1. Charts and PDF trial | M | The app understands Bizzilla and OXS files, and we know how well PDFs can be read |
 | ◐ 2. Seeing the chart | L | Zoom, highlight a colour, backstitch on its own |
 | ◐ 3. Marking | L | Mark, undo, park and save. **First usable version** |
-| ☐ 4. More pattern files | M | Pattern Maker, PCStitch, FlossCross |
+| ◐ 4. More pattern files | M | Pattern Maker, PCStitch, FlossCross |
 | ☐ 5. PDF | XL | Bought patterns open too |
 | ☐ 6. Threads, progress, projects | M | Thread list, statistics, all projects in one place |
 | ☐ 7. Backup | M | Google Drive and project files |
@@ -144,11 +144,26 @@ The speed of marking, measured on the same laptop and with the same chart as in 
 
 ### Phase 4: more pattern files
 
-- Pattern Maker, PCStitch 5 to 7, and FlossCross.
-- The check screen after import, with a list of what couldn't be read.
-- Clear messages for files we can't read, with what to do instead.
+- ☑ Pattern Maker 4, and PCStitch 7 and 8. Version 8 was planned for later, but most files found online have it
+- ◐ PCStitch 5 and 6. They follow KXStitch's source, but no real file was found to test with, so the app says so
+- ◐ FlossCross: full stitches only. Its format isn't published, so the app counts the rest and advises to use OXS
+- ☑ The check screen after import, with a list of what couldn't be read
+- ☑ Clear messages for files we can't read, with what to do instead
+- ☐ A real export from FlossCross with backstitch and half stitches, to test with
 
 **Finished when** real files of each type match the program's own thread counts, and damaged files give a message instead of a crash.
+
+What was compared:
+
+| | Result |
+|---|---|
+| Pattern Maker, Chart B | Every thread count and the length of the backstitch match its PDF |
+| Pattern Maker, Piggies | All squares are the same as in its OXS file |
+| PCStitch, 271 free files | All open without problems: 36 of version 7, and 235 of version 8 |
+| PCStitch, 33 of them with a one-page PDF | 30 match in every symbol. In the other 3, the PDF prints some symbols more than once |
+| Damaged files, about 143,000 | Real files, cut off or changed at random. All give a chart or a message, none a crash |
+
+Not read yet: specialty stitches and curved lines of Pattern Maker, which the check screen counts, and PCStitch 8 files with beads, which the app refuses with advice.
 
 ### Phase 5: PDF
 

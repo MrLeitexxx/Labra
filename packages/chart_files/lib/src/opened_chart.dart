@@ -37,6 +37,10 @@ enum ProblemKind {
 
   /// The file has other pictures or texts that Labra doesn't show.
   other,
+
+  /// Labra knows this kind of file only from a description, so a mistake is
+  /// possible. [Problem.detail] is the program and its version.
+  untested,
 }
 
 class Problem {
@@ -57,11 +61,24 @@ class Problem {
 class ProblemCounter {
   final _counts = <(ProblemKind, String), int>{};
 
-  void add(ProblemKind kind, [String detail = '']) =>
-      _counts.update((kind, detail), (n) => n + 1, ifAbsent: () => 1);
+  void add(ProblemKind kind, [String detail = '', int count = 1]) =>
+      _counts.update((kind, detail), (n) => n + count, ifAbsent: () => count);
 
   List<Problem> get problems => [
     for (final MapEntry(key: (kind, detail), value: count) in _counts.entries)
       Problem(kind, count, detail: detail),
   ];
+}
+
+/// Labra knows the program that made this file, but not this version of it.
+///
+/// Reading it anyway could give a chart with wrong stitches.
+class UnknownVersionException extends FormatException {
+  const UnknownVersionException(this.version) : super('Unknown version');
+
+  /// Empty if the file doesn't say it.
+  final String version;
+
+  @override
+  String toString() => 'Unknown version: $version';
 }

@@ -24,6 +24,7 @@ import 'package:labra/chart/chart_look.dart';
 import 'package:labra/chart/chart_session.dart';
 import 'package:labra/l10n/app_localizations.dart';
 import 'package:labra/screens/chart_screen.dart';
+import 'package:labra/screens/check_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../test/helpers.dart';
@@ -477,6 +478,43 @@ void main() {
     await tester.pumpAndSettle();
     await shot('4');
   });
+
+  for (final (name, file, size, locale, text) in [
+    ('check_pat', 'PCStitch/5.pat', phone, 'en', 1.0),
+    ('check_xsd', 'Вишивка.xsd', phone, 'en', 1.0),
+    ('check_specials', 'other programs/specials.xsd', phone, 'en', 1.0),
+    ('check_desktop', 'other programs/piggies.xsd', desktop, 'en', 1.0),
+    ('check_it', 'other programs/specials.xsd', Size(320, 480), 'it', 2.0),
+  ]) {
+    testWidgets(name, (tester) async {
+      if (only.isNotEmpty && !only.split(' ').contains(name)) return;
+      tester.view.physicalSize = size * 2;
+      tester.view.devicePixelRatio = 2;
+      tester.platformDispatcher.textScaleFactorTestValue = text;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      final opened = openCharts(File('$files/$file').readAsBytesSync()).first;
+      final title = opened.chart.title;
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: const Key('shot'),
+          child: inApp(
+            CheckScreen(
+              opened: opened,
+              title: title.isEmpty ? name : title,
+              onStart: () {},
+            ),
+            locale: Locale(locale),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await shoot(tester, '${name}_1');
+      await tester.drag(find.byType(ListView), const Offset(0, -400));
+      await tester.pumpAndSettle();
+      await shoot(tester, '${name}_2');
+    });
+  }
 
   for (final (name, size, locale, text) in [
     ('home', phone, 'en', 1.0),

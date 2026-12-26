@@ -111,8 +111,7 @@ void main() {
   Future<void> openBoat(WidgetTester tester) async {
     windows.chosen = _boat;
     await tester.tap(find.byIcon(Icons.folder_open));
-    await waitFor(tester, find.byType(ChartScreen));
-    await closeNotes(tester);
+    await waitForChart(tester);
   }
 
   ChartScreen screen(WidgetTester tester) =>
@@ -173,7 +172,7 @@ void main() {
       data: await tester.runAsync(() => AppData.load(data.store.folder)),
     );
     await tester.tap(find.text('Boat'));
-    await waitFor(tester, find.byType(ChartScreen));
+    await waitForChart(tester);
     session = screen(tester).session;
     expect(session.progress, (3, 20));
     expect(session.canUndo, isTrue);
@@ -211,11 +210,10 @@ void main() {
       ).encode(),
     );
     await tester.tap(find.byIcon(Icons.folder_open));
-    await waitFor(tester, find.byType(ChartScreen));
+    await waitForChart(tester);
     final look = screen(tester).session.look;
     expect(look.squares, SquareStyle.symbols);
     expect(look.highlighted, isEmpty);
-    await closeNotes(tester);
     await goBack(tester, find.byType(LinearProgressIndicator), 2);
     await closeApp(tester, data);
   });
@@ -230,16 +228,15 @@ void main() {
     await waitFor(tester, find.text('You already have this chart'));
     expect(find.textContaining('“Boat”, with 10% done'), findsOneWidget);
     await tester.tap(find.text('Continue'));
-    await waitFor(tester, find.byType(ChartScreen));
+    await waitForChart(tester);
     expect(screen(tester).session.progress, (2, 20));
     await goBack(tester, find.text('Boat'));
 
     await tester.tap(find.byIcon(Icons.folder_open));
     await waitFor(tester, find.text('You already have this chart'));
     await tester.tap(find.text('New project'));
-    await waitFor(tester, find.byType(ChartScreen));
+    await waitForChart(tester);
     expect(screen(tester).session.progress, (0, 20));
-    await closeNotes(tester);
     await goBack(tester, find.text('Boat'), 2);
     await closeApp(tester, data);
   });
@@ -262,9 +259,8 @@ void main() {
     await tester.tap(find.byIcon(Icons.folder_open));
     await waitFor(tester, find.text('You already have this chart'));
     await tester.tap(find.text('New project'));
-    await waitFor(tester, find.byType(ChartScreen));
+    await waitForChart(tester);
     expect(screen(tester).session.progress, (2, 20));
-    await closeNotes(tester);
     await goBack(tester, find.text('Boat'), 2);
     await closeApp(tester, data);
   });

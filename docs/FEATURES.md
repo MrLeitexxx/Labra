@@ -63,12 +63,12 @@ The app recognises a file by its contents, not only by its name. Other programs 
 |---|---|---|---|
 | `.bizzilla` | Bizzilla | 1.0 | Our own documented format |
 | `.oxs` | WinStitch, MacStitch, Cross Stitch Professional, FlossCross, KG-Chart and others | 1.0 | Published format |
-| `.xsd` | Pattern Maker 4 | 1.0 | Open source readers. One reader confirmed only version 4.8.4.12, so others need real files to test |
-| `.pat` | PCStitch 5, 6 and 7 | 1.0 | Open source readers |
-| `.fcjson` | FlossCross | 1.0 | Readable text, and open source examples |
+| `.xsd` | Pattern Maker 4 | 1.0 | Open source readers, and real files from 4.8.4. Specialty stitches and curved lines are only counted |
+| `.pat` | PCStitch 7 and 8 | 1.0 | Real files with their PDFs. Version 8 with beads isn't read yet |
+| `.pat` | PCStitch 5 and 6 | 1.0 | An open source reader. Not tested with real files, and the app says so |
+| `.fcjson` | FlossCross | 1.0 | Readable text, but not published. Full stitches only, and the rest is counted. OXS from FlossCross is safer |
 | `.embproj` | Embroiderly | 1.1 | Open source |
 | `.kxs` | KXStitch | 1.1 | Open source |
-| `.pat` | PCStitch 8 and later | 1.1, if possible | The layout differs from 7. One open project has notes on version 8 |
 | `.xst` | Cstitch | Through Bizzilla | Open it in Bizzilla and save it as `.bizzilla`. The file holds the photo and steps, not the pattern |
 
 ### PDF and pictures

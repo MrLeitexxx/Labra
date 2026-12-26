@@ -14,7 +14,7 @@ void main() {
       'docs/LABRA_FORMAT.md',
       '../../docs/LABRA_FORMAT.md',
     ].map(File.new).firstWhere((file) => file.existsSync());
-    final [manifest, chart, marks] = [
+    final [manifest, chart, marks, history] = [
       for (final match in RegExp(
         '```json\r?\n(.*?)```',
         dotAll: true,
@@ -24,7 +24,8 @@ void main() {
     final archive = Archive()
       ..add(ArchiveFile.bytes('manifest.json', manifest))
       ..add(ArchiveFile.bytes('chart.json', chart))
-      ..add(ArchiveFile.bytes('marks.json', marks));
+      ..add(ArchiveFile.bytes('marks.json', marks))
+      ..add(ArchiveFile.bytes('history.json', history));
 
     final project = LabraProject.decode(ZipEncoder().encodeBytes(archive));
     expect(project.title, 'Chart A');
@@ -38,5 +39,6 @@ void main() {
     expect(project.chart.ornaments.single.kind, OrnamentKind.knot);
     expect(project.marks.isDone(0), isTrue);
     expect(project.marks.changedAt(0), DateTime.utc(2026, 12, 25, 12));
+    expect(project.history.canUndo, isTrue);
   });
 }
