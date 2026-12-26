@@ -8,10 +8,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
 import '../app_data.dart';
+import '../backup/backup.dart';
+import '../backup/drive.dart';
+import '../files/file_name.dart';
 import '../files/open_chart.dart';
 import '../l10n/app_localizations.dart';
 import '../percent.dart';
 import '../saving/project_store.dart';
+import 'backup_screen.dart';
 
 /// All projects, with the last used first.
 class HomeScreen extends StatefulWidget {
@@ -47,6 +51,21 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _pick() async {
     await pickChart(context, widget.data);
+    await _load();
+  }
+
+  Future<void> _openBackups(Backup backup) async {
+    final chosen = await Navigator.push(
+      context,
+      MaterialPageRoute<DriveBackup>(builder: (_) => BackupScreen(backup)),
+    );
+    if (chosen == null || !mounted) return;
+    await showChart(
+      context,
+      widget.data,
+      '${chosen.title}.$projectFileExtension',
+      () => backup.download(chosen),
+    );
     await _load();
   }
 
@@ -99,10 +118,8 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     String result;
     try {
-      // No program can have these in the name of a file.
-      final name = project.title.replaceAll(RegExp(r'[\\/:*?"<>|]'), '-');
       final place = await FilePicker.saveFile(
-        fileName: '$name.$projectFileExtension',
+        fileName: '${fileNameFor(project.title)}.$projectFileExtension',
         bytes: bytes!,
       );
       if (place == null) return;
@@ -122,9 +139,12 @@ class _HomeScreenState extends State<HomeScreen> {
         scrollable: true,
         title: Text(texts.deleteQuestion(project.title)),
         content: Text(
-          texts.deleteText(
-            percentOf(texts.localeName, project.done, project.total),
-          ),
+          [
+            texts.deleteText(
+              percentOf(texts.localeName, project.done, project.total),
+            ),
+            if (widget.data.backup?.isConnected ?? false) texts.deleteBackups,
+          ].join('\n\n'),
         ),
         actions: [
           TextButton(
@@ -174,6 +194,20 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: hasProjects ? Text(texts.yourProjects) : null,
         actions: [
+          if (widget.data.backup case final backup?)
+            ListenableBuilder(
+              listenable: backup,
+              builder: (_, _) => IconButton(
+                tooltip: texts.backup,
+                icon: Icon(switch (backup) {
+                  Backup(problem: _?) => Icons.sync_problem,
+                  Backup(isConnected: false) => Icons.cloud_off_outlined,
+                  Backup(isRunning: true) => Icons.cloud_upload_outlined,
+                  _ => Icons.cloud_done_outlined,
+                }),
+                onPressed: () => _openBackups(backup),
+              ),
+            ),
           IconButton(
             tooltip: texts.about,
             icon: const Icon(Icons.info_outline),
@@ -289,6 +323,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 label: Text(texts.openChart),
               ),
             ),
+            // Someone with a new device already has projects.
+            if (widget.data.backup case final backup?)
+              TextButton.icon(
+                onPressed: () => _openBackups(backup),
+                icon: const Icon(Icons.cloud_download_outlined),
+                label: Text(texts.getFromDrive),
+              ),
             Text(texts.earlyVersion, textAlign: TextAlign.center),
           ],
         ),

@@ -158,6 +158,7 @@ Each project has a folder with its ID as the name, see [project_store.dart](../a
 | `copies/<date>.labra` | The project file as it was before the app first wrote it on that day. The last three are kept |
 | `info.json`, `view.json` | The line in the list of projects, and what was on screen. The app can do without them |
 | `picture.png` | A small picture of the finished pattern. The app makes it again if it's missing |
+| `replaced.labra` | The project as it was before the user last took another copy of it instead. The app doesn't use it. It's there in case that was a mistake |
 | `lock` | Prevents that two windows change the same project |
 
 **The app adds a line to the journal before it goes on after a change.** If it stops at any moment, it does everything in the journal again the next time. Each line is a checksum (CRC-32 in 8 hexadecimal digits), a space, and one of these:

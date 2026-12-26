@@ -1237,4 +1237,189 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get nothingLeft => 'Tutto fatto';
+
+  @override
+  String lastMarked(String when) {
+    return 'ultimo punto segnato $when';
+  }
+
+  @override
+  String get whichCopy => 'Quale vuoi usare?';
+
+  @override
+  String whichCopyText(String title) {
+    return '“$title” è già su questo dispositivo, con altri punti segnati.';
+  }
+
+  @override
+  String get copyHere => 'Quello su questo dispositivo';
+
+  @override
+  String get copyHereNewer => 'Quello su questo dispositivo (più recente)';
+
+  @override
+  String get copyThere => 'La copia che stai aprendo';
+
+  @override
+  String get copyThereNewer => 'La copia che stai aprendo (più recente)';
+
+  @override
+  String get copyReplaces => 'Prende il posto di quello su questo dispositivo.';
+
+  @override
+  String get keepBoth => 'Tieni entrambi';
+
+  @override
+  String get keepBothText => 'La copia diventa un secondo progetto.';
+
+  @override
+  String get deleteBackups => 'Le sue copie nel tuo Google Drive restano.';
+
+  @override
+  String get backup => 'Backup';
+
+  @override
+  String get getFromDrive => 'Recupera progetti da Google Drive';
+
+  @override
+  String get backupTitle =>
+      'Tieni una copia dei tuoi progetti nel tuo Google Drive';
+
+  @override
+  String get backupIntro =>
+      'Quando esci da un progetto, Labra lo copia in una cartella di nome Labra nel tuo Google Drive, con tutti i punti segnati. Puoi riaprirlo su questo o su un altro dispositivo.\n\nLabra vede solo i file che ha creato, e nessun altro riceve i tuoi progetti.\n\nUn progetto contiene il suo schema. Se lo hai comprato, non condividere la cartella.';
+
+  @override
+  String get allowAccess =>
+      'Scegli il tuo account Google e consenti l’accesso per continuare.';
+
+  @override
+  String get connectDrive => 'Collega Google Drive';
+
+  @override
+  String get notConnected => 'Google Drive non è collegato';
+
+  @override
+  String get almostDone => 'Quasi fatto';
+
+  @override
+  String get closePage => 'Puoi chiudere questa pagina e tornare a Labra.';
+
+  @override
+  String get backingUp => 'Copia in corso…';
+
+  @override
+  String get backedUp => 'Tutto è copiato.';
+
+  @override
+  String waitingCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count progetti aspettano la loro copia',
+      one: '1 progetto aspetta la sua copia',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get backUpNow => 'Copia ora';
+
+  @override
+  String get disconnect => 'Scollega';
+
+  @override
+  String get disconnectQuestion => 'Scollegare Google Drive?';
+
+  @override
+  String get disconnectText =>
+      'I nuovi punti non verranno più copiati. Le copie che hai restano nel tuo Google Drive.';
+
+  @override
+  String get yourBackups => 'Le tue copie';
+
+  @override
+  String backupsKept(int count) {
+    return 'Per ogni dispositivo, Labra tiene l’ultima copia del giorno, per gli ultimi $count giorni con modifiche.';
+  }
+
+  @override
+  String get refresh => 'Aggiorna';
+
+  @override
+  String get noBackups => 'Non ce ne sono ancora.';
+
+  @override
+  String lastBackup(String when) {
+    return 'ultima copia $when';
+  }
+
+  @override
+  String get openCopy => 'Apri';
+
+  @override
+  String openCopyOf(String when) {
+    return 'Apri la copia del $when';
+  }
+
+  @override
+  String get signedOut =>
+      'Google Drive non è più collegato. Collegalo di nuovo.';
+
+  @override
+  String get noBrowser => 'Labra non è riuscita ad aprire il browser.';
+
+  @override
+  String get noAccount =>
+      'Aggiungi prima un account Google nelle impostazioni del dispositivo.';
+
+  @override
+  String signInFailed(String details) {
+    return 'Labra non è riuscita ad accedere a Google. Controlla la connessione a internet e riprova. ($details)';
+  }
+
+  @override
+  String get accessNotGiven =>
+      'Labra non ha avuto accesso a Google Drive. Collegalo di nuovo e consenti l’accesso.';
+
+  @override
+  String get driveUnreachable =>
+      'Google Drive non è raggiungibile. Controlla la connessione a internet.';
+
+  @override
+  String get driveFull => 'Il tuo Google Drive è pieno.';
+
+  @override
+  String get driveApiOff =>
+      'Google Drive è disattivato per questa versione di Labra.';
+
+  @override
+  String get driveNoAccess =>
+      'Labra non ha accesso a Google Drive. Scollegalo, collegalo di nuovo e consenti l’accesso.';
+
+  @override
+  String get driveFileGone => 'Questa copia non è più in Google Drive.';
+
+  @override
+  String get driveIncomplete =>
+      'Google Drive non ha salvato tutto il progetto.';
+
+  @override
+  String googleError(String details) {
+    return 'Google ha risposto con un errore ($details). Riprova più tardi.';
+  }
+
+  @override
+  String get damagedBackup =>
+      'Questa copia è danneggiata, o è stata modificata in Google Drive.';
+
+  @override
+  String cantBackUpDamaged(String title) {
+    return '“$title” è danneggiato, quindi non c’è una nuova copia. Aprilo per ripararlo.';
+  }
+
+  @override
+  String cantBackUpFile(String title) {
+    return 'Non è stato possibile leggere “$title”, quindi non c’è una nuova copia.';
+  }
 }
