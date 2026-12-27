@@ -152,6 +152,7 @@ The speed of marking, measured on the same laptop and with the same chart as in 
 - ☑ A real file from FlossCross with every kind of stitch
 - ☑ The same chart from FlossCross as OXS and PDF. It showed which corner or diagonal each kind means, and where the backstitch goes
 - ☑ Beads apart from knots, with two views of their own
+- ☑ French knots and beads from `.bizzilla` files, which Bizzilla writes since version 1.4
 - ☐ A real PCStitch 8 file with beads, with its PDF. Until then, these files open without their beads, and the app says how many are missing
 
 **Finished when** real files of each type match the program's own thread counts, and damaged files give a message instead of a crash.

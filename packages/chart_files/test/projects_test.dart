@@ -4,6 +4,8 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:chart/chart.dart';
+// ignore: implementation_imports
+import 'package:chart/src/symbol_data.dart';
 import 'package:chart_files/chart_files.dart';
 import 'package:test/test.dart';
 
@@ -88,6 +90,21 @@ Uint8List _bizzilla({int major = 1}) => _zip({
   'charts/a.json': _bizzillaChart('Draft', 'draft'),
   'charts/b.json': _bizzillaChart('Boat', 'pattern'),
 });
+
+/// A pattern from Bizzilla with some other [fields].
+OpenedChart _openWith(Map<String, Object?> fields) => openCharts(
+  _zip({
+    'manifest.json': {
+      'format': 'bizzilla',
+      'version': {'major': 1, 'minor': 4},
+      'id': 'a',
+      'charts': [
+        {'id': 'a', 'file': 'charts/a.json'},
+      ],
+    },
+    'charts/a.json': {..._bizzillaChart('Boat', 'pattern'), ...fields},
+  }),
+).single;
 
 /// Has every kind of stitch, and squares that hold several.
 LabraProject _project() {
@@ -174,6 +191,186 @@ void main() {
         PartKind.half,
       ]);
       expect(chart.lines.single.color, 2);
+    });
+
+    test('reads French knots and beads, and counts other kinds', () {
+      final opened = _openWith({
+        'ornaments': [
+          {
+            ..._color('310', '#000000'),
+            'kind': 'knot',
+            'points': [
+              [3, 0.5],
+              [4, 2],
+            ],
+          },
+          {
+            ..._color('310', '#000000'),
+            'kind': 'bead',
+            'points': [
+              [0, 0],
+            ],
+          },
+          // This colour isn't anywhere else.
+          {
+            ..._color('666', '#E31D42'),
+            'symbol': {'id': 'y', 'path': 'M0 5L10 5'},
+            'kind': 'bead',
+            'size': 2.5,
+            'points': [
+              [1.5, 1],
+            ],
+          },
+          {
+            ..._color('700', '#07731B'),
+            'kind': 'tassel',
+            'points': [
+              [1, 1],
+              [2, 1],
+              [3, 1],
+            ],
+          },
+          {'kind': 'ribbon', 'path': 'M0 0'},
+          {'kind': 5, 'points': <Object>[]},
+          'later',
+        ],
+      });
+      final chart = opened.chart;
+      expect(
+        chart.ornaments.map((o) => (o.kind, o.x, o.y, o.color, o.millimetres)),
+        [
+          (OrnamentKind.knot, 3.0, 0.5, 1, null),
+          (OrnamentKind.knot, 4.0, 2.0, 1, null),
+          (OrnamentKind.bead, 0.0, 0.0, 1, null),
+          (OrnamentKind.bead, 1.5, 1.0, 3, 2.5),
+        ],
+      );
+      // Nothing can be shown in the colour of the unknown kind.
+      expect(chart.palette.map((c) => c.code), [
+        'DMC 310',
+        'DMC 444',
+        'DMC 666',
+      ]);
+      expect(chart.palette.last.color, 0xe31d42);
+      expect(chart.palette.last.symbol, 'M0 5L10 5');
+      expect(
+        '${opened.problems}',
+        [
+          '3 × unknownStitch (tassel)',
+          '1 × unknownStitch (ribbon)',
+          '2 × unknownStitch',
+        ].toString(),
+      );
+    });
+
+    test('older files may lack the list of knots and beads', () {
+      final opened = _openWith({'ornaments': null});
+      expect(opened.chart.ornaments, isEmpty);
+      expect(opened.problems, isEmpty);
+    });
+
+    test('refuses damaged knots and beads', () {
+      for (final wrong in <Map<String, Object?>>[
+        {'points': null},
+        {
+          'points': [
+            [1],
+          ],
+        },
+        {
+          'points': [
+            [4.5, 1],
+          ],
+        },
+        {
+          'points': [
+            [1, -0.5],
+          ],
+        },
+        {'size': 0},
+        {'size': 'large'},
+      ]) {
+        expect(
+          () => _openWith({
+            'ornaments': [
+              {
+                ..._color('310', '#000000'),
+                'kind': 'bead',
+                'points': [
+                  [1, 1],
+                ],
+                ...wrong,
+              },
+            ],
+          }),
+          throwsFormatException,
+          reason: '$wrong',
+        );
+      }
+    });
+
+    // Bizzilla gives the first plain symbols to the darkest colours, but if
+    // there are too few plain ones, first to those with the most full and part
+    // stitches.
+    test('knots and beads do not change who gets which symbol', () {
+      const colors = plainSymbolCount + 1;
+      String code(int i) => '${1000 + i}';
+      String shade(int i) => '#0000${i.toRadixString(16).padLeft(2, '0')}';
+      List<String?> symbols(List<Object> ornaments) => _openWith({
+        'width': 2 * colors - 1,
+        'height': 1,
+        'palette': [
+          for (var i = 0; i < colors; i++)
+            {'index': i + 1, ..._color(code(i), shade(i))},
+        ],
+        // The darkest colour has the fewest.
+        'fullStitches': [
+          [
+            for (var i = 0; i < colors; i++) [i == 0 ? 1 : 2, i + 1],
+          ],
+        ],
+        'partStitches': <Object>[],
+        'backstitches': <Object>[],
+        'ornaments': ornaments,
+      }).chart.palette.map((color) => color.symbol).toList();
+
+      final without = symbols([]);
+      expect(without.first, symbolData[plainSymbolCount]);
+      expect(without.skip(1), symbolData.take(plainSymbolCount));
+      expect(
+        symbols([
+          for (final kind in ['knot', 'bead'])
+            {
+              ..._color(code(0), shade(0)),
+              'kind': kind,
+              'points': [
+                for (var x = 0; x < 9; x++) [x, 0.5],
+              ],
+            },
+        ]),
+        without,
+      );
+    });
+
+    test('a missing colour gets a new symbol if its own is taken', () {
+      final chart = _openWith({
+        'ornaments': [
+          {
+            ..._color('666', '#E31D42'),
+            'symbol': {'id': 'x', 'path': 'M0 0L10 10'},
+            'kind': 'knot',
+            'points': [
+              [1, 1],
+            ],
+          },
+        ],
+      }).chart;
+      // The darker of the two without one gets the first.
+      expect(chart.palette.map((c) => (c.code, c.symbol)), [
+        ('DMC 310', 'M0 0L10 10'),
+        ('DMC 444', symbolData[1]),
+        ('DMC 666', symbolData[0]),
+      ]);
     });
 
     test('says so if it is too new', () {

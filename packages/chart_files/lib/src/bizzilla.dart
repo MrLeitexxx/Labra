@@ -55,14 +55,18 @@ OpenedChart _readChart(JsonObject o, String name) {
   }
 
   final palette = o.list('palette', _readColor);
-  // Part stitches and lines name their own colour, which may be missing above.
+  // Everything but full stitches names its own colour, which may be missing
+  // above.
   final numbers = <Object, int>{
     for (final (i, color) in palette.indexed) _key(color): i + 1,
   };
   int numberOf(JsonObject group) {
     final color = _readColor(group.map);
     return numbers.putIfAbsent(_key(color), () {
-      palette.add(color);
+      // Another colour may have got its symbol since. Bizzilla then chooses a
+      // new one for this colour.
+      final isTaken = palette.any((other) => other.symbol == color.symbol);
+      palette.add(isTaken ? color.withSymbol(null) : color);
       return palette.length;
     });
   }
@@ -100,9 +104,55 @@ OpenedChart _readChart(JsonObject o, String name) {
     }
   }
 
+  final ornaments = <Ornament>[];
+  final problems = ProblemCounter();
+  for (final item in o.get<List<Object?>?>('ornaments') ?? const []) {
+    final fields = item is Map<String, Object?> ? item : const {};
+    final kind = switch (fields['kind']) {
+      'knot' => OrnamentKind.knot,
+      'bead' => OrnamentKind.bead,
+      _ => null,
+    };
+    if (kind == null) {
+      // Later versions can add kinds, whose fields may differ too.
+      problems.add(
+        ProblemKind.unknownStitch,
+        switch (fields['kind']) {
+          final String name => name,
+          _ => '',
+        },
+        switch (fields['points']) {
+          final List<Object?> points when points.isNotEmpty => points.length,
+          _ => 1,
+        },
+      );
+      continue;
+    }
+    final group = JsonObject.from(item);
+    final color = numberOf(group);
+    final size = group.get<num?>('size');
+    if (size != null && !(size > 0 && size <= 1000)) {
+      throw FormatException('Bad size', size);
+    }
+    for (final point in group.get<List<Object?>>('points')) {
+      if (point case [final num x, final num y]) {
+        ornaments.add(
+          Ornament(
+            kind,
+            x.toDouble(),
+            y.toDouble(),
+            color,
+            millimetres: size?.toDouble(),
+          ),
+        );
+      } else {
+        throw FormatException('Bad point', point);
+      }
+    }
+  }
+
   final fabric = JsonObject.from(o.map['fabric']);
   final count = fabric.get<num>('countPerInch');
-  final ornaments = o.get<List<Object?>?>('ornaments') ?? const [];
   Chart make(List<ChartColor> palette) => Chart(
     title: o.get<String?>('title') ?? '',
     width: width,
@@ -116,6 +166,7 @@ OpenedChart _readChart(JsonObject o, String name) {
     full: full,
     parts: parts,
     lines: lines,
+    ornaments: ornaments,
   );
   var chart = make(palette);
   if (palette.any((color) => color.symbol == null)) {
@@ -126,19 +177,7 @@ OpenedChart _readChart(JsonObject o, String name) {
       for (final (i, color) in palette.indexed) color.withSymbol(symbols[i]),
     ]);
   }
-  return OpenedChart(
-    chart,
-    problems: [
-      // Reserved in the format, but not used so far.
-      if (ornaments.isNotEmpty)
-        Problem(
-          ProblemKind.unknownStitch,
-          ornaments.length,
-          detail: 'ornament',
-        ),
-    ],
-    name: name,
-  );
+  return OpenedChart(chart, problems: problems.problems, name: name);
 }
 
 ChartColor _readColor(Object? json) {

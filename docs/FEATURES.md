@@ -64,7 +64,7 @@ The app recognises a file by its contents, not only by its name. Other programs 
 
 | File | From | Release | Basis |
 |---|---|---|---|
-| `.bizzilla` | Bizzilla | 1.0 | Our own documented format |
+| `.bizzilla` | Bizzilla | 1.0 | Our own documented format, with French knots and beads since Bizzilla 1.4. Kinds that later versions add are only counted |
 | `.oxs` | WinStitch, MacStitch, Cross Stitch Professional, FlossCross, KG-Chart and others | 1.0 | Published format |
 | `.xsd` | Pattern Maker 4 | 1.0 | Open source readers, and real files from 4.8.4. Specialty stitches and curved lines are only counted |
 | `.pat` | PCStitch 7 and 8 | 1.0 | Real files with their PDFs. Beads of version 8 are only counted |

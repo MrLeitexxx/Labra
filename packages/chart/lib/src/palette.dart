@@ -32,7 +32,7 @@ class ChartColor {
   /// What the pattern has here, if the user chose other threads.
   final OriginalThreads? original;
 
-  ChartColor withSymbol(String symbol) => ChartColor(
+  ChartColor withSymbol(String? symbol) => ChartColor(
     color: color,
     threads: threads,
     symbol: symbol,
