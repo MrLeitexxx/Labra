@@ -7,6 +7,8 @@ class KnownThread {
 
   final ThreadBrand brand;
   final String code;
+
+  /// Empty if nobody has listed it, as for Cosmo.
   final String name;
 
   /// About how it looks, written as `0xRRGGBB`.
@@ -19,12 +21,17 @@ class KnownThread {
 enum ThreadBrand {
   dmc('DMC', dmcCsv),
   anchor('Anchor', anchorCsv),
-  madeira('Madeira', madeiraCsv);
+  madeira('Madeira', madeiraCsv),
+  cosmo('Cosmo', cosmoCsv);
 
   const ThreadBrand(this.label, this._csv);
 
   final String label;
   final String _csv;
+
+  /// Those to look for if a chart doesn't say the brand. Cosmo has so many
+  /// numbers of the others that it would only cause mistakes.
+  static const guessed = [dmc, anchor, madeira];
 
   /// In the order in which a shop has them.
   List<KnownThread> get threads => _lists[this] ??= [

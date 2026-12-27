@@ -441,7 +441,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get similarThreads => 'Most like its colour';
 
   @override
-  String get allThreads => 'Threads of DMC, Anchor and Madeira';
+  String get allThreads => 'Threads of DMC, Anchor, Madeira and Cosmo';
 
   @override
   String useAsTyped(String text) {

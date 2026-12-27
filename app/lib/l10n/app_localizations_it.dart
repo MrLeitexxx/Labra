@@ -443,7 +443,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get similarThreads => 'I più simili al suo colore';
 
   @override
-  String get allThreads => 'Filati DMC, Anchor e Madeira';
+  String get allThreads => 'Filati DMC, Anchor, Madeira e Cosmo';
 
   @override
   String useAsTyped(String text) {

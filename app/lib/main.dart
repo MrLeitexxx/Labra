@@ -14,6 +14,9 @@ Future<void> main(List<String> arguments) async {
       'DejaVu Sans',
       'Bizzilla Symbols',
     ], await rootBundle.loadString('assets/DEJAVU_LICENSE.txt'));
+    yield LicenseEntryWithLineBreaks(const [
+      'CosmoToRGB',
+    ], await rootBundle.loadString('assets/COSMO_LICENSE.txt'));
     // It comes as a built library, so Flutter doesn't know its licences.
     final pdfium = await rootBundle.loadString('assets/PDFIUM_LICENSES.txt');
     for (final licence in pdfium.split('======== next ========')) {

@@ -37,4 +37,5 @@ flutter:
   assets:
     - assets/icon.png
     - assets/DEJAVU_LICENSE.txt
+    - assets/COSMO_LICENSE.txt
     - assets/PDFIUM_LICENSES.txt

@@ -8,7 +8,12 @@ The symbols on charts are those of [Bizzilla](https://github.com/MrLeitexxx/Bizz
 
 DMC, Anchor and other brands are trademarks of their owners, who have no connection with this project. The colours shown on screen are approximations, not official values.
 
-The lists of numbers, names and colours come from [Embroiderly](https://github.com/embroidery-space/embroiderly) by Nazar Antoniuk (GPL 3), and from Bizzilla, which has some of them from Cstitch by Simon Norberg.
+The lists of numbers, names and colours are those of [Bizzilla](https://github.com/MrLeitexxx/Bizzilla/blob/main/data/threads/README.md), which has them from:
+
+- Cstitch by Tom Klein, updated by Simon Norberg (GPL 3): DMC
+- [KXStitch](https://github.com/KDE/kxstitch) by Stephen Allewell (GPL 2 or later): DMC 01 to 35, and some Anchor and Madeira colours
+- [Embroiderly](https://github.com/embroidery-space/embroiderly) by Nazar Antoniuk (GPL 3): Anchor and Madeira
+- [CosmoToRGB](https://github.com/tallcoleman/CosmoToRGB) by Ben Coleman ([MIT licence](app/assets/COSMO_LICENSE.txt)): Cosmo
 
 ## Reading PDFs
 

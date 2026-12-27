@@ -7,7 +7,7 @@ String generate(String folder) {
   final out = StringBuffer(
     '// Made by tool/generate_threads.dart from data/threads. Do not edit.\n',
   );
-  for (final name in const ['dmc', 'anchor', 'madeira']) {
+  for (final name in const ['dmc', 'anchor', 'madeira', 'cosmo']) {
     final csv = File('$folder/$name.csv').readAsStringSync();
     out.write(
       "\nconst ${name}Csv = r'''\n${csv.replaceAll('\r\n', '\n')}''';\n",

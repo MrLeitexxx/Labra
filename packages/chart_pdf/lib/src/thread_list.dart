@@ -392,7 +392,7 @@ class ThreadListReader {
         codes.where((c) => brand.find(c) != null).length / codes.length;
     final brand =
         named ??
-        ThreadBrand.values.reduce(
+        ThreadBrand.guessed.reduce(
           (a, b) => known(b) > known(a) + (a.index == 0 ? .1 : 0) ? b : a,
         );
     final share = known(brand);

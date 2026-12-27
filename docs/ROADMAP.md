@@ -205,7 +205,7 @@ Still hard: lists with a second kind of thread for the same symbol, such as meta
 
 - ☑ Thread list that you can sort, with an estimate of skeins for your fabric and strands
 - ☑ Replacing a thread everywhere, also in blends, and going back to what the pattern says
-- ☑ A complete DMC list, with the newer colours 01–35, and lists of Anchor and Madeira. Done in phase 5, because PDFs need them
+- ☑ A complete DMC list, with the newer colours 01–35, and lists of Anchor and Madeira. Done in phase 5, because PDFs need them. Since 27 December 2026 also Cosmo, and better colours, mainly for Anchor
 - ☑ Adding and correcting single stitches, for charts that the app can't read completely: crosses, ¾, ½ and ¼ stitches, backstitch, French knots and beads. The marks of all other stitches stay
 - ☑ Today, total, by kind of stitch, calendar and expected finish date. If you marked something later than you stitched it, you can say so
 - ☑ Projects with picture, status and progress

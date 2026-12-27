@@ -656,7 +656,7 @@ abstract class AppLocalizations {
   /// No description provided for @allThreads.
   ///
   /// In en, this message translates to:
-  /// **'Threads of DMC, Anchor and Madeira'**
+  /// **'Threads of DMC, Anchor, Madeira and Cosmo'**
   String get allThreads;
 
   /// No description provided for @useAsTyped.

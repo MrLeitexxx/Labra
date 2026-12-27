@@ -20,11 +20,17 @@ void main() {
       (ThreadBrand.dmc, 480),
       (ThreadBrand.anchor, 440),
       (ThreadBrand.madeira, 365),
+      (ThreadBrand.cosmo, 499),
     ]) {
       expect(brand.threads.length, greaterThan(least));
       for (final thread in brand.threads) {
         expect(thread.code, isNotEmpty);
-        expect(thread.name, isNotEmpty, reason: '$brand ${thread.code}');
+        // The list of Cosmo has no names.
+        expect(
+          thread.name.isEmpty,
+          brand == ThreadBrand.cosmo,
+          reason: '$brand ${thread.code}',
+        );
         expect(
           brand.find(thread.code),
           same(thread),
@@ -32,6 +38,18 @@ void main() {
         );
       }
     }
+  });
+
+  test('light threads look light and dark ones dark', () {
+    int light(String code) {
+      final color = ThreadBrand.anchor.find(code)!.color;
+      return (color >> 16) + (color >> 8 & 0xff) + (color & 0xff);
+    }
+
+    // Older lists show these two nearly black.
+    expect(light('1043'), greaterThan(500));
+    expect(light('1050'), greaterThan(150));
+    expect(light('403'), lessThan(10));
   });
 
   test('finds a number however it is written', () {
@@ -53,6 +71,8 @@ void main() {
     expect(ThreadBrand.named('DMC'), ThreadBrand.dmc);
     expect(ThreadBrand.named('dmc mouliné'), ThreadBrand.dmc);
     expect(ThreadBrand.named('Anchor Stranded'), ThreadBrand.anchor);
+    expect(ThreadBrand.named('Cosmo'), ThreadBrand.cosmo);
+    expect(ThreadBrand.named('Cosmos'), isNull);
     expect(ThreadBrand.named('Kreinik'), isNull);
   });
 }

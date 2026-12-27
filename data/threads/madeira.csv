@@ -11,7 +11,7 @@ code,name,color
 0110,Topaz Very Light,FFED78
 0111,Yellow Light Pale,FFEEBC
 0112,Yellow Pale,FFE292
-0113,Yellow Medium,FFCB04
+0113,Yellow Medium,FFC313
 0114,Tangerine Light,EB9123
 0201,Tangerine Medium,F99D33
 0202,Tangerine,F68B28
@@ -54,7 +54,7 @@ code,name,color
 0411,Carnation Dark,ED1846
 0412,Carnation Medium,EF3F60
 0413,Carnation Light,F16781
-0414,Rose Medium,F48FA6
+0414,Rose Medium,EF7C97
 0501,Baby Pink Light,FDDED7
 0502,Salmon Very Light,FACACC
 0503,Pink Medium,F8B6C1
@@ -72,12 +72,12 @@ code,name,color
 0601,Garnet Very Dark,710024
 0602,Mauve Dark,8C2E59
 0603,Dusty Rose Ultra Dark,B10060
-0604,Mauve,C83E80
+0604,Mauve,A83B5B
 0605,Mauve Medium,E57AA2
 0606,Dusty Rose Very Light,F6A2B6
 0607,Mauve Light,F9C0CE
 0608,Dusty Rose Ultra Very Light,FBD4DA
-0609,Dusty Rose Medium,F3859B
+0609,Dusty Rose Medium,E77287
 0610,Dusty Rose Dark,DB597E
 0611,Geranium,F05A88
 0612,Geranium Pale,F598B1
@@ -101,10 +101,10 @@ code,name,color
 0802,Lavender Medium,B09ACA
 0803,Lavender Dark,9D7EB9
 0804,Lavender Very Dark,74569E
-0805,Violet Very Dark,67676A
+0805,Violet Very Dark,690049
 0806,Antique Violet Medium,80646E
 0807,Antique Violet Light,C9B1C4
-0808,Antique Mauve Very Light,EFEFCF
+0808,Antique Mauve Very Light,DCB6B8
 0809,Antique Mauve Medium,B6798E
 0810,Antique Mauve Very Dark,834249
 0811,Shell Pink Very Dark,6F1D20
@@ -167,14 +167,14 @@ code,name,color
 1212,Nile Green Medium,53BD8D
 1213,Emerald Green Light,18A56F
 1214,Emerald Green Medium,009A4E
-1301,Emerald Green Dark,00A65D
+1301,Emerald Green Dark,007B3C
 1302,Emerald Green Very Dark,009057
 1303,Christmas Green,006F49
 1304,Christmas Green Bright,008A56
 1305,Christmas Green Light,0E8347
 1306,Kelly Green,26A456
 1307,Chartreuse,4CB857
-1308,Chartreuse Bright,799D4E
+1308,Chartreuse Bright,A5B843
 1309,Pistachio Green Very Light,E5F0D4
 1310,Pistachio Green Light,73A471
 1311,Pistachio Green Medium,568455
@@ -186,14 +186,14 @@ code,name,color
 1403,Forest Green Dark,417547
 1404,Forest Green Very Dark,00613B
 1405,Hunter Green Very Dark,005834
-1406,Hunter Green Dark,286C49
+1406,Hunter Green Dark,2F5E17
 1407,Hunter Green,2A724D
 1408,Yellow Green Medium,61914F
 1409,Yellow Green Light,B7C894
 1410,Parrot Green Light,8FB03E
-1411,Parrot Green Medium,629044
+1411,Parrot Green Medium,729200
 1412,Parrot Green Dark,4A8044
-1413,Parrot Green Very Dark,157248
+1413,Parrot Green Very Dark,447E15
 1414,Avocado Green Ultra Light,D1D885
 1501,Avocado Green Very Light,A5B05C
 1502,Avocado Green Light,79965D
@@ -202,22 +202,22 @@ code,name,color
 1505,Avocado Green Dark,2F3929
 1506,Black Avocado Green,273123
 1507,Avocado Green Very Dark,4C5F39
-1508,Green Gray Dark,4C5F39
+1508,Green Gray Dark,48511F
 1509,Green Gray Medium,8D9578
 1510,Green Gray,8C9C7B
 1511,Fern Green Very Light,B3C7BE
 1512,Fern Green Light,89A48C
 1513,Fern Green,779079
-1514,Fern Green Dark,005335
-1601,Pine Green Dark,005B3C
+1514,Fern Green Dark,3C522F
+1601,Pine Green Dark,3C5C2F
 1602,Pine Green Medium,466A50
 1603,Pine Green,A1B982
 1604,Yellow Green Very Light,C3DFA4
 1605,Khaki Green Light,A5A159
 1606,Khaki Green Medium,93853B
 1607,Khaki Green Dark,756434
-1608,Moss Green Dark,5F7044
-1609,Moss Green,7D883F
+1608,Moss Green Dark,616500
+1609,Moss Green,939300
 1610,Olive Green Light,BCAE32
 1611,Olive Green Medium,92943C
 1612,Olive Green,7F7B3D
@@ -243,7 +243,7 @@ code,name,color
 1804,Pearl Gray Very Light,E2DDDA
 1805,Beaver Gray Very Light,CBD3C9
 1806,Shell Gray Medium,CBBABB
-1807,Shell Gray Medium,B5A9A6
+1807,Shell Gray Medium,A99C9E
 1808,Shell Gray Dark,8C8787
 1809,Ash Gray Very Light,4C5050
 1810,Beaver Brown Ultra Dark,383240
@@ -266,12 +266,12 @@ code,name,color
 1913,Beige Brown Dark,724238
 1914,Beige Brown Very Dark,603438
 2001,Mocha Brown Very Light,E3DBC9
-2002,Mocha Brown Medium,8F7F70
+2002,Mocha Brown Medium,927F65
 2003,Mocha Brown Very Dark,5E423A
 2004,Black Brown,2A0B0C
 2005,Coffee Brown Ultra Dark,5F2629
 2006,Coffee Brown Very Dark,44231A
-2007,Coffee Brown Dark,724238
+2007,Coffee Brown Dark,63332B
 2008,Brown Medium,7B4529
 2009,Brown Light,A75534
 2010,Brown Very Light,CD7B3A
@@ -321,11 +321,11 @@ code,name,color
 2312,Desert Sand Very Dark,CC8D7B
 2313,Tawny,FAB493
 2314,Tawny Very Light,FFE4CA
-2400,Black,001423
+2400,Black,000000
 2401,Snow White,FFFFFF
 2402,Winter White,FFFEF2
-2403,Winter White,FFFDE8
-2404,Ecru,FFEACD
+2403,Winter White,FEFDF0
+2404,Ecru,F3E8D1
 2501,Garnet Very Dark,712B2F
 2502,Terra Cotta Very Dark,A71C20
 2503,Apricot Light,FABEAF
@@ -334,15 +334,15 @@ code,name,color
 2506,Peacock Blue Very Dark,007093
 2507,Turquoise Ultra Very Dark,005A6C
 2508,Gray Green Dark,3C7C87
-2509,Straw Dark,FDB813
-2510,Straw,E8C31E
+2509,Straw Dark,EAAB49
+2510,Straw,C49D4C
 2511,Straw Light,FFF2BE
 2512,Yellow Ultra Pale,FFE9BA
-2513,Golden Brown Pale,FCAF17
-2514,Straw Very Dark,EB9123
+2513,Golden Brown Pale,F4A65D
+2514,Straw Very Dark,E08B35
 2601,Rosewood Light,A4756A
 2602,Golden Brown Dark,682900
-2603,Pine Green Dark,4C5F39
+2603,Pine Green Dark,455C36
 2604,Celadon Green Light,9EC898
 2605,Terra Cotta Ultra Very Light,FBBEA7
 2606,Garnet Dark,6D0304
@@ -353,7 +353,7 @@ code,name,color
 2611,Antique Violet Very Light,D6B4B6
 2612,Antique Violet Light,B49AAC
 2613,Antique Violet Dark,8E738E
-2614,Antique Violet Dark,5A264B
+2614,Antique Violet Dark,5E445E
 2701,Navy Blue Dark,00143F
 2702,Cornflower Blue,456AA5
 2703,Moss Green Light,D5D53F
@@ -367,4 +367,4 @@ code,name,color
 2711,Lavender Medium,9A95C9
 2712,Lavender Light,F9CBDF
 2713,Plum Very Light,DB93C0
-2714,Violet Very Dark,7E3F98
+2714,Violet Very Dark,731F62
