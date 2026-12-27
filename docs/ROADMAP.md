@@ -258,7 +258,7 @@ Versions 0.9 are for a few testers. What they find is fixed before 1.0.
 - ☑ "About Labra" shows the version and all licences, with links to the website, the privacy policy, the source code and a place to report problems
 - ☑ [A page for testers](TESTING.md)
 - ☑ Version 0.9.0 is on GitHub, and the website has the downloads
-- ☐ Version 0.9.1, which reads PDFs of Bizzilla 1.5 completely, is on GitHub and the website
+- ☑ Version 0.9.1, which reads PDFs of Bizzilla 1.5 completely, is on GitHub and the website
 - ☐ A few stitchers have tried it with their own patterns
 - ☐ The app is registered for Android's developer verification, which Google plans for all apps in 2027
 - ☐ Version 1.0.0
