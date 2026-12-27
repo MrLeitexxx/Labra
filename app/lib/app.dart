@@ -9,7 +9,7 @@ import 'screens/home_screen.dart';
 const appName = 'Labra';
 
 /// The same as in pubspec.yaml, which a test checks.
-const appVersion = '0.9.0';
+const appVersion = '0.9.1';
 
 class LabraApp extends StatelessWidget {
   const LabraApp({super.key, required this.data, this.files});
