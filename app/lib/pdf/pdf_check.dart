@@ -71,6 +71,9 @@ import 'thread_picker.dart';
   if (counts.isNotEmpty && different == 0) {
     notes.add(texts.countsMatch(counts.length));
   }
+  if (draft.splitCells.length case final split when split > 0) {
+    notes.add(texts.problemUnclear(split, numbers.format(split)));
+  }
   if (draft.symbols.any((s) => s.use == SymbolUse.half && s.count > 0)) {
     notes.add(texts.halvesNote);
   }

@@ -86,6 +86,33 @@ class PdfDraft {
         if (all.length == 1 && !sureCorners.containsKey((cell, all.first))) all,
   ].length;
 
+  /// Squares with two triangles of two colours. A ¾ and a ¼ stitch together
+  /// fill the square just like two ¾ stitches, so many programs draw both alike.
+  late final Set<int> splitCells = {
+    if (!isCornerSure && !_showsSmaller)
+      for (final MapEntry(key: cell, value: corners) in corners.entries)
+        if (corners.length == 2 &&
+            corners.values.toSet().length == 2 &&
+            corners.keys.first.opposite == corners.keys.last &&
+            corners.keys.every(
+              (c) => sureCorners[(cell, c)] == CornerMeaning.threeQuarter,
+            ))
+          cell,
+  };
+
+  /// Whether there is a square with a triangle and a smaller colour, so that two
+  /// triangles are two ¾ stitches for sure.
+  bool get _showsSmaller => corners.entries.any(
+    (e) =>
+        e.value.values.toSet().length > 1 &&
+        e.value.keys.any(
+          (c) => sureCorners[(e.key, c)] == CornerMeaning.quarter,
+        ) &&
+        e.value.keys.any(
+          (c) => sureCorners[(e.key, c)] == CornerMeaning.threeQuarter,
+        ),
+  );
+
   /// Whether every symbol and every kind of line has a thread.
   bool get isComplete =>
       symbols.every(
@@ -209,17 +236,19 @@ class PdfDraft {
       }
     }
     for (final (x, y, symbol) in knots) {
-      if (symbols[symbol].use == SymbolUse.nothing) continue;
+      final DraftSymbol(:use, :millimetres) = symbols[symbol];
+      if (use == SymbolUse.nothing) continue;
       ornaments.add(
         Ornament(
-          symbols[symbol].use.ornament ?? OrnamentKind.knot,
+          use.ornament ?? OrnamentKind.knot,
           x,
           y,
           colors[symbol],
+          millimetres: use == SymbolUse.bead ? millimetres : null,
         ),
       );
     }
-    final unclear = isCornerSure ? 0 : singleCorners;
+    final unclear = isCornerSure ? 0 : singleCorners + splitCells.length;
     final opened = OpenedChart(
       Chart(
         title: title,
@@ -249,6 +278,7 @@ class PdfDraft {
           if (!isCornerSure)
             for (final MapEntry(key: cell, value: at) in corners.entries)
               if (at.keys.any((c) => !sureCorners.containsKey((cell, c)))) cell,
+          ...splitCells,
         },
       ),
       problems: [
@@ -328,6 +358,7 @@ class DraftSymbol {
     this.use = SymbolUse.stitch,
     this.thread,
     this.isGuess = false,
+    this.millimetres,
   });
 
   /// What is behind it, or its own colour if that is white.
@@ -348,6 +379,9 @@ class DraftSymbol {
 
   /// Whether [thread] is only likely.
   bool isGuess;
+
+  /// The size of the beads, if the list says it.
+  final double? millimetres;
 }
 
 /// A way to draw lines, and what it means.

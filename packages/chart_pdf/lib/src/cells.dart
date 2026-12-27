@@ -43,6 +43,9 @@ class _Sight {
   /// Can only be a knot, because the symbols of this chart are letters.
   bool isDecoration;
 
+  /// Is only an outline.
+  bool isLine = false;
+
   /// The middle, in squares of the whole chart.
   final double cx, cy;
   final double width, height;
@@ -88,6 +91,119 @@ class Area {
     max(bottom, other.bottom),
     isTurned: isTurned,
   );
+}
+
+/// A French knot or a bead that is drawn as a disc with the symbol of its
+/// thread, and with another ring if it is a bead.
+class DrawnOrnament {
+  const DrawnOrnament(this.disc, this.symbol, this.parts, this.shape);
+
+  final Mark disc;
+
+  /// Where its symbol is.
+  final (double left, double top, double right, double bottom) symbol;
+
+  /// Everything that it consists of, each a [Mark] or a [Box].
+  final Set<Object> parts;
+
+  /// The same number for the same symbol with the same rings.
+  final int shape;
+
+  Area areaOn(int page, {bool isTurned = false}) => Area(
+    page,
+    symbol.$1,
+    symbol.$2,
+    symbol.$3,
+    symbol.$4,
+    isTurned: isTurned,
+  );
+}
+
+/// The ornaments on [page], if they are drawn like that. Only in a chart with
+/// letters, because a drawn symbol can look like this too.
+List<DrawnOrnament> ornamentsOn(PdfPage page, ShapeBook shapes) {
+  bool isRing(Mark m) {
+    if ((m.width - m.height).abs() > m.size * .04) return false;
+    final points = shapes.pointsOf(m.shape);
+    // The points of its curves are a little outside.
+    return points != null &&
+        points.length > 8 &&
+        points.every((p) {
+          final far = sqrt(pow(p.$1 - .5, 2) + pow(p.$2 - .5, 2));
+          return far > .46 && far < .62;
+        });
+  }
+
+  final drawn = [
+    for (final m in page.marks)
+      if (m.kind != MarkKind.char) m,
+  ];
+  final result = <DrawnOrnament>[];
+  for (var i = 0; i < drawn.length; i++) {
+    final disc = drawn[i];
+    if (disc.kind != MarkKind.fill || !isRing(disc)) continue;
+    bool isIn(double left, double top, double right, double bottom) =>
+        left > disc.left &&
+        top > disc.top &&
+        right < disc.right &&
+        bottom < disc.bottom &&
+        max(right - left, bottom - top) < disc.size * .75;
+    // Everything in it is drawn right after it.
+    final rings = <Mark>[], symbol = <Mark>[];
+    for (final m in drawn.skip(i + 1)) {
+      if (symbol.isEmpty &&
+          m.kind == MarkKind.stroke &&
+          (m.x - disc.x).abs() < disc.size * .05 &&
+          (m.y - disc.y).abs() < disc.size * .05 &&
+          m.size < disc.size * 1.05 &&
+          isRing(m)) {
+        rings.add(m);
+      } else if (m.kind == MarkKind.fill &&
+          isIn(m.left, m.top, m.right, m.bottom)) {
+        symbol.add(m);
+      } else {
+        break;
+      }
+    }
+    final boxes = [
+      for (final b in page.boxes)
+        if (isIn(b.left, b.top, b.right, b.bottom)) b,
+    ];
+    final pieces = [
+      for (final m in symbol) (m.left, m.top, m.right, m.bottom),
+      for (final b in boxes) (b.left, b.top, b.right, b.bottom),
+    ];
+    if (pieces.isEmpty) continue;
+    // The same pieces can be at other places in another symbol.
+    final places = shapes.outline(
+      [
+        for (final (left, top, right, bottom) in pieces)
+          [(left, top), (right, bottom)],
+      ],
+      disc.left,
+      disc.top,
+      disc.size,
+      isFilled: true,
+    );
+    final forms = symbol.map((m) => m.shape).join(' ');
+    result.add(
+      DrawnOrnament(
+        disc,
+        pieces.reduce(
+          (a, b) => (
+            min(a.$1, b.$1),
+            min(a.$2, b.$2),
+            max(a.$3, b.$3),
+            max(a.$4, b.$4),
+          ),
+        ),
+        {disc, ...rings, ...symbol, ...boxes},
+        shapes.named('ornament ${rings.length} $places $forms'),
+      ),
+    );
+    i += rings.length + symbol.length;
+  }
+  return result;
 }
 
 /// How a square can look: a symbol, or only a colour.
@@ -199,6 +315,13 @@ class _CellReader {
   final List<ChartPart> parts;
   final ShapeBook shapes;
   final result = CellMap();
+
+  /// Knots in the middle of a square that look like those on the lines. They can
+  /// be only the edge of one that has a letter too.
+  final _rings = <_Sight>[];
+
+  /// Knots and beads that show it by how they are drawn.
+  final _ornaments = <_Sight>[];
   final _looks = <String, int>{};
   final _samplesOf = <(int look, int part), int>{};
 
@@ -218,6 +341,12 @@ class _CellReader {
       final x = _tidy(sight.cx), y = _tidy(sight.cy);
       if (knots.add((x, y, sight.shape))) {
         result.between.add((x, y, _lookOf([sight], isKnot: true)));
+      }
+    }
+    for (final sight in _ornaments) {
+      final x = _tidy(sight.cx), y = _tidy(sight.cy);
+      if (knots.add((x, y, sight.shape))) {
+        result.between.add((x, y, _lookOf([sight])));
       }
     }
     final cells = <(int part, int column, int row), List<_Sight>>{};
@@ -338,6 +467,13 @@ class _CellReader {
       }
     }
 
+    for (final s in _rings) {
+      result.between.add((
+        _tidy(s.cx),
+        _tidy(s.cy),
+        _lookOf([s], isKnot: true),
+      ));
+    }
     _knotsOnDiscs(cells);
     _colorsOnly();
     for (final MapEntry(:key, :value) in result.whole.entries) {
@@ -559,7 +695,65 @@ class _CellReader {
     }
   }
 
+  List<DrawnOrnament> _ornamentsOf(ChartPart part) => [
+    for (final o in ornamentsOn(part.page, shapes))
+      if (part.grid.has(o.disc.x, o.disc.y) &&
+          o.disc.size < part.grid.pitch * 1.1)
+        o,
+  ];
+
+  static bool _isLetters(List<_Sight> sights) =>
+      sights.every((s) => s.isChar || s.isDecoration);
+
+  /// Whether the symbols are letters. A page can also have only knots.
+  late final bool _hasLetters = parts.any((part) {
+    final sights = _sightsBut(0, part, {
+      for (final o in _ornamentsOf(part)) ...o.parts,
+    });
+    return sights.any((s) => s.isChar) && _isLetters(sights);
+  });
+
   List<_Sight> _sights(int index, ChartPart part) {
+    final ChartPart(:page, :grid, :place) = part;
+    final ornaments = _ornamentsOf(part);
+    if (ornaments.isNotEmpty) {
+      final others = _sightsBut(index, part, {
+        for (final o in ornaments) ...o.parts,
+      });
+      // Where the symbols are drawn too, a disc can be a part of one.
+      if (_isLetters(others) || _hasLetters) {
+        for (final DrawnOrnament(:disc, :shape, :areaOn) in ornaments) {
+          final (cx, cy) = place.of(
+            grid,
+            grid.columnAt(disc.x),
+            grid.rowAt(disc.y),
+          );
+          final area = areaOn(page.index, isTurned: place.isTurned);
+          _ornaments.add(
+            _Sight(
+              index,
+              shape,
+              disc.size / grid.pitch,
+              disc.color,
+              false,
+              false,
+              cx,
+              cy,
+              disc.width / grid.pitchX,
+              disc.height / grid.pitchY,
+              area,
+              area,
+            ),
+          );
+        }
+        return others;
+      }
+    }
+    return _sightsBut(index, part, const {});
+  }
+
+  /// Everything that could be a symbol, without [known].
+  List<_Sight> _sightsBut(int index, ChartPart part, Set<Object> known) {
     final ChartPart(:page, :grid, :place) = part;
     final found = <_Sight>[];
     void add(
@@ -602,7 +796,7 @@ class _CellReader {
     }
     for (final m in page.marks) {
       final size = max(m.width, m.height) / pitch;
-      if (size > 1.3) continue;
+      if (size > 1.3 || known.contains(m)) continue;
       switch (m.kind) {
         case MarkKind.char:
           break;
@@ -628,6 +822,7 @@ class _CellReader {
     for (final b in page.boxes) {
       final w = b.width / pitch, h = b.height / pitch;
       if (max(w, h) > .8 || max(w, h) < .12 || min(w, h) < .06) continue;
+      if (known.contains(b)) continue;
       final aspect = (w / h * 5).round();
       final shape = shapes.named('box $aspect');
       add(
@@ -643,7 +838,7 @@ class _CellReader {
     // Symbols that are drawn with a pen. Lines from corner to corner, or to
     // the middle of a side, are stitches.
     for (final m in page.marks) {
-      if (m.kind != MarkKind.stroke) continue;
+      if (m.kind != MarkKind.stroke || known.contains(m)) continue;
       final size = max(m.width, m.height) / pitch;
       if (size > .95 || size < .12) continue;
       // A piece of the grid.
@@ -659,7 +854,9 @@ class _CellReader {
           )) {
         continue;
       }
+      final before = found.length;
       add(m.shape, m.size, m.color, m.left, m.top, m.right, m.bottom);
+      if (found.length > before) found.last.isLine = true;
     }
     // Charts with letters or pictures don't draw other symbols, so the rest is
     // decoration.
@@ -724,7 +921,7 @@ class _CellReader {
           .fold(0, (sum, e) => sum + e.value);
       homes[key] = near * 2 > total ? ((x + .5) / 8, (y + .5) / 8) : null;
     }
-    final inside = <_Sight>[], between = <_Sight>[];
+    final inside = <_Sight>[], between = <_Sight>[], open = <_Sight>[];
     for (final s in sights) {
       final home = homes[kindOf(s)];
       final isAtHome =
@@ -737,9 +934,20 @@ class _CellReader {
           (home.$2 - s.y).abs() < .25;
       // Small symbols of part stitches are in any corner.
       if (isAtHome || isInside(s)) {
-        if (!s.isDecoration) inside.add(s);
+        (s.isDecoration ? open : inside).add(s);
       } else {
         between.add(s);
+      }
+    }
+    // Something round alone in a square is a knot if there are more of them on
+    // the lines. Otherwise at least say that it is there.
+    final taken = {for (final s in inside) (s.column, s.row)};
+    final knots = {for (final s in between) kindOf(s)};
+    for (final s in open) {
+      if (knots.contains(kindOf(s))) {
+        _rings.add(s);
+      } else if (!s.isLine && taken.add((s.column, s.row))) {
+        result.ignored++;
       }
     }
     return (inside, between);

@@ -1,0 +1,454 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<chart>
+<format comments01="Open Cross Stitch format, see https://www.ursasoftware.com/OXSFormat/"/>
+<properties oxsversion="1.0" software="Bizzilla" software_version="" chartheight="50" chartwidth="60" charttitle="Every kind" author="A. Designer" copyright="2026 A. Designer" instructions="" stitchesperinch="14" stitchesperinch_y="14" palettecount="20"/>
+<palette>
+<palette_item index="0" number="cloth" name="cloth" color="141E5A" printcolor="141E5A" blendcolor="nil" comments="Aida" strands="2" symbol="0" dashpattern="" bsstrands="1" bscolor="141E5A"/>
+<palette_item index="1" number="DMC 310" name="Black" color="000000" printcolor="000000" blendcolor="nil" comments="" strands="2" symbol="1" dashpattern="" bsstrands="1" bscolor="000000"/>
+<palette_item index="2" number="DMC B5200" name="Snow White" color="FFFFFF" printcolor="FFFFFF" blendcolor="nil" comments="" strands="2" symbol="2" dashpattern="" bsstrands="1" bscolor="FFFFFF"/>
+<palette_item index="3" number="DMC Ecru" name="Ecru" color="F0EADA" printcolor="F0EADA" blendcolor="nil" comments="" strands="2" symbol="3" dashpattern="" bsstrands="1" bscolor="F0EADA"/>
+<palette_item index="4" number="DMC 01" name="White Tin" color="E3E3E6" printcolor="E3E3E6" blendcolor="nil" comments="" strands="2" symbol="4" dashpattern="" bsstrands="1" bscolor="E3E3E6"/>
+<palette_item index="5" number="DMC 35" name="Fuchsia Very Dark" color="46052D" printcolor="46052D" blendcolor="nil" comments="" strands="2" symbol="5" dashpattern="" bsstrands="1" bscolor="46052D"/>
+<palette_item index="6" number="DMC 321" name="Red" color="C72B3B" printcolor="C72B3B" blendcolor="nil" comments="" strands="2" symbol="6" dashpattern="" bsstrands="1" bscolor="C72B3B"/>
+<palette_item index="7" number="Anchor 403" name="Black" color="010101" printcolor="010101" blendcolor="nil" comments="" strands="2" symbol="7" dashpattern="" bsstrands="1" bscolor="010101"/>
+<palette_item index="8" number="Anchor 9046" name="Christmas Red" color="BE2716" printcolor="BE2716" blendcolor="nil" comments="" strands="2" symbol="8" dashpattern="" bsstrands="1" bscolor="BE2716"/>
+<palette_item index="9" number="Madeira 0108" name="Topaz" color="FFCF30" printcolor="FFCF30" blendcolor="nil" comments="" strands="2" symbol="9" dashpattern="" bsstrands="1" bscolor="FFCF30"/>
+<palette_item index="10" number="Madeira 1505" name="Avocado Green Dark" color="2F3929" printcolor="2F3929" blendcolor="nil" comments="" strands="2" symbol="10" dashpattern="" bsstrands="1" bscolor="2F3929"/>
+<palette_item index="11" number="Cosmo 105" name="" color="E57F95" printcolor="E57F95" blendcolor="nil" comments="" strands="2" symbol="11" dashpattern="" bsstrands="1" bscolor="E57F95"/>
+<palette_item index="12" number="Cosmo 706" name="" color="9A5D26" printcolor="9A5D26" blendcolor="nil" comments="" strands="2" symbol="12" dashpattern="" bsstrands="1" bscolor="9A5D26"/>
+<palette_item index="13" number="DMC 310 + DMC 3799" name="Black + Pewter Gray Vy Dk" color="2E2E2E" printcolor="2E2E2E" blendcolor="nil" comments="" strands="2" symbol="13" dashpattern="" bsstrands="1" bscolor="2E2E2E"/>
+<palette_item index="14" number="DMC 321 + DMC 666" name="Red + Bright Red" color="D6253F" printcolor="D6253F" blendcolor="nil" comments="" strands="2" symbol="14" dashpattern="" bsstrands="1" bscolor="D6253F"/>
+<palette_item index="15" number="DMC B5200 + DMC 3325" name="Snow White + Baby Blue Light" color="DFEAF3" printcolor="DFEAF3" blendcolor="nil" comments="" strands="2" symbol="15" dashpattern="" bsstrands="1" bscolor="DFEAF3"/>
+<palette_item index="16" number="DMC 01 + DMC 35" name="White Tin + Fuchsia Very Dark" color="ACA7AB" printcolor="ACA7AB" blendcolor="nil" comments="" strands="2" symbol="16" dashpattern="" bsstrands="1" bscolor="ACA7AB"/>
+<palette_item index="17" number="" name="#12C84D" color="12C84D" printcolor="12C84D" blendcolor="nil" comments="" strands="2" symbol="17" dashpattern="" bsstrands="1" bscolor="12C84D"/>
+<palette_item index="18" number="DMC 898" name="Coffee Brown Vy Dk" color="492A13" printcolor="492A13" blendcolor="nil" comments="" strands="2" symbol="18" dashpattern="" bsstrands="1" bscolor="492A13"/>
+<palette_item index="19" number="DMC 702" name="Kelly Green" color="47A72F" printcolor="47A72F" blendcolor="nil" comments="" strands="2" symbol="19" dashpattern="" bsstrands="1" bscolor="47A72F"/>
+<palette_item index="20" number="DMC 797" name="Royal Blue" color="13477D" printcolor="13477D" blendcolor="nil" comments="" strands="2" symbol="20" dashpattern="" bsstrands="1" bscolor="13477D"/>
+</palette>
+<fullstitches>
+<stitch x="0" y="0" palindex="1"/>
+<stitch x="1" y="0" palindex="1"/>
+<stitch x="2" y="0" palindex="1"/>
+<stitch x="3" y="0" palindex="1"/>
+<stitch x="4" y="0" palindex="1"/>
+<stitch x="6" y="0" palindex="2"/>
+<stitch x="7" y="0" palindex="2"/>
+<stitch x="8" y="0" palindex="2"/>
+<stitch x="9" y="0" palindex="2"/>
+<stitch x="10" y="0" palindex="2"/>
+<stitch x="12" y="0" palindex="3"/>
+<stitch x="13" y="0" palindex="3"/>
+<stitch x="14" y="0" palindex="3"/>
+<stitch x="15" y="0" palindex="3"/>
+<stitch x="16" y="0" palindex="3"/>
+<stitch x="18" y="0" palindex="4"/>
+<stitch x="19" y="0" palindex="4"/>
+<stitch x="20" y="0" palindex="4"/>
+<stitch x="21" y="0" palindex="4"/>
+<stitch x="22" y="0" palindex="4"/>
+<stitch x="24" y="0" palindex="5"/>
+<stitch x="25" y="0" palindex="5"/>
+<stitch x="26" y="0" palindex="5"/>
+<stitch x="27" y="0" palindex="5"/>
+<stitch x="28" y="0" palindex="5"/>
+<stitch x="30" y="0" palindex="6"/>
+<stitch x="31" y="0" palindex="6"/>
+<stitch x="32" y="0" palindex="6"/>
+<stitch x="33" y="0" palindex="6"/>
+<stitch x="34" y="0" palindex="6"/>
+<stitch x="36" y="0" palindex="7"/>
+<stitch x="37" y="0" palindex="7"/>
+<stitch x="38" y="0" palindex="7"/>
+<stitch x="39" y="0" palindex="7"/>
+<stitch x="40" y="0" palindex="7"/>
+<stitch x="42" y="0" palindex="8"/>
+<stitch x="43" y="0" palindex="8"/>
+<stitch x="44" y="0" palindex="8"/>
+<stitch x="45" y="0" palindex="8"/>
+<stitch x="46" y="0" palindex="8"/>
+<stitch x="48" y="0" palindex="9"/>
+<stitch x="49" y="0" palindex="9"/>
+<stitch x="50" y="0" palindex="9"/>
+<stitch x="51" y="0" palindex="9"/>
+<stitch x="52" y="0" palindex="9"/>
+<stitch x="54" y="0" palindex="10"/>
+<stitch x="55" y="0" palindex="10"/>
+<stitch x="56" y="0" palindex="10"/>
+<stitch x="57" y="0" palindex="10"/>
+<stitch x="58" y="0" palindex="10"/>
+<stitch x="0" y="1" palindex="1"/>
+<stitch x="1" y="1" palindex="1"/>
+<stitch x="2" y="1" palindex="1"/>
+<stitch x="3" y="1" palindex="1"/>
+<stitch x="4" y="1" palindex="1"/>
+<stitch x="6" y="1" palindex="2"/>
+<stitch x="7" y="1" palindex="2"/>
+<stitch x="8" y="1" palindex="2"/>
+<stitch x="9" y="1" palindex="2"/>
+<stitch x="10" y="1" palindex="2"/>
+<stitch x="12" y="1" palindex="3"/>
+<stitch x="13" y="1" palindex="3"/>
+<stitch x="14" y="1" palindex="3"/>
+<stitch x="15" y="1" palindex="3"/>
+<stitch x="16" y="1" palindex="3"/>
+<stitch x="18" y="1" palindex="4"/>
+<stitch x="19" y="1" palindex="4"/>
+<stitch x="20" y="1" palindex="4"/>
+<stitch x="21" y="1" palindex="4"/>
+<stitch x="22" y="1" palindex="4"/>
+<stitch x="24" y="1" palindex="5"/>
+<stitch x="25" y="1" palindex="5"/>
+<stitch x="26" y="1" palindex="5"/>
+<stitch x="27" y="1" palindex="5"/>
+<stitch x="28" y="1" palindex="5"/>
+<stitch x="30" y="1" palindex="6"/>
+<stitch x="31" y="1" palindex="6"/>
+<stitch x="32" y="1" palindex="6"/>
+<stitch x="33" y="1" palindex="6"/>
+<stitch x="34" y="1" palindex="6"/>
+<stitch x="36" y="1" palindex="7"/>
+<stitch x="37" y="1" palindex="7"/>
+<stitch x="38" y="1" palindex="7"/>
+<stitch x="39" y="1" palindex="7"/>
+<stitch x="40" y="1" palindex="7"/>
+<stitch x="42" y="1" palindex="8"/>
+<stitch x="43" y="1" palindex="8"/>
+<stitch x="44" y="1" palindex="8"/>
+<stitch x="45" y="1" palindex="8"/>
+<stitch x="46" y="1" palindex="8"/>
+<stitch x="48" y="1" palindex="9"/>
+<stitch x="49" y="1" palindex="9"/>
+<stitch x="50" y="1" palindex="9"/>
+<stitch x="51" y="1" palindex="9"/>
+<stitch x="52" y="1" palindex="9"/>
+<stitch x="54" y="1" palindex="10"/>
+<stitch x="55" y="1" palindex="10"/>
+<stitch x="56" y="1" palindex="10"/>
+<stitch x="57" y="1" palindex="10"/>
+<stitch x="58" y="1" palindex="10"/>
+<stitch x="0" y="2" palindex="1"/>
+<stitch x="1" y="2" palindex="1"/>
+<stitch x="2" y="2" palindex="1"/>
+<stitch x="3" y="2" palindex="1"/>
+<stitch x="4" y="2" palindex="1"/>
+<stitch x="6" y="2" palindex="2"/>
+<stitch x="7" y="2" palindex="2"/>
+<stitch x="8" y="2" palindex="2"/>
+<stitch x="9" y="2" palindex="2"/>
+<stitch x="10" y="2" palindex="2"/>
+<stitch x="12" y="2" palindex="3"/>
+<stitch x="13" y="2" palindex="3"/>
+<stitch x="14" y="2" palindex="3"/>
+<stitch x="15" y="2" palindex="3"/>
+<stitch x="16" y="2" palindex="3"/>
+<stitch x="18" y="2" palindex="4"/>
+<stitch x="19" y="2" palindex="4"/>
+<stitch x="20" y="2" palindex="4"/>
+<stitch x="21" y="2" palindex="4"/>
+<stitch x="22" y="2" palindex="4"/>
+<stitch x="24" y="2" palindex="5"/>
+<stitch x="25" y="2" palindex="5"/>
+<stitch x="26" y="2" palindex="5"/>
+<stitch x="27" y="2" palindex="5"/>
+<stitch x="28" y="2" palindex="5"/>
+<stitch x="30" y="2" palindex="6"/>
+<stitch x="31" y="2" palindex="6"/>
+<stitch x="32" y="2" palindex="6"/>
+<stitch x="33" y="2" palindex="6"/>
+<stitch x="34" y="2" palindex="6"/>
+<stitch x="36" y="2" palindex="7"/>
+<stitch x="37" y="2" palindex="7"/>
+<stitch x="38" y="2" palindex="7"/>
+<stitch x="39" y="2" palindex="7"/>
+<stitch x="40" y="2" palindex="7"/>
+<stitch x="42" y="2" palindex="8"/>
+<stitch x="43" y="2" palindex="8"/>
+<stitch x="44" y="2" palindex="8"/>
+<stitch x="45" y="2" palindex="8"/>
+<stitch x="46" y="2" palindex="8"/>
+<stitch x="48" y="2" palindex="9"/>
+<stitch x="49" y="2" palindex="9"/>
+<stitch x="50" y="2" palindex="9"/>
+<stitch x="51" y="2" palindex="9"/>
+<stitch x="52" y="2" palindex="9"/>
+<stitch x="54" y="2" palindex="10"/>
+<stitch x="55" y="2" palindex="10"/>
+<stitch x="56" y="2" palindex="10"/>
+<stitch x="57" y="2" palindex="10"/>
+<stitch x="58" y="2" palindex="10"/>
+<stitch x="0" y="3" palindex="1"/>
+<stitch x="1" y="3" palindex="1"/>
+<stitch x="2" y="3" palindex="1"/>
+<stitch x="3" y="3" palindex="1"/>
+<stitch x="4" y="3" palindex="1"/>
+<stitch x="6" y="3" palindex="2"/>
+<stitch x="7" y="3" palindex="2"/>
+<stitch x="8" y="3" palindex="2"/>
+<stitch x="9" y="3" palindex="2"/>
+<stitch x="10" y="3" palindex="2"/>
+<stitch x="12" y="3" palindex="3"/>
+<stitch x="13" y="3" palindex="3"/>
+<stitch x="14" y="3" palindex="3"/>
+<stitch x="15" y="3" palindex="3"/>
+<stitch x="16" y="3" palindex="3"/>
+<stitch x="18" y="3" palindex="4"/>
+<stitch x="19" y="3" palindex="4"/>
+<stitch x="20" y="3" palindex="4"/>
+<stitch x="21" y="3" palindex="4"/>
+<stitch x="22" y="3" palindex="4"/>
+<stitch x="24" y="3" palindex="5"/>
+<stitch x="25" y="3" palindex="5"/>
+<stitch x="26" y="3" palindex="5"/>
+<stitch x="27" y="3" palindex="5"/>
+<stitch x="28" y="3" palindex="5"/>
+<stitch x="30" y="3" palindex="6"/>
+<stitch x="31" y="3" palindex="6"/>
+<stitch x="32" y="3" palindex="6"/>
+<stitch x="33" y="3" palindex="6"/>
+<stitch x="34" y="3" palindex="6"/>
+<stitch x="36" y="3" palindex="7"/>
+<stitch x="37" y="3" palindex="7"/>
+<stitch x="38" y="3" palindex="7"/>
+<stitch x="39" y="3" palindex="7"/>
+<stitch x="40" y="3" palindex="7"/>
+<stitch x="42" y="3" palindex="8"/>
+<stitch x="43" y="3" palindex="8"/>
+<stitch x="44" y="3" palindex="8"/>
+<stitch x="45" y="3" palindex="8"/>
+<stitch x="46" y="3" palindex="8"/>
+<stitch x="48" y="3" palindex="9"/>
+<stitch x="49" y="3" palindex="9"/>
+<stitch x="50" y="3" palindex="9"/>
+<stitch x="51" y="3" palindex="9"/>
+<stitch x="52" y="3" palindex="9"/>
+<stitch x="54" y="3" palindex="10"/>
+<stitch x="55" y="3" palindex="10"/>
+<stitch x="56" y="3" palindex="10"/>
+<stitch x="57" y="3" palindex="10"/>
+<stitch x="58" y="3" palindex="10"/>
+<stitch x="0" y="5" palindex="11"/>
+<stitch x="1" y="5" palindex="11"/>
+<stitch x="2" y="5" palindex="11"/>
+<stitch x="3" y="5" palindex="11"/>
+<stitch x="4" y="5" palindex="11"/>
+<stitch x="6" y="5" palindex="12"/>
+<stitch x="7" y="5" palindex="12"/>
+<stitch x="8" y="5" palindex="12"/>
+<stitch x="9" y="5" palindex="12"/>
+<stitch x="10" y="5" palindex="12"/>
+<stitch x="12" y="5" palindex="13"/>
+<stitch x="13" y="5" palindex="13"/>
+<stitch x="14" y="5" palindex="13"/>
+<stitch x="15" y="5" palindex="13"/>
+<stitch x="16" y="5" palindex="13"/>
+<stitch x="18" y="5" palindex="14"/>
+<stitch x="19" y="5" palindex="14"/>
+<stitch x="20" y="5" palindex="14"/>
+<stitch x="21" y="5" palindex="14"/>
+<stitch x="22" y="5" palindex="14"/>
+<stitch x="24" y="5" palindex="15"/>
+<stitch x="25" y="5" palindex="15"/>
+<stitch x="26" y="5" palindex="15"/>
+<stitch x="27" y="5" palindex="15"/>
+<stitch x="28" y="5" palindex="15"/>
+<stitch x="30" y="5" palindex="16"/>
+<stitch x="31" y="5" palindex="16"/>
+<stitch x="32" y="5" palindex="16"/>
+<stitch x="33" y="5" palindex="16"/>
+<stitch x="34" y="5" palindex="16"/>
+<stitch x="36" y="5" palindex="17"/>
+<stitch x="37" y="5" palindex="17"/>
+<stitch x="38" y="5" palindex="17"/>
+<stitch x="39" y="5" palindex="17"/>
+<stitch x="40" y="5" palindex="17"/>
+<stitch x="0" y="6" palindex="11"/>
+<stitch x="1" y="6" palindex="11"/>
+<stitch x="2" y="6" palindex="11"/>
+<stitch x="3" y="6" palindex="11"/>
+<stitch x="4" y="6" palindex="11"/>
+<stitch x="6" y="6" palindex="12"/>
+<stitch x="7" y="6" palindex="12"/>
+<stitch x="8" y="6" palindex="12"/>
+<stitch x="9" y="6" palindex="12"/>
+<stitch x="10" y="6" palindex="12"/>
+<stitch x="12" y="6" palindex="13"/>
+<stitch x="13" y="6" palindex="13"/>
+<stitch x="14" y="6" palindex="13"/>
+<stitch x="15" y="6" palindex="13"/>
+<stitch x="16" y="6" palindex="13"/>
+<stitch x="18" y="6" palindex="14"/>
+<stitch x="19" y="6" palindex="14"/>
+<stitch x="20" y="6" palindex="14"/>
+<stitch x="21" y="6" palindex="14"/>
+<stitch x="22" y="6" palindex="14"/>
+<stitch x="24" y="6" palindex="15"/>
+<stitch x="25" y="6" palindex="15"/>
+<stitch x="26" y="6" palindex="15"/>
+<stitch x="27" y="6" palindex="15"/>
+<stitch x="28" y="6" palindex="15"/>
+<stitch x="30" y="6" palindex="16"/>
+<stitch x="31" y="6" palindex="16"/>
+<stitch x="32" y="6" palindex="16"/>
+<stitch x="33" y="6" palindex="16"/>
+<stitch x="34" y="6" palindex="16"/>
+<stitch x="36" y="6" palindex="17"/>
+<stitch x="37" y="6" palindex="17"/>
+<stitch x="38" y="6" palindex="17"/>
+<stitch x="39" y="6" palindex="17"/>
+<stitch x="40" y="6" palindex="17"/>
+<stitch x="0" y="7" palindex="11"/>
+<stitch x="1" y="7" palindex="11"/>
+<stitch x="2" y="7" palindex="11"/>
+<stitch x="3" y="7" palindex="11"/>
+<stitch x="4" y="7" palindex="11"/>
+<stitch x="6" y="7" palindex="12"/>
+<stitch x="7" y="7" palindex="12"/>
+<stitch x="8" y="7" palindex="12"/>
+<stitch x="9" y="7" palindex="12"/>
+<stitch x="10" y="7" palindex="12"/>
+<stitch x="12" y="7" palindex="13"/>
+<stitch x="13" y="7" palindex="13"/>
+<stitch x="14" y="7" palindex="13"/>
+<stitch x="15" y="7" palindex="13"/>
+<stitch x="16" y="7" palindex="13"/>
+<stitch x="18" y="7" palindex="14"/>
+<stitch x="19" y="7" palindex="14"/>
+<stitch x="20" y="7" palindex="14"/>
+<stitch x="21" y="7" palindex="14"/>
+<stitch x="22" y="7" palindex="14"/>
+<stitch x="24" y="7" palindex="15"/>
+<stitch x="25" y="7" palindex="15"/>
+<stitch x="26" y="7" palindex="15"/>
+<stitch x="27" y="7" palindex="15"/>
+<stitch x="28" y="7" palindex="15"/>
+<stitch x="30" y="7" palindex="16"/>
+<stitch x="31" y="7" palindex="16"/>
+<stitch x="32" y="7" palindex="16"/>
+<stitch x="33" y="7" palindex="16"/>
+<stitch x="34" y="7" palindex="16"/>
+<stitch x="36" y="7" palindex="17"/>
+<stitch x="37" y="7" palindex="17"/>
+<stitch x="38" y="7" palindex="17"/>
+<stitch x="39" y="7" palindex="17"/>
+<stitch x="40" y="7" palindex="17"/>
+<stitch x="0" y="8" palindex="11"/>
+<stitch x="1" y="8" palindex="11"/>
+<stitch x="2" y="8" palindex="11"/>
+<stitch x="3" y="8" palindex="11"/>
+<stitch x="4" y="8" palindex="11"/>
+<stitch x="6" y="8" palindex="12"/>
+<stitch x="7" y="8" palindex="12"/>
+<stitch x="8" y="8" palindex="12"/>
+<stitch x="9" y="8" palindex="12"/>
+<stitch x="10" y="8" palindex="12"/>
+<stitch x="12" y="8" palindex="13"/>
+<stitch x="13" y="8" palindex="13"/>
+<stitch x="14" y="8" palindex="13"/>
+<stitch x="15" y="8" palindex="13"/>
+<stitch x="16" y="8" palindex="13"/>
+<stitch x="18" y="8" palindex="14"/>
+<stitch x="19" y="8" palindex="14"/>
+<stitch x="20" y="8" palindex="14"/>
+<stitch x="21" y="8" palindex="14"/>
+<stitch x="22" y="8" palindex="14"/>
+<stitch x="24" y="8" palindex="15"/>
+<stitch x="25" y="8" palindex="15"/>
+<stitch x="26" y="8" palindex="15"/>
+<stitch x="27" y="8" palindex="15"/>
+<stitch x="28" y="8" palindex="15"/>
+<stitch x="30" y="8" palindex="16"/>
+<stitch x="31" y="8" palindex="16"/>
+<stitch x="32" y="8" palindex="16"/>
+<stitch x="33" y="8" palindex="16"/>
+<stitch x="34" y="8" palindex="16"/>
+<stitch x="36" y="8" palindex="17"/>
+<stitch x="37" y="8" palindex="17"/>
+<stitch x="38" y="8" palindex="17"/>
+<stitch x="39" y="8" palindex="17"/>
+<stitch x="40" y="8" palindex="17"/>
+<stitch x="0" y="31" palindex="4"/>
+<stitch x="1" y="31" palindex="4"/>
+<stitch x="2" y="31" palindex="4"/>
+<stitch x="3" y="31" palindex="4"/>
+<stitch x="4" y="31" palindex="4"/>
+<stitch x="5" y="31" palindex="4"/>
+<stitch x="6" y="31" palindex="4"/>
+<stitch x="7" y="31" palindex="4"/>
+<stitch x="8" y="31" palindex="4"/>
+<stitch x="9" y="31" palindex="4"/>
+</fullstitches>
+<partstitches>
+<partstitch x="8" y="12" palindex1="1" palindex2="0" direction="3"/>
+<partstitch x="10" y="12" palindex1="1" palindex2="0" direction="4"/>
+<partstitch x="12" y="12" palindex1="1" palindex2="0" direction="2"/>
+<partstitch x="14" y="12" palindex1="0" palindex2="1" direction="1"/>
+<partstitch x="16" y="12" palindex1="1" palindex2="0" direction="1"/>
+<partstitch x="18" y="12" palindex1="0" palindex2="1" direction="2"/>
+<partstitch x="0" y="14" palindex1="6" palindex2="14" direction="2" threequarter="2"/>
+<partstitch x="2" y="14" palindex1="14" palindex2="6" direction="1" threequarter="1"/>
+<partstitch x="4" y="14" palindex1="6" palindex2="14" direction="1" threequarter="2"/>
+<partstitch x="6" y="14" palindex1="14" palindex2="6" direction="2" threequarter="1"/>
+<partstitch x="8" y="14" palindex1="14" palindex2="0" direction="4"/>
+<partstitch x="8" y="14" palindex1="6" palindex2="0" direction="3"/>
+<partstitch x="10" y="14" palindex1="6" palindex2="0" direction="4"/>
+<partstitch x="10" y="14" palindex1="14" palindex2="0" direction="3"/>
+<partstitch x="12" y="14" palindex1="6" palindex2="14" direction="2" threequarter="1"/>
+<partstitch x="14" y="14" palindex1="14" palindex2="6" direction="1" threequarter="2"/>
+<partstitch x="16" y="14" palindex1="6" palindex2="14" direction="1" threequarter="1"/>
+<partstitch x="18" y="14" palindex1="14" palindex2="6" direction="2" threequarter="2"/>
+<partstitch x="8" y="16" palindex1="13" palindex2="0" direction="3"/>
+<partstitch x="10" y="16" palindex1="13" palindex2="0" direction="4"/>
+<partstitch x="12" y="16" palindex1="13" palindex2="0" direction="2"/>
+<partstitch x="14" y="16" palindex1="0" palindex2="13" direction="1"/>
+<partstitch x="16" y="16" palindex1="13" palindex2="0" direction="1"/>
+<partstitch x="18" y="16" palindex1="0" palindex2="13" direction="2"/>
+</partstitches>
+<backstitches>
+<backstitch x1="0" x2="1" y1="20" y2="20" palindex="1" objecttype="backstitch" sequence="0"/>
+<backstitch x1="1" x2="2" y1="20" y2="21" palindex="1" objecttype="backstitch" sequence="0"/>
+<backstitch x1="3" x2="13" y1="20" y2="20" palindex="1" objecttype="backstitch" sequence="0"/>
+<backstitch x1="15" x2="16" y1="20" y2="21" palindex="18" objecttype="backstitch" sequence="0"/>
+<backstitch x1="17" x2="16" y1="20" y2="21" palindex="18" objecttype="backstitch" sequence="0"/>
+<backstitch x1="19" x2="25" y1="20" y2="20" palindex="13" objecttype="backstitch" sequence="0"/>
+<backstitch x1="2" x2="2.5" y1="21" y2="22" palindex="1" objecttype="backstitch" sequence="0"/>
+<backstitch x1="10.5" x2="12" y1="21.5" y2="23" palindex="1" objecttype="backstitch" sequence="0"/>
+<backstitch x1="3" x2="9" y1="22" y2="24" palindex="1" objecttype="backstitch" sequence="0"/>
+<backstitch x1="19" x2="25" y1="22" y2="22" palindex="13" objecttype="backstitch" sequence="0"/>
+</backstitches>
+<ornaments_inc_knots_and_beads>
+<object x1="0.25" y1="12.25" palindex="1" objecttype="quarter"/>
+<object x1="2.75" y1="12.25" palindex="1" objecttype="quarter"/>
+<object x1="4.25" y1="12.75" palindex="1" objecttype="quarter"/>
+<object x1="6.75" y1="12.75" palindex="1" objecttype="quarter"/>
+<object x1="24.25" y1="12.25" palindex="3" objecttype="quarter"/>
+<object x1="24.75" y1="12.25" palindex="4" objecttype="quarter"/>
+<object x1="24.25" y1="12.75" palindex="5" objecttype="quarter"/>
+<object x1="24.75" y1="12.75" palindex="6" objecttype="quarter"/>
+<object x1="0.25" y1="16.25" palindex="13" objecttype="quarter"/>
+<object x1="2.75" y1="16.25" palindex="13" objecttype="quarter"/>
+<object x1="4.25" y1="16.75" palindex="13" objecttype="quarter"/>
+<object x1="6.75" y1="16.75" palindex="13" objecttype="quarter"/>
+<object x1="0.5" y1="26.5" palindex="1" objecttype="knot"/>
+<object x1="2" y1="26.5" palindex="1" objecttype="knot"/>
+<object x1="8.5" y1="26.5" palindex="6" objecttype="bead2mm"/>
+<object x1="10" y1="26.5" palindex="6" objecttype="bead2mm"/>
+<object x1="16.5" y1="26.5" palindex="19" objecttype="bead2.5mm"/>
+<object x1="18" y1="26.5" palindex="19" objecttype="bead2.5mm"/>
+<object x1="24.5" y1="26.5" palindex="20" objecttype="knot"/>
+<object x1="26" y1="26.5" palindex="20" objecttype="knot"/>
+<object x1="3.5" y1="27" palindex="1" objecttype="knot"/>
+<object x1="5" y1="27" palindex="1" objecttype="knot"/>
+<object x1="11.5" y1="27" palindex="6" objecttype="bead2mm"/>
+<object x1="13" y1="27" palindex="6" objecttype="bead2mm"/>
+<object x1="19.5" y1="27" palindex="19" objecttype="bead2.5mm"/>
+<object x1="21" y1="27" palindex="19" objecttype="bead2.5mm"/>
+<object x1="27.5" y1="27" palindex="20" objecttype="knot"/>
+<object x1="29" y1="27" palindex="20" objecttype="knot"/>
+<object x1="0.5" y1="31.5" palindex="1" objecttype="bead"/>
+<object x1="2.5" y1="31.5" palindex="1" objecttype="bead"/>
+<object x1="4.5" y1="31.5" palindex="1" objecttype="bead"/>
+<object x1="6.5" y1="31.5" palindex="1" objecttype="bead"/>
+<object x1="8.5" y1="31.5" palindex="1" objecttype="bead"/>
+</ornaments_inc_knots_and_beads>
+<commentboxes/>
+</chart>

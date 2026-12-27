@@ -1,4 +1,5 @@
 import 'cells.dart';
+import 'lines.dart';
 import 'place.dart';
 import 'shape_book.dart';
 
@@ -84,9 +85,13 @@ List<ChartPart> withPlaces(List<ChartPart> parts, ShapeBook shapes) {
 /// other, and what they repeat of each other is the same.
 List<PageGroup> groupPages(List<ChartPart> parts, ShapeBook shapes) {
   final groups = <PageGroup>[];
+  final empty = <(ChartPart, Map<(int, int), String>)>[];
   for (final part in withPlaces(parts, shapes)) {
     final names = _namesOf(part, shapes);
-    if (names.values.every((name) => name.isEmpty)) continue;
+    if (names.values.every((name) => name.isEmpty)) {
+      empty.add((part, names));
+      continue;
+    }
     PageGroup? next, twin;
     var isDone = false;
     for (final group in groups.reversed) {
@@ -112,7 +117,52 @@ List<PageGroup> groupPages(List<ChartPart> parts, ShapeBook shapes) {
     }
     next._add(part, names);
   }
+  _addLinesOnly(groups, empty, shapes);
   return groups;
+}
+
+/// A page in the middle or at the edge of a chart can have only backstitches or
+/// knots. The numbers along its edges say where it belongs.
+void _addLinesOnly(
+  List<PageGroup> groups,
+  List<(ChartPart, Map<(int, int), String>)> pages,
+  ShapeBook shapes,
+) {
+  final open = [
+    for (final (part, names) in pages)
+      if (part.place.column != null &&
+          part.place.row != null &&
+          (readLines([part], shapes).isNotEmpty ||
+              readCells([part], shapes).between.isNotEmpty))
+        (part, names),
+  ];
+  bool isNextTo(PageGroup group, Map<(int, int), String> names) =>
+      names.keys.any(
+        (cell) => [
+          (cell.$1 - 1, cell.$2),
+          (cell.$1 + 1, cell.$2),
+          (cell.$1, cell.$2 - 1),
+          (cell.$1, cell.$2 + 1),
+        ].any(group._names.containsKey),
+      );
+  // Some are only next to another one of them.
+  for (var isMore = true; isMore;) {
+    isMore = false;
+    for (final page in open.toList()) {
+      final (part, names) = page;
+      for (final group in groups) {
+        if (!group.parts.any((other) => _isSameSize(other, part)) ||
+            !isNextTo(group, names) ||
+            _compare(group._names, names) != _Overlap.none) {
+          continue;
+        }
+        group._add(part, names);
+        open.remove(page);
+        isMore = true;
+        break;
+      }
+    }
+  }
 }
 
 /// Without the groups that show the same as another one. Symbols tell more

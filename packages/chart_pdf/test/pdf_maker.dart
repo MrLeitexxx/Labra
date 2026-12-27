@@ -44,6 +44,14 @@ class PdfMaker {
     '$x2 ${height - y2} l S',
   );
 
+  /// The edges of many squares, drawn at once.
+  void frames(List<(double x, double y, double size)> all, int color) {
+    final squares = [
+      for (final (x, y, size) in all) '$x ${height - y - size} $size $size re',
+    ];
+    _add('${_color(color)} RG .5 w ${squares.join(' ')} S');
+  }
+
   /// A picture of [w] by [h] pixels, in the given place.
   void picture(
     double x,

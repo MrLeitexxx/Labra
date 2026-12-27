@@ -41,6 +41,20 @@ class _Label {
   final bool isStacked;
 }
 
+/// Whether [digits] are a part of a text such as “Page 8 of 10” or a title. The
+/// numbers along the edges stand alone, or next to a symbol on the chart.
+bool _isInText(PdfPage page, Grid grid, List<Mark> digits) => page.chars.any(
+  (c) =>
+      !'0123456789'.contains(c.text!) &&
+      c.text!.trim().isNotEmpty &&
+      (c.baseline - digits.first.baseline).abs() < .6 &&
+      (c.size - digits.first.size).abs() < .1 &&
+      digits.any(
+        (d) => max(c.left - d.right, d.left - c.right) < d.size * .6,
+      ) &&
+      !grid.has(c.x, c.y),
+);
+
 /// Reads the numbers printed along the edges of [grid].
 Place findPlace(PdfPage page, Grid grid) {
   final digits = [
@@ -73,6 +87,7 @@ Place findPlace(PdfPage page, Grid grid) {
     if (value == 0 || value % 5 != 0) continue;
     final isOver = r < 0 || r > grid.rows;
     final isBeside = c < 0 || c > grid.columns;
+    if (!isOver && !isBeside || _isInText(page, grid, group)) continue;
     if (isOver && c > -.5 && c < grid.columns + .5) {
       top.add(_Label(value, c, isStacked: isStacked));
     }

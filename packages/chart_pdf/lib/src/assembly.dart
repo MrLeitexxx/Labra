@@ -453,6 +453,11 @@ class _Assembly {
                   kinds.every(
                     (k) => k == ListKind.knots || k == ListKind.beads,
                   );
+          // Beads of two sizes can have the same symbol.
+          final sizes = {
+            for (final thread in listed)
+              if (thread.kind == ListKind.beads) thread.millimetres,
+          };
           final color = look.background == 0xffffff
               ? look.ink
               : look.background;
@@ -475,6 +480,7 @@ class _Assembly {
                 ? SymbolUse.bead
                 : SymbolUse.knot,
             thread: _bestOf(listed, isKnot: isKnot),
+            millimetres: sizes.length == 1 ? sizes.single : null,
           );
         }(),
     };

@@ -69,8 +69,20 @@ List<List<Grid>> findAllGrids(List<PdfPage> pages) {
 ///
 /// If the size of the squares is known, narrow charts are found too.
 List<Grid> findGrids(PdfPage page, {double? pitch}) {
-  final across = _lines(page.strokes, isAcross: true);
-  final down = _lines(page.strokes, isAcross: false);
+  final inside = _edgesInSquares(page.strokes);
+  if (inside.isNotEmpty) {
+    final grids = _gridsOf(page, [
+      for (final s in page.strokes)
+        if (!inside.contains(s)) s,
+    ], pitch);
+    if (grids.isNotEmpty) return grids;
+  }
+  return _gridsOf(page, page.strokes, pitch);
+}
+
+List<Grid> _gridsOf(PdfPage page, List<Stroke> strokes, double? pitch) {
+  final across = _lines(strokes, isAcross: true);
+  final down = _lines(strokes, isAcross: false);
   final grids = <Grid>[];
   final least = pitch == null ? 4 : 2;
   for (final (acrossPart, downPart) in _connected(across, down, least)) {
@@ -115,6 +127,49 @@ List<Grid> findGrids(PdfPage page, {double? pitch}) {
           : grid.columns >= 5 && grid.rows >= 5 && grid.count >= 60)
         grid,
   ]..sort((a, b) => b.count - a.count);
+}
+
+/// Some programs show the colour of a square as an edge just inside it. Other
+/// than the squares of a grid, those don't touch each other.
+Set<Stroke> _edgesInSquares(List<Stroke> strokes) {
+  final found = <(double left, double right, int first)>[];
+  for (var i = 0; i + 3 < strokes.length; i++) {
+    final a = strokes[i], b = strokes[i + 1];
+    final c = strokes[i + 2], d = strokes[i + 3];
+    if (a.path < 0 || a.path != d.path) continue;
+    final w = max((a.x2 - a.x1).abs(), (b.x2 - b.x1).abs());
+    final h = max((a.y2 - a.y1).abs(), (b.y2 - b.y1).abs());
+    if (w < 3 || w > 40 || (w / h - 1).abs() > .1) continue;
+    bool isNear(double a, double b) => (a - b).abs() < .05;
+    final isRectangle =
+        isNear(a.x1, a.x2) != isNear(a.y1, a.y2) &&
+        isNear(b.x1, b.x2) != isNear(b.y1, b.y2) &&
+        isNear(a.x1, a.x2) != isNear(b.x1, b.x2) &&
+        isNear(a.x2, b.x1) &&
+        isNear(a.y2, b.y1) &&
+        isNear(b.x2, c.x1) &&
+        isNear(b.y2, c.y1) &&
+        isNear(c.x2, d.x1) &&
+        isNear(c.y2, d.y1) &&
+        isNear(d.x2, a.x1) &&
+        isNear(d.y2, a.y1);
+    if (!isRectangle) continue;
+    final left = [a.x1, a.x2, b.x1, b.x2].reduce(min);
+    found.add((left, left + w, i));
+    i += 3;
+  }
+  if (found.length < 8) return const {};
+  final rights = {for (final (_, right, _) in found) (right * 5).round()};
+  final touching = found.where((f) {
+    final left = (f.$1 * 5).round();
+    return rights.contains(left) ||
+        rights.contains(left - 1) ||
+        rights.contains(left + 1);
+  }).length;
+  if (touching * 5 > found.length) return const {};
+  return {
+    for (final (_, _, first) in found) ...strokes.getRange(first, first + 4),
+  };
 }
 
 bool _isSquare(double x, double y) => x / y > .75 && x / y < 1.34;

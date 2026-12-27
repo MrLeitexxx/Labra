@@ -1,7 +1,9 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:chart/chart.dart';
+import 'package:chart_pdf/chart_pdf.dart' show CornerMeaning;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:labra/app_data.dart';
 import 'package:labra/files/open_chart.dart';
@@ -112,6 +114,16 @@ void main() {
       chart(tester).full.where((s) => s > 0),
       hasLength(countOf(1) + countOf(2) + countOf(3)),
     );
+    await close(tester);
+  });
+
+  testWidgets('says if a ¾ and a ¼ look like two ¾ stitches', (tester) async {
+    useScreen(tester, const Size(400, 1400));
+    final file = File('../packages/chart_pdf/test/bizzilla/kinds.pdf');
+    await open(tester, file.readAsBytesSync());
+    expect(find.textContaining('8 squares with two colours'), findsOneWidget);
+    // There is nothing to choose for the small ones that are alone.
+    expect(find.byType(SegmentedButton<CornerMeaning>), findsNothing);
     await close(tester);
   });
 

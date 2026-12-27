@@ -193,6 +193,7 @@ What was compared:
 | Their part stitches, 19 PDFs | Right in 18. In FlossCross's test chart, 96 of 471 are different, because petite stitches in two colours look the same as a ¾ and a ¼ |
 | Their backstitch, 25 PDFs | Complete in 19. In five others, 1 to 8 steps are missing or a little off, of 548 to 2,204. In the last one, 68 of 652 are missing, and specialty stitches are read as backstitch |
 | Symbols | Compared with the PDF by eye. Nearly all are clean, also where backstitch runs through them. One of the practice files still has small numbers next to its symbols, and a magazine chart has a few bits of text among them |
+| PDFs that Bizzilla 1.5 makes, 35 of 8 patterns, compared with the project | Every full stitch, line, knot and bead is right, in all three colour styles and with 30 to 120 squares across a page. A ¾ with a ¼ stitch looks like two ¾ there, and the app says so. Some of them are tests that also run on GitHub |
 | Damaged PDFs | One made-up PDF, cut off or changed in 60 ways. All give a chart or a message |
 
 Largest so far: 480 × 270 squares with 294 threads, on 80 pages.
@@ -230,7 +231,7 @@ Tests do this. It still has to be tried with a real phone and PC.
 - ☑ Built-in help in 13 short topics, and one more with the keyboard shortcuts on Windows. All texts are in English and Italian
 - ☑ A sample pattern to practise on: a luzzu, a fishing boat from Malta, with every kind of stitch that Labra can mark
 - ☑ Opening a chart by sharing it to Labra on Android, by dropping it on the window, or by starting the app with it. If a chart is open already, it's saved and closed first
-- ☑ Saving a chart as OXS, with or without what is done
+- ☑ Saving a chart as OXS, with or without what is done. Bizzilla opens these files with the same stitches
 - ☑ Dark fabric for the evening, and buttons on the left or on the right
 - ☑ Keyboard shortcuts for every tool. You can choose and mark squares without a mouse
 - ☑ With a screen reader, you go to a square by its column and row, and mark each stitch in it with a button
@@ -280,7 +281,7 @@ Version 0.9.0 is for a few testers. What they find is fixed before 1.0.
 | Symbols differ from the printed chart. Pattern Maker and PCStitch use their own symbol fonts | Use the file's symbol where possible. Otherwise say so, and let the user choose symbols |
 | Lost progress | Save after every change, keep earlier copies, and test by stopping the app at random |
 | Large charts are slow on phones | Speed test in phase 2, on your real phone |
-| Other programs may not open an OXS file with half-finished squares, because OXS has one "done" mark for two colours | The full progress is always in our own file. Test the export in other programs |
+| Other programs may not open an OXS file with half-finished squares, because OXS has one "done" mark for two colours | The full progress is always in our own file. Tested with Bizzilla so far |
 | Test patterns are copyrighted | They stay in a folder that Git ignores |
 | 1.0 grows too large | New ideas go to 1.1 unless they belong to the three main features |
 

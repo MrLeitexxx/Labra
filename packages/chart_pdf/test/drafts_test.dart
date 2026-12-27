@@ -122,6 +122,23 @@ void main() {
     _expectSquares(draft.build().chart, 80, 80);
   });
 
+  test('numbers in a text are not those of the columns', () {
+    final maker = PdfMaker();
+    for (final (i, (column, columns)) in [(0, 60), (60, 10)].indexed) {
+      maker
+        ..page()
+        ..chart(column: column, columns: columns, rows: 60, pitch: 7)
+        ..text(60, 30, 'Flowers 70')
+        ..text(60, 74, 'Page ${i + 1} of 10', size: 7);
+    }
+    maker
+      ..page()
+      ..list();
+    final draft = _read(maker).single;
+    expect(draft.places, hasLength(2));
+    _expectSquares(draft.build().chart, 70, 60);
+  });
+
   test('the printed counts are there to compare', () {
     final counts = {
       for (var i = 0; i < 3; i++) threads[i].code: _count(40, 50, i + 1),
@@ -208,6 +225,86 @@ void main() {
       {for (final l in chart.lines) chart.palette[l.color - 1].code},
       {'DMC 820'},
     );
+  });
+
+  test('a long stitch from one page to the next', () {
+    final maker = PdfMaker();
+    for (final column in [0, 40]) {
+      maker.page();
+      final (left, top) = maker.chart(column: column, columns: 40, rows: 50);
+      void stitch(int x1, int y1, int x2, int y2) => maker.line(
+        left + (x1 - column) * 9,
+        top + y1 * 9,
+        left + (x2 - column) * 9,
+        top + y2 * 9,
+        width: 1.6,
+        color: 0x1010c0,
+      );
+      stitch(39, 4, 41, 5);
+      stitch(37, 9, 44, 12);
+      // Only on the first page, so it could be an arrow.
+      if (column == 0) stitch(38, 20, 43, 22);
+    }
+    maker
+      ..page()
+      ..list();
+    final chart = _read(maker).single.build().chart;
+    _expectSquares(chart, 80, 50);
+    expect(
+      {for (final l in chart.lines) (l.x1, l.y1, l.x2, l.y2)},
+      {(39.0, 4.0, 41.0, 5.0), (37.0, 9.0, 44.0, 12.0)},
+    );
+  });
+
+  test('a page with only backstitch belongs to the chart too', () {
+    final maker = PdfMaker();
+    int at(int x, int y) => x >= 40 && x < 80 ? 0 : threadAt(x, y);
+    for (final column in [0, 40, 80]) {
+      maker.page();
+      final (left, top) = maker.chart(
+        column: column,
+        columns: 40,
+        rows: 50,
+        at: at,
+      );
+      if (column != 40) continue;
+      maker.line(
+        left + 3 * 9,
+        top + 4 * 9,
+        left + 4 * 9,
+        top + 5 * 9,
+        width: 1.6,
+        color: 0x1010c0,
+      );
+    }
+    maker
+      ..page()
+      ..list();
+    final draft = _read(maker).single;
+    expect(draft.places, hasLength(3));
+    final chart = draft.build().chart;
+    expect((chart.width, chart.height), (120, 50));
+    final line = chart.lines.single;
+    expect((line.x1, line.y1, line.x2, line.y2), (43, 4, 44, 5));
+  });
+
+  test('a coloured edge in each square is not backstitch', () {
+    final maker = PdfMaker()..page();
+    final (left, top) = maker.chart(columns: 40, rows: 50);
+    for (final (i, thread) in threads.indexed) {
+      maker.frames([
+        for (var y = 0; y < 50; y++)
+          for (var x = 0; x < 40; x++)
+            if (threadAt(x, y) == i + 1)
+              (left + x * 9 + .7, top + y * 9 + .7, 7.6),
+      ], thread.color);
+    }
+    maker
+      ..page()
+      ..list();
+    final chart = _read(maker).single.build().chart;
+    _expectSquares(chart, 40, 50);
+    expect(chart.lines, isEmpty);
   });
 
   test('backstitch through a symbol is not drawn as a part of it', () {

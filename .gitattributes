@@ -5,3 +5,5 @@ gradlew text eol=lf
 *.ico binary
 *.jar binary
 *.png binary
+*.pdf binary
+*.bizzilla binary
