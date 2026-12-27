@@ -135,6 +135,40 @@ void main() {
     expect(opened.marks.changedAt(0), isNull);
   });
 
+  test('Bizzilla says which of two stitches is the three-quarter one', () {
+    final opened = _open(
+      '<partstitches>'
+      '<partstitch x="0" y="0" palindex1="1" palindex2="2" direction="1" threequarter="1"/>'
+      '<partstitch x="1" y="0" palindex1="1" palindex2="2" direction="2" threequarter="2"/>'
+      '<partstitch x="2" y="0" palindex1="1" palindex2="0" direction="1" threequarter="2"/>'
+      '</partstitches>',
+    );
+    expect(opened.problems, isEmpty);
+    expect(opened.chart.unclear, isEmpty);
+    expect(
+      opened.chart.parts,
+      unorderedEquals(const [
+        PartStitch.threeQuarter(bare: Corner.topRight, color: 1),
+        PartStitch.quarter(Corner.topRight, 2),
+        PartStitch.quarter(Corner.topLeft, 1),
+        PartStitch.threeQuarter(bare: Corner.topLeft, color: 2),
+        // Alone in its square there is nothing to tell apart.
+        PartStitch.threeQuarter(bare: Corner.topRight, color: 1),
+      ]),
+    );
+  });
+
+  test('sizes of beads that are not whole', () {
+    final opened = _open(
+      '<ornaments_inc_knots_and_beads>'
+      '<object x1="1" y1="1" palindex="1" objecttype="bead2.5mm"/>'
+      '<object x1="2" y1="1" palindex="1" objecttype="bead2."/>'
+      '</ornaments_inc_knots_and_beads>',
+    );
+    expect(opened.chart.ornaments.single.millimetres, 2.5);
+    expect('${opened.problems}', '[1 × unknownStitch (bead2.)]');
+  });
+
   test('what cannot be read is counted, not hidden', () {
     final opened = _open(
       '<fullstitches><stitch x="0" y="0" palindex="1"/>'

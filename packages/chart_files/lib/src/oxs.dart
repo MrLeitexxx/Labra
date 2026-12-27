@@ -148,10 +148,14 @@ class _OxsReader {
         // three-quarter stitch on one side or on both.
         case '1' || '2':
           final onRight = direction == '1' ? Corner.bottomLeft : Corner.topLeft;
-          // FlossCross says which of the two is only a quarter stitch.
-          final (leftIsSmall, rightIsSmall) = switch (item['objecttype']) {
-            'qf1' || 'qf2' => (false, true),
-            'qf3' || 'qf4' => (true, false),
+          // FlossCross says which of the two is only a quarter stitch, and
+          // Bizzilla which is the other one.
+          final (leftIsSmall, rightIsSmall) = switch ((
+            item['objecttype'],
+            left == 0 || right == 0 ? null : item['threequarter'],
+          )) {
+            ('qf1' || 'qf2', _) || (_, '1') => (false, true),
+            ('qf3' || 'qf4', _) || (_, '2') => (true, false),
             _ => (false, false),
           };
           for (final (color, bare, isSmall) in [
@@ -398,7 +402,8 @@ class _OxsReader {
     if (type == 'knot' || type == 'frenchknot') {
       return (OrnamentKind.knot, null);
     }
-    final match = RegExp(r'^(bead|button|sequin)(\d+)?(mm)?$').firstMatch(type);
+    final match = RegExp(r'^(bead|button|sequin)(\d+(?:\.\d+)?)?(mm)?$')
+        .firstMatch(type);
     if (match == null) return null;
     final kind = OrnamentKind.values.byName(match[1]!);
     return (kind, match[2] == null ? null : double.tryParse(match[2]!));

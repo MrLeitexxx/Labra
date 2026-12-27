@@ -155,6 +155,8 @@ OpenedChart _readChart(JsonObject o, String name) {
   final count = fabric.get<num>('countPerInch');
   Chart make(List<ChartColor> palette) => Chart(
     title: o.get<String?>('title') ?? '',
+    author: o.get<String?>('author') ?? '',
+    copyright: o.get<String?>('copyright') ?? '',
     width: width,
     height: height,
     fabric: Fabric(

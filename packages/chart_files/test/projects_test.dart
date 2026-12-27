@@ -193,6 +193,13 @@ void main() {
       expect(chart.lines.single.color, 2);
     });
 
+    test('who made it, if the file says it', () {
+      final before = openCharts(_bizzilla()).first.chart;
+      expect((before.author, before.copyright), ('', ''));
+      final chart = _openWith({'author': 'Ann', 'copyright': '2026 Ann'}).chart;
+      expect((chart.author, chart.copyright), ('Ann', '2026 Ann'));
+    });
+
     test('reads French knots and beads, and counts other kinds', () {
       final opened = _openWith({
         'ornaments': [

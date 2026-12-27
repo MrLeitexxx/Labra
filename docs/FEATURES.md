@@ -39,7 +39,7 @@ Each stitch in a square is a separate thing, with its own colour, done mark, par
 
 All of this is for 1.0.
 
-**Some files are unclear.** An OXS file from most programs can say that a square has two colours, but not whether that means ¾ + ¾ or ¾ + ¼. The app shows two stitches you can mark separately either way. A setting for each chart chooses between ¾ + ¾, ¾ for the darker colour, and ¾ for the lighter one. It starts at ¾ + ¾, and changing it keeps your marks.
+**Some files are unclear.** An OXS file from most programs can say that a square has two colours, but not whether that means ¾ + ¾ or ¾ + ¼. Files from FlossCross and Bizzilla do say it. Many PDFs don't either. The app shows two stitches you can mark separately either way. A setting for each chart chooses between ¾ + ¾, ¾ for the darker colour, and ¾ for the lighter one. It starts at ¾ + ¾, and changing it keeps your marks.
 
 ### 1.3 Highlight a colour
 
